@@ -1,7 +1,9 @@
 'use strict';
 /*
- * A Herança de Dona Márcia — protótipo v1
+ * A Herança de Dona Márcia — protótipo v2
  * Servidor autoritativo, zero dependências (HTTP + WebSocket implementados à mão).
+ * v2: TABULEIRO visível de Porto Sereno (grade 21×17), DADO de 6 lados e
+ * LOCOMOÇÃO casa a casa validada no servidor, com passagens secretas funcionais.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -53,6 +55,65 @@ const LOCATIONS = [
 
 // Passagens secretas de Porto Sereno (pares).
 const PASSAGES = [ ['casarao', 'trapiche'], ['teatro', 'clube'] ];
+
+/* ---------------- O TABULEIRO ----------------
+ * Grade 21×17. Cada local ocupa um retângulo (x, y, w, h em células).
+ * Toda célula fora dos retângulos é rua caminhável.
+ * "doors" = células do próprio local por onde se entra/sai (encostam numa rua).
+ * Disposição (mapa mental):
+ *   topo:    Colégio | Casarão das Marés | Teatro-Cabaré Ondina
+ *   meio:    Estúdio Lume | (praça central) | Cartório de Notas
+ *   baixo:   Academia | Clube Noturno
+ *   base:    Churrascaria | Ateliê | Floricultura | Trapiche do Porto (no cais)
+ */
+const BOARD = {
+  w: 21, h: 17,
+  locs: {
+    colegio:      { x: 0,  y: 0,  w: 5, h: 3, doors: [[4, 1], [2, 2]] },
+    casarao:      { x: 8,  y: 0,  w: 5, h: 4, doors: [[8, 1], [10, 3]] },
+    teatro:       { x: 16, y: 0,  w: 5, h: 3, doors: [[16, 1], [18, 2]] },
+    estudio:      { x: 0,  y: 4,  w: 4, h: 3, doors: [[3, 5], [1, 4], [1, 6]] },
+    cartorio:     { x: 17, y: 4,  w: 4, h: 3, doors: [[17, 5], [19, 4]] },
+    academia:     { x: 0,  y: 8,  w: 5, h: 3, doors: [[4, 9], [2, 10]] },
+    clube:        { x: 16, y: 8,  w: 5, h: 3, doors: [[16, 9], [18, 10]] },
+    churrascaria: { x: 0,  y: 12, w: 5, h: 3, doors: [[4, 13], [2, 12]] },
+    atelie:       { x: 6,  y: 12, w: 4, h: 3, doors: [[7, 12], [9, 13]] },
+    floricultura: { x: 11, y: 12, w: 4, h: 3, doors: [[12, 12], [11, 13], [14, 13]] },
+    trapiche:     { x: 16, y: 12, w: 5, h: 4, doors: [[16, 13], [18, 12]] },
+  },
+};
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function cellLoc(x, y) {
+  for (const [id, r] of Object.entries(BOARD.locs)) {
+    if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id;
+  }
+  return null;
+}
+function isStreet(x, y) {
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < BOARD.w && y < BOARD.h && !cellLoc(x, y);
+}
+// células de rua encostadas nas portas de um local (por onde se sai dele)
+function streetCellsByDoors(locId) {
+  const out = [];
+  for (const [dx, dy] of BOARD.locs[locId].doors) {
+    for (const [ox, oy] of DIRS) { const x = dx + ox, y = dy + oy; if (isStreet(x, y)) out.push([x, y]); }
+  }
+  return out;
+}
+// locais em que se pode entrar estando na célula de rua (x, y)
+function enterableFrom(x, y) {
+  const out = [];
+  for (const [id, r] of Object.entries(BOARD.locs)) {
+    if (r.doors.some(([dx, dy]) => Math.abs(dx - x) + Math.abs(dy - y) === 1)) out.push(id);
+  }
+  return out;
+}
+function passageDest(locId) {
+  for (const [a, b] of PASSAGES) { if (a === locId) return b; if (b === locId) return a; }
+  return null;
+}
+function locName(id) { const l = LOCATIONS.find(x => x.id === id); return l ? l.name : id; }
+function locOf(room, charId) { const p = room.pawnPos[charId]; return p && p.loc ? p.loc : null; }
 
 const CARDS = [
   ...SUSPECTS.map(s => ({ id: 'S:' + s.id, type: 'suspect', ref: s.id, name: s.name + ' — ' + s.role })),
@@ -144,9 +205,21 @@ function activePlayers(room) { return room.players.filter(p => p.charId); }
 function turnOrder(room) { return activePlayers(room); } // ordem de entrada
 function currentPlayer(room) { return turnOrder(room)[room.turnIdx % Math.max(1, turnOrder(room).length)]; }
 
+function resetTurnFlags(room) {
+  room.dice = null;
+  room.moveLeft = 0;
+  room.stepsTaken = 0;
+  room.usedPassage = false;
+  room.enteredLoc = null;
+  room.suggestedThisTurn = false;
+  room.pending = null;
+}
+
 function publicState(room, viewer) {
   const order = turnOrder(room);
   const cur = room.phase === 'playing' ? currentPlayer(room) : null;
+  const pawnLoc = {};
+  for (const s of SUSPECTS) pawnLoc[s.id] = locOf(room, s.id);
   return {
     type: 'state',
     code: room.code,
@@ -162,7 +235,13 @@ function publicState(room, viewer) {
       eliminated: p.eliminated, connected: !!p.ws,
       handCount: p.hand.length,
     })),
-    pawnLoc: room.pawnLoc,
+    pawnLoc,                 // compat: local de cada peão (ou null se estiver na rua)
+    pawnPos: room.pawnPos,   // v2: { loc: 'id' } ou { x, y } por personagem
+    dice: room.dice,
+    moveLeft: room.moveLeft,
+    stepsTaken: room.stepsTaken,
+    usedPassage: room.usedPassage,
+    enteredLoc: room.enteredLoc,
     publicCards: room.publicCards,
     turnToken: cur ? cur.token : null,
     turnPhase: room.turnPhase,
@@ -171,7 +250,7 @@ function publicState(room, viewer) {
     winner: room.winner ? { name: room.winner.name, charId: room.winner.charId } : null,
     envelope: room.phase === 'ended' ? room.envelope : null,
     log: room.log.slice(-60),
-    catalog: { suspects: SUSPECTS, objects: OBJECTS, locations: LOCATIONS, passages: PASSAGES },
+    catalog: { suspects: SUSPECTS, objects: OBJECTS, locations: LOCATIONS, passages: PASSAGES, board: BOARD },
   };
 }
 function sendState(room) {
@@ -194,15 +273,14 @@ function startGame(room) {
   const per = Math.floor(deck.length / players.length);
   for (let k = 0; k < per; k++) for (const p of players) p.hand.push(deck[i++]);
   room.publicCards = deck.slice(i); // sobras = pistas públicas
-  room.pawnLoc = {};
-  for (const s of SUSPECTS) room.pawnLoc[s.id] = s.origin;
+  room.pawnPos = {};
+  for (const s of SUSPECTS) room.pawnPos[s.id] = { loc: s.origin }; // cada peão começa no seu local de origem
   room.phase = 'playing';
   room.turnIdx = 0;
-  room.turnPhase = 'move';
-  room.suggestedThisTurn = false;
-  room.pending = null;
+  room.turnPhase = 'roll';
+  resetTurnFlags(room);
   room.winner = null;
-  log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa.`);
+  log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. Cada peão está no seu local de origem — role o dado para andar por Porto Sereno.`);
   sendState(room);
 }
 
@@ -212,9 +290,8 @@ function nextTurn(room) {
   let guard = 0;
   do { room.turnIdx = (room.turnIdx + 1) % order.length; guard++; }
   while (order[room.turnIdx].eliminated && guard <= order.length);
-  room.turnPhase = 'move';
-  room.suggestedThisTurn = false;
-  room.pending = null;
+  room.turnPhase = 'roll';
+  resetTurnFlags(room);
   sendState(room);
 }
 
@@ -292,20 +369,94 @@ function handleMessage(room, player, msg) {
   if (room.phase !== 'playing') return;
 
   const cur = currentPlayer(room);
-  if (t === 'move') {
-    if (!cur || cur.token !== player.token || room.turnPhase !== 'move') return;
-    if (!LOCATIONS.some(l => l.id === msg.location)) return;
-    room.pawnLoc[player.charId] = msg.location;
-    room.turnPhase = 'act';
-    log(room, `${player.name} foi para ${cardById['L:' + msg.location].name}.`);
+  const isCur = cur && cur.token === player.token;
+  const myPos = player.charId ? room.pawnPos[player.charId] : null;
+
+  /* ----- rolar o dado ----- */
+  if (t === 'roll') {
+    if (!isCur || room.turnPhase !== 'roll' || player.eliminated) return;
+    room.dice = 1 + crypto.randomInt(6);
+    room.moveLeft = room.dice;
+    room.stepsTaken = 0;
+    room.turnPhase = 'move';
+    log(room, `${player.name} rolou o dado: ${room.dice}.`);
     sendState(room);
     return;
   }
+
+  /* ----- ficar no local e sugerir sem andar ----- */
+  if (t === 'stay') {
+    if (!isCur || !myPos || !myPos.loc) return;
+    if (room.turnPhase !== 'roll' && !(room.turnPhase === 'move' && room.stepsTaken === 0)) return;
+    room.moveLeft = 0;
+    room.turnPhase = 'act';
+    log(room, `${player.name} ficou em ${locName(myPos.loc)} para sugerir dali.`);
+    sendState(room);
+    return;
+  }
+
+  /* ----- passagem secreta ----- */
+  if (t === 'use_passage') {
+    if (!isCur || !myPos || !myPos.loc || room.usedPassage) return;
+    const dest = passageDest(myPos.loc);
+    if (!dest) return;
+    const phaseOk = room.turnPhase === 'roll'
+      || (room.turnPhase === 'move' && room.stepsTaken === 0)
+      || (room.turnPhase === 'act' && room.enteredLoc === myPos.loc);
+    if (!phaseOk) return;
+    const from = myPos.loc;
+    room.pawnPos[player.charId] = { loc: dest };
+    room.usedPassage = true;
+    room.enteredLoc = dest;
+    room.moveLeft = 0;
+    room.turnPhase = 'act';
+    log(room, `${player.name} usou a passagem secreta: ${locName(from)} → ${locName(dest)}.`);
+    sendState(room);
+    return;
+  }
+
+  /* ----- andar uma casa ----- */
+  if (t === 'step') {
+    if (!isCur || room.turnPhase !== 'move' || room.moveLeft <= 0 || !myPos) return;
+    const x = msg.x, y = msg.y;
+    if (!isStreet(x, y)) return; // destino precisa ser rua (não atravessa locais/paredes)
+    let ok = false;
+    if (myPos.loc) {
+      // saindo de um local: só pelas ruas encostadas às portas dele
+      ok = streetCellsByDoors(myPos.loc).some(([cx, cy]) => cx === x && cy === y);
+    } else {
+      ok = Math.abs(myPos.x - x) + Math.abs(myPos.y - y) === 1;
+    }
+    if (!ok) return;
+    room.pawnPos[player.charId] = { x, y };
+    room.moveLeft--;
+    room.stepsTaken++;
+    sendState(room);
+    return;
+  }
+
+  /* ----- entrar num local pela porta ----- */
+  if (t === 'enter') {
+    if (!isCur || room.turnPhase !== 'move' || room.moveLeft <= 0 || !myPos || myPos.loc) return;
+    if (!BOARD.locs[msg.loc]) return;
+    if (!enterableFrom(myPos.x, myPos.y).includes(msg.loc)) return;
+    room.pawnPos[player.charId] = { loc: msg.loc };
+    room.moveLeft = 0; // entrar encerra o movimento
+    room.stepsTaken++;
+    room.enteredLoc = msg.loc;
+    room.turnPhase = 'act';
+    log(room, `${player.name} entrou em ${locName(msg.loc)}.`);
+    sendState(room);
+    return;
+  }
+
+  /* ----- sugerir (só dentro de um local) ----- */
   if (t === 'suggest') {
-    if (!cur || cur.token !== player.token || room.turnPhase !== 'act' || room.suggestedThisTurn) return;
-    const locId = room.pawnLoc[player.charId];
+    if (!isCur || room.turnPhase !== 'act' || room.suggestedThisTurn) return;
+    const locId = locOf(room, player.charId);
+    if (!locId) return;
     if (!SUSPECTS.some(s => s.id === msg.suspect) || !OBJECTS.some(o => o.id === msg.object)) return;
-    room.pawnLoc[msg.suspect] = locId; // peão do suspeito citado é trazido ao local
+    room.pawnPos[msg.suspect] = { loc: locId }; // peão do suspeito citado é trazido ao local
     room.suggestedThisTurn = true;
     const triple = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + locId];
     log(room, `${player.name} sugeriu: ${cardById[triple[0]].name} com ${cardById[triple[1]].name} em ${cardById[triple[2]].name}.`);
@@ -318,8 +469,10 @@ function handleMessage(room, player, msg) {
     resolveDisproof(room, player, msg.card);
     return;
   }
+
+  /* ----- acusar (na própria vez, em qualquer fase do turno) ----- */
   if (t === 'accuse') {
-    if (!cur || cur.token !== player.token || room.turnPhase !== 'act') return;
+    if (!isCur || !['roll', 'move', 'act'].includes(room.turnPhase)) return;
     const guess = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + msg.location];
     if (guess.some(g => !cardById[g])) return;
     const correct = guess.every(g => room.envelope.includes(g));
@@ -335,8 +488,10 @@ function handleMessage(room, player, msg) {
     }
     return;
   }
+
+  /* ----- passar a vez ----- */
   if (t === 'end_turn') {
-    if (!cur || cur.token !== player.token || room.turnPhase !== 'act') return;
+    if (!isCur || !['move', 'act'].includes(room.turnPhase)) return;
     nextTurn(room);
     return;
   }
@@ -366,7 +521,7 @@ server.on('upgrade', (req, socket) => {
     let msg; try { msg = JSON.parse(raw); } catch { return; }
     if (msg.type === 'create') {
       const code = newCode();
-      const room = { code, hostToken: null, players: [], phase: 'lobby', log: [], pawnLoc: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'move', suggestedThisTurn: false, pending: null, winner: null };
+      const room = { code, hostToken: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', dice: null, moveLeft: 0, stepsTaken: 0, usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null };
       rooms.set(code, room);
       joinRoom(room, ws, msg);
       return;
