@@ -1,0 +1,8 @@
+{
+  "name": "heranca-dona-marcia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Herança de Dona Márcia — jogo de dedução multiplayer da família (protótipo)",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

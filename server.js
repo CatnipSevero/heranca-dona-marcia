@@ -1,0 +1,418 @@
+'use strict';
+/*
+ * A Herança de Dona Márcia — protótipo v1
+ * Servidor autoritativo, zero dependências (HTTP + WebSocket implementados à mão).
+ * Estado das salas em memória. Uso privado/familiar.
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 8734;
+const PUBLIC = path.join(__dirname, 'public');
+
+/* ---------------- Dados do jogo (fontes: personagens.md + conceito) ---------------- */
+
+const SUSPECTS = [
+  { id: 'juan',         name: 'Juan',         role: 'o Professor',    color: '#333333', colorName: 'preto',    origin: 'colegio',      img: 'juan.webp' },
+  { id: 'caio',         name: 'Caio',         role: 'o DJ',           color: '#7a4a21', colorName: 'marrom',   origin: 'clube',        img: 'caio.webp' },
+  { id: 'camila',       name: 'Camila',       role: 'a Fotógrafa',    color: '#e77fa2', colorName: 'rosa',     origin: 'estudio',      img: 'camila.webp' },
+  { id: 'izaias',       name: 'Izaías',       role: 'o Treinador',    color: '#e8e8e8', colorName: 'branco',   origin: 'academia',     img: 'izaias.webp' },
+  { id: 'lorena',       name: 'Lorena',       role: 'a Cantora',      color: '#c1272d', colorName: 'vermelho', origin: 'teatro',       img: 'lorena.webp' },
+  { id: 'duth',         name: 'Duth',         role: 'o Churrasqueiro',color: '#2e7d32', colorName: 'verde',    origin: 'churrascaria', img: 'pai.webp' },
+  { id: 'adriana',      name: 'Adriana',      role: 'a Artesã',       color: '#d9a400', colorName: 'amarelo',  origin: 'atelie',       img: 'adriana.webp' },
+  { id: 'maria-claudia',name: 'Maria Cláudia',role: 'a Florista',     color: '#2456a6', colorName: 'azul',     origin: 'floricultura', img: 'maria-claudia.webp' },
+];
+
+// 8 objetos — adaptados da lista do documento de conceito ao cenário de Porto Sereno.
+const OBJECTS = [
+  { id: 'peso',       name: 'Peso de papel de mármore' },
+  { id: 'candelabro', name: 'Candelabro de latão' },
+  { id: 'garrafa',    name: 'Garrafa de rum do porto' },
+  { id: 'corda',      name: 'Corda de piano' },
+  { id: 'chave',      name: 'Chave de boca do chefe de máquinas' },
+  { id: 'tesoura',    name: 'Tesoura de poda' },
+  { id: 'sino',       name: 'Sino de bordo de bronze' },
+  { id: 'tinta',      name: 'Frasco de tinta do cartório' },
+];
+
+const LOCATIONS = [
+  { id: 'casarao',      name: 'Casarão das Marés' },
+  { id: 'colegio',      name: 'Colégio Farol do Saber' },
+  { id: 'clube',        name: 'Clube Noturno Maré Cheia' },
+  { id: 'estudio',      name: 'Estúdio Lume' },
+  { id: 'academia',     name: 'Academia Porto Forte' },
+  { id: 'teatro',       name: 'Teatro-Cabaré Ondina' },
+  { id: 'churrascaria', name: 'Churrascaria Brasa do Porto' },
+  { id: 'atelie',       name: 'Ateliê Mãos de Ouro' },
+  { id: 'floricultura', name: 'Floricultura Sempre-Viva' },
+  { id: 'trapiche',     name: 'Trapiche do Porto' },
+  { id: 'cartorio',     name: 'Cartório de Notas' },
+];
+
+// Passagens secretas de Porto Sereno (pares).
+const PASSAGES = [ ['casarao', 'trapiche'], ['teatro', 'clube'] ];
+
+const CARDS = [
+  ...SUSPECTS.map(s => ({ id: 'S:' + s.id, type: 'suspect', ref: s.id, name: s.name + ' — ' + s.role })),
+  ...OBJECTS.map(o => ({ id: 'O:' + o.id, type: 'object', ref: o.id, name: o.name })),
+  ...LOCATIONS.map(l => ({ id: 'L:' + l.id, type: 'location', ref: l.id, name: l.name })),
+];
+const cardById = Object.fromEntries(CARDS.map(c => [c.id, c]));
+
+/* ---------------- WebSocket mínimo (RFC 6455) ---------------- */
+
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+function wsAccept(key) {
+  return crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+}
+function wsEncode(data, opcode = 0x1) {
+  const payload = Buffer.isBuffer(data) ? data : Buffer.from(data);
+  const len = payload.length;
+  let header;
+  if (len < 126) { header = Buffer.alloc(2); header[1] = len; }
+  else if (len < 65536) { header = Buffer.alloc(4); header[1] = 126; header.writeUInt16BE(len, 2); }
+  else { header = Buffer.alloc(10); header[1] = 127; header.writeBigUInt64BE(BigInt(len), 2); }
+  header[0] = 0x80 | opcode;
+  return Buffer.concat([header, payload]);
+}
+function attachWS(socket, onMessage, onClose) {
+  let buf = Buffer.alloc(0);
+  let fragments = [];
+  socket.on('data', chunk => {
+    buf = Buffer.concat([buf, chunk]);
+    while (true) {
+      if (buf.length < 2) return;
+      const fin = (buf[0] & 0x80) !== 0;
+      const opcode = buf[0] & 0x0f;
+      const masked = (buf[1] & 0x80) !== 0;
+      let len = buf[1] & 0x7f;
+      let off = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+      const maskOff = off;
+      if (masked) off += 4;
+      if (buf.length < off + len) return;
+      let payload = buf.slice(off, off + len);
+      if (masked) {
+        const mask = buf.slice(maskOff, maskOff + 4);
+        payload = Buffer.from(payload);
+        for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+      }
+      buf = buf.slice(off + len);
+      if (opcode === 0x9) { socket.write(wsEncode(payload, 0xA)); continue; }
+      if (opcode === 0x8) { try { socket.write(wsEncode(Buffer.alloc(0), 0x8)); } catch {} socket.end(); onClose && onClose(); return; }
+      if (opcode === 0x0 || opcode === 0x1 || opcode === 0x2) {
+        fragments.push(payload);
+        if (fin) {
+          const full = Buffer.concat(fragments); fragments = [];
+          if (opcode !== 0x2 || true) { try { onMessage(full.toString('utf8')); } catch (e) { console.error(e); } }
+        }
+        continue;
+      }
+    }
+  });
+  socket.on('error', () => { onClose && onClose(); });
+  socket.on('close', () => { onClose && onClose(); });
+  return {
+    send(str) { try { socket.write(wsEncode(str)); } catch {} },
+    close() { try { socket.end(); } catch {} },
+  };
+}
+
+/* ---------------- Salas e lógica do jogo ---------------- */
+
+const rooms = new Map();
+function newCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let code;
+  do { code = Array.from({ length: 4 }, () => letters[crypto.randomInt(letters.length)]).join(''); }
+  while (rooms.has(code));
+  return code;
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function log(room, text) {
+  room.log.push({ t: Date.now(), text });
+  if (room.log.length > 200) room.log.shift();
+}
+function activePlayers(room) { return room.players.filter(p => p.charId); }
+function turnOrder(room) { return activePlayers(room); } // ordem de entrada
+function currentPlayer(room) { return turnOrder(room)[room.turnIdx % Math.max(1, turnOrder(room).length)]; }
+
+function publicState(room, viewer) {
+  const order = turnOrder(room);
+  const cur = room.phase === 'playing' ? currentPlayer(room) : null;
+  return {
+    type: 'state',
+    code: room.code,
+    phase: room.phase,
+    isHost: viewer && room.hostToken === viewer.token,
+    you: viewer ? {
+      token: viewer.token, name: viewer.name, charId: viewer.charId,
+      hand: viewer.hand, eliminated: viewer.eliminated,
+      isYou: true,
+    } : null,
+    players: room.players.map(p => ({
+      token: p.token, name: p.name, charId: p.charId,
+      eliminated: p.eliminated, connected: !!p.ws,
+      handCount: p.hand.length,
+    })),
+    pawnLoc: room.pawnLoc,
+    publicCards: room.publicCards,
+    turnToken: cur ? cur.token : null,
+    turnPhase: room.turnPhase,
+    suggested: room.suggestedThisTurn,
+    pendingFor: room.pending ? room.pending.currentToken : null,
+    winner: room.winner ? { name: room.winner.name, charId: room.winner.charId } : null,
+    envelope: room.phase === 'ended' ? room.envelope : null,
+    log: room.log.slice(-60),
+    catalog: { suspects: SUSPECTS, objects: OBJECTS, locations: LOCATIONS, passages: PASSAGES },
+  };
+}
+function sendState(room) {
+  for (const p of room.players) {
+    if (p.ws) p.ws.send(JSON.stringify(publicState(room, p)));
+  }
+}
+function sendTo(player, obj) { if (player && player.ws) player.ws.send(JSON.stringify(obj)); }
+
+function startGame(room) {
+  const players = activePlayers(room);
+  const suspects = shuffle(SUSPECTS.map(s => 'S:' + s.id));
+  const objects = shuffle(OBJECTS.map(o => 'O:' + o.id));
+  const locations = shuffle(LOCATIONS.map(l => 'L:' + l.id));
+  room.envelope = [suspects[0], objects[0], locations[0]];
+  let deck = shuffle([...suspects.slice(1), ...objects.slice(1), ...locations.slice(1)]); // 24 cartas
+  players.forEach(p => { p.hand = []; p.eliminated = false; });
+  let i = 0;
+  // rodízio
+  const per = Math.floor(deck.length / players.length);
+  for (let k = 0; k < per; k++) for (const p of players) p.hand.push(deck[i++]);
+  room.publicCards = deck.slice(i); // sobras = pistas públicas
+  room.pawnLoc = {};
+  for (const s of SUSPECTS) room.pawnLoc[s.id] = s.origin;
+  room.phase = 'playing';
+  room.turnIdx = 0;
+  room.turnPhase = 'move';
+  room.suggestedThisTurn = false;
+  room.pending = null;
+  room.winner = null;
+  log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa.`);
+  sendState(room);
+}
+
+function nextTurn(room) {
+  const order = turnOrder(room);
+  if (!order.length) return;
+  let guard = 0;
+  do { room.turnIdx = (room.turnIdx + 1) % order.length; guard++; }
+  while (order[room.turnIdx].eliminated && guard <= order.length);
+  room.turnPhase = 'move';
+  room.suggestedThisTurn = false;
+  room.pending = null;
+  sendState(room);
+}
+
+function beginDisproof(room, suggester, triple) {
+  const order = turnOrder(room);
+  const start = order.indexOf(suggester);
+  const queue = [];
+  for (let k = 1; k < order.length; k++) {
+    const p = order[(start + k) % order.length];
+    const matches = p.hand.filter(c => triple.includes(c));
+    if (matches.length) queue.push({ token: p.token, matches });
+  }
+  if (!queue.length) {
+    log(room, `Ninguém conseguiu desmentir a sugestão de ${suggester.name}.`);
+    room.pending = null;
+    room.turnPhase = 'act';
+    sendState(room);
+    return;
+  }
+  const first = queue[0];
+  room.pending = { suggesterToken: suggester.token, triple, currentToken: first.token, matches: first.matches };
+  room.turnPhase = 'disproof';
+  const shower = room.players.find(p => p.token === first.token);
+  sendTo(shower, { type: 'disprove_prompt', matches: first.matches, suggesterName: suggester.name });
+  if (!shower.ws) {
+    // desconectado: mostra uma carta aleatória para não travar a mesa
+    setTimeout(() => { if (room.pending && room.pending.currentToken === first.token) resolveDisproof(room, shower, first.matches[0]); }, 800);
+  }
+  sendState(room);
+}
+
+function resolveDisproof(room, shower, cardId) {
+  if (!room.pending || room.pending.currentToken !== shower.token) return;
+  const suggester = room.players.find(p => p.token === room.pending.suggesterToken);
+  sendTo(suggester, { type: 'card_shown', card: cardId, fromName: shower.name });
+  log(room, `${shower.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`);
+  room.pending = null;
+  room.turnPhase = 'act';
+  sendState(room);
+}
+
+function endGame(room, winner, reason) {
+  room.phase = 'ended';
+  room.winner = winner;
+  room.pending = null;
+  const env = room.envelope.map(id => cardById[id].name).join(' · ');
+  log(room, reason + ' O envelope continha: ' + env);
+  sendState(room);
+}
+
+function handleMessage(room, player, msg) {
+  const t = msg.type;
+  if (t === 'set_profile') {
+    if (typeof msg.name === 'string' && msg.name.trim()) player.name = msg.name.trim().slice(0, 24);
+    if (msg.charId && room.phase === 'lobby') {
+      const taken = room.players.some(p => p !== player && p.charId === msg.charId);
+      if (!taken && SUSPECTS.some(s => s.id === msg.charId)) player.charId = msg.charId;
+    }
+    sendState(room);
+    return;
+  }
+  if (t === 'start') {
+    if (room.hostToken === player.token && room.phase === 'lobby' && activePlayers(room).length >= 2) startGame(room);
+    return;
+  }
+  if (t === 'back_to_lobby') {
+    if (room.hostToken === player.token && room.phase === 'ended') {
+      room.phase = 'lobby'; room.winner = null; room.envelope = null;
+      room.players.forEach(p => { p.hand = []; p.eliminated = false; });
+      log(room, 'A mesa voltou ao saguão.');
+      sendState(room);
+    }
+    return;
+  }
+  if (room.phase !== 'playing') return;
+
+  const cur = currentPlayer(room);
+  if (t === 'move') {
+    if (!cur || cur.token !== player.token || room.turnPhase !== 'move') return;
+    if (!LOCATIONS.some(l => l.id === msg.location)) return;
+    room.pawnLoc[player.charId] = msg.location;
+    room.turnPhase = 'act';
+    log(room, `${player.name} foi para ${cardById['L:' + msg.location].name}.`);
+    sendState(room);
+    return;
+  }
+  if (t === 'suggest') {
+    if (!cur || cur.token !== player.token || room.turnPhase !== 'act' || room.suggestedThisTurn) return;
+    const locId = room.pawnLoc[player.charId];
+    if (!SUSPECTS.some(s => s.id === msg.suspect) || !OBJECTS.some(o => o.id === msg.object)) return;
+    room.pawnLoc[msg.suspect] = locId; // peão do suspeito citado é trazido ao local
+    room.suggestedThisTurn = true;
+    const triple = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + locId];
+    log(room, `${player.name} sugeriu: ${cardById[triple[0]].name} com ${cardById[triple[1]].name} em ${cardById[triple[2]].name}.`);
+    beginDisproof(room, player, triple);
+    return;
+  }
+  if (t === 'disprove') {
+    if (!room.pending || room.pending.currentToken !== player.token) return;
+    if (!room.pending.matches.includes(msg.card)) return;
+    resolveDisproof(room, player, msg.card);
+    return;
+  }
+  if (t === 'accuse') {
+    if (!cur || cur.token !== player.token || room.turnPhase !== 'act') return;
+    const guess = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + msg.location];
+    if (guess.some(g => !cardById[g])) return;
+    const correct = guess.every(g => room.envelope.includes(g));
+    if (correct) {
+      endGame(room, player, `${player.name} acusou e acertou: ${guess.map(g => cardById[g].name).join(' · ')}.`);
+    } else {
+      player.eliminated = true;
+      log(room, `${player.name} acusou errado e está fora da investigação (mas continua desmentindo).`);
+      const alive = turnOrder(room).filter(p => !p.eliminated);
+      if (alive.length === 1) { endGame(room, alive[0], `${alive[0].name} é o último investigador em pé.`); return; }
+      if (alive.length === 0) { endGame(room, null, 'Todos caíram. O caso fica sem solução.'); return; }
+      nextTurn(room);
+    }
+    return;
+  }
+  if (t === 'end_turn') {
+    if (!cur || cur.token !== player.token || room.turnPhase !== 'act') return;
+    nextTurn(room);
+    return;
+  }
+}
+
+/* ---------------- HTTP + upgrade ---------------- */
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  let urlPath = decodeURIComponent(req.url.split('?')[0]);
+  if (urlPath === '/') urlPath = '/index.html';
+  const file = path.join(PUBLIC, urlPath);
+  if (!file.startsWith(PUBLIC)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); res.end('não encontrado'); return; }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+server.on('upgrade', (req, socket) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + wsAccept(key) + '\r\n\r\n');
+  const conn = { room: null, player: null };
+  const ws = attachWS(socket, raw => {
+    let msg; try { msg = JSON.parse(raw); } catch { return; }
+    if (msg.type === 'create') {
+      const code = newCode();
+      const room = { code, hostToken: null, players: [], phase: 'lobby', log: [], pawnLoc: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'move', suggestedThisTurn: false, pending: null, winner: null };
+      rooms.set(code, room);
+      joinRoom(room, ws, msg);
+      return;
+    }
+    if (msg.type === 'join') {
+      const room = rooms.get(String(msg.code || '').toUpperCase());
+      if (!room) { ws.send(JSON.stringify({ type: 'error', message: 'Sala não encontrada. Confira o código.' })); return; }
+      joinRoom(room, ws, msg);
+      return;
+    }
+    if (msg.type === 'resume') {
+      const room = rooms.get(String(msg.code || '').toUpperCase());
+      const player = room && room.players.find(p => p.token === msg.token);
+      if (!player) { ws.send(JSON.stringify({ type: 'error', message: 'Sessão expirada. Entre de novo na sala.' })); return; }
+      conn.room = room; conn.player = player;
+      player.ws = ws;
+      ws.send(JSON.stringify(publicState(room, player)));
+      if (room.pending && room.pending.currentToken === player.token) {
+        sendTo(player, { type: 'disprove_prompt', matches: room.pending.matches, suggesterName: (room.players.find(p => p.token === room.pending.suggesterToken) || {}).name });
+      }
+      sendState(room);
+      return;
+    }
+    if (conn.room && conn.player) handleMessage(conn.room, conn.player, msg);
+  }, () => {
+    if (conn.player) { conn.player.ws = null; if (conn.room) sendState(conn.room); }
+  });
+
+  function joinRoom(room, wsConn, msg) {
+    const existing = msg.token && room.players.find(p => p.token === msg.token);
+    if (existing) {
+      conn.room = room; conn.player = existing; existing.ws = wsConn;
+      wsConn.send(JSON.stringify(publicState(room, existing)));
+      sendState(room);
+      return;
+    }
+    if (room.phase !== 'lobby') { wsConn.send(JSON.stringify({ type: 'error', message: 'A partida já começou. Aguarde a próxima.' })); return; }
+    if (room.players.length >= 8) { wsConn.send(JSON.stringify({ type: 'error', message: 'Sala cheia (8 jogadores).' })); return; }
+    const player = { token: crypto.randomBytes(12).toString('hex'), name: 'Investigador', charId: null, hand: [], eliminated: false, ws: wsConn };
+    room.players.push(player);
+    if (!room.hostToken) room.hostToken = player.token;
+    conn.room = room; conn.player = player;
+    log(room, 'Um investigador entrou na sala.');
+    wsConn.send(JSON.stringify({ type: 'joined', token: player.token, code: room.code }));
+    sendState(room);
+  }
+});
+
+server.listen(PORT, () => console.log('Protótipo no ar: http://localhost:' + PORT));
