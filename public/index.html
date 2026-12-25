@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Herança de Dona Márcia — Protótipo</title>
+<style>
+  :root{
+    --paper:#e9dcc0; --paper2:#dcc9a3; --ink:#2b2118; --gold:#a07d2c; --gold2:#c9a44a;
+    --dark:#1c1712; --red:#8e2323; --teal:#14424a; --card:#f3ead2;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:Georgia,'Times New Roman',serif; background:var(--dark); color:var(--ink);
+       background-image:radial-gradient(ellipse at 50% 0%, #33291d 0%, #1c1712 60%);}
+  .wrap{max-width:560px; margin:0 auto; padding:14px 12px 40px}
+  .sheet{background:linear-gradient(180deg,var(--paper),var(--paper2)); border:1px solid var(--gold);
+         box-shadow:0 10px 40px rgba(0,0,0,.6), inset 0 0 60px rgba(120,90,40,.15);
+         padding:18px 16px; border-radius:4px; position:relative}
+  h1{font-size:24px; margin:0 0 2px; letter-spacing:.5px; text-align:center}
+  h2{font-size:17px; margin:16px 0 8px; border-bottom:2px solid var(--gold); padding-bottom:4px}
+  .sub{text-align:center; font-style:italic; color:#5c4a2e; margin:0 0 12px; font-size:14px}
+  .stamp{display:inline-block; border:3px double var(--red); color:var(--red); padding:2px 10px;
+         transform:rotate(-4deg); font-weight:bold; letter-spacing:2px; font-size:13px; border-radius:3px}
+  .center{text-align:center}
+  input[type=text]{width:100%; padding:12px; font-size:17px; font-family:inherit; border:1px solid var(--gold);
+         background:var(--card); border-radius:4px; margin:6px 0; color:var(--ink)}
+  button{width:100%; padding:13px; font-size:16px; font-family:inherit; font-weight:bold; cursor:pointer;
+         border-radius:4px; border:1px solid #6d5518; background:linear-gradient(180deg,var(--gold2),var(--gold));
+         color:#241a05; margin:6px 0; letter-spacing:.4px}
+  button.sec{background:var(--card); color:var(--ink); border-color:var(--gold)}
+  button.danger{background:linear-gradient(180deg,#a83a3a,#7c1f1f); color:#f7e8e8; border-color:#5e1414}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .code{font-size:34px; letter-spacing:8px; font-weight:bold; text-align:center; color:var(--teal);
+        border:2px dashed var(--gold); padding:8px; background:var(--card); border-radius:4px}
+  .chars{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .char{border:2px solid transparent; border-radius:6px; padding:4px; text-align:center; cursor:pointer; background:rgba(255,255,255,.25)}
+  .char img{width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:4px; display:block}
+  .char .nm{font-size:12px; font-weight:bold; margin-top:3px; line-height:1.15}
+  .char .rl{font-size:10.5px; font-style:italic; color:#5c4a2e; line-height:1.1}
+  .char.sel{border-color:var(--teal); background:#fff8e6; box-shadow:0 0 0 2px var(--gold)}
+  .char.taken{opacity:.35; pointer-events:none}
+  .dot{display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid #0006; vertical-align:middle}
+  .plist{font-size:15px; line-height:1.5}
+  .plist .off{color:#8a7a5c; font-style:italic}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .loc{border:1px solid var(--gold); background:var(--card); border-radius:4px; padding:8px; min-height:64px; cursor:pointer}
+  .loc .ln{font-weight:bold; font-size:14.5px; line-height:1.2}
+  .loc.here{outline:3px solid var(--teal)}
+  .loc.pass{border-style:dashed}
+  .pawns{margin-top:5px; display:flex; flex-wrap:wrap; gap:3px}
+  .pawn{width:22px; height:22px; border-radius:50%; border:2px solid #fff; overflow:hidden; box-shadow:0 1px 3px #0008}
+  .pawn img{width:100%; height:100%; object-fit:cover}
+  .mycards{display:flex; flex-wrap:wrap; gap:6px}
+  .mcard{background:var(--card); border:1px solid var(--gold); border-radius:4px; padding:5px 7px; font-size:13px; display:flex; align-items:center; gap:6px}
+  .mcard img{width:26px; height:34px; object-fit:cover; border-radius:2px}
+  table.doss{width:100%; border-collapse:collapse; font-size:15px}
+  table.doss td{padding:6px 4px; border-bottom:1px solid #b89b5e66; cursor:pointer}
+  table.doss td.mark{text-align:center; width:34px; font-weight:bold; color:var(--red); font-size:17px}
+  tr.out td:first-child{text-decoration:line-through; color:#7a6a4c}
+  tr.mine td:first-child{font-weight:bold}
+  .tag{font-size:10.5px; background:var(--teal); color:#eaf4f4; padding:1px 6px; border-radius:8px; vertical-align:middle}
+  .tag.pub{background:var(--gold)}
+  .logbox{background:#241c11; color:#e8d9b0; border-radius:4px; padding:10px; font-size:13.5px;
+          max-height:180px; overflow-y:auto; line-height:1.45}
+  .logbox div{border-bottom:1px dotted #55462a; padding:3px 0}
+  .banner{background:var(--teal); color:#eef6f6; padding:10px; border-radius:4px; text-align:center; font-size:15.5px; margin:10px 0}
+  .banner.turn{background:var(--gold); color:#241a05; font-weight:bold}
+  select{width:100%; padding:11px; font-size:16px; font-family:inherit; background:var(--card); border:1px solid var(--gold); border-radius:4px; margin:5px 0; color:var(--ink)}
+  .modal{position:fixed; inset:0; background:rgba(10,8,5,.78); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50}
+  .modal .sheet{max-width:440px; width:100%; max-height:88vh; overflow-y:auto}
+  .shown{font-size:19px; text-align:center; padding:12px; border:2px solid var(--gold); background:var(--card); border-radius:4px}
+  .small{font-size:13px; color:#5c4a2e}
+  .err{background:#7c1f1f; color:#ffe; padding:9px; border-radius:4px; text-align:center; margin:8px 0; display:none}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- INÍCIO -->
+  <section id="scr-home" class="sheet">
+    <div class="center"><span class="stamp">CONFIDENCIAL</span></div>
+    <h1>A Herança de Dona Márcia</h1>
+    <p class="sub">Porto Sereno · o caso da matriarca · protótipo da família</p>
+    <img src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
+    <p class="small">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Cada investigador no seu celular.</p>
+    <div id="home-err" class="err"></div>
+    <button id="btn-create">Criar sala</button>
+    <input type="text" id="join-code" placeholder="Código da sala (ex.: KXQZ)" maxlength="4" style="text-transform:uppercase;text-align:center;letter-spacing:4px">
+    <button id="btn-join" class="sec">Entrar com código</button>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="scr-lobby" class="sheet hidden">
+    <div class="center"><span class="stamp">SAGUÃO</span></div>
+    <h1>Sala <span id="lob-code-txt"></span></h1>
+    <p class="sub">Compartilhe o código com a família:</p>
+    <div class="code" id="lob-code"></div>
+    <h2>Quem é você?</h2>
+    <input type="text" id="my-name" placeholder="Seu nome (ex.: Tia, Primo, Pai…)" maxlength="24">
+    <h2>Escolha seu personagem</h2>
+    <div class="chars" id="char-grid"></div>
+    <h2>Na sala</h2>
+    <div class="plist" id="lob-players"></div>
+    <button id="btn-start" class="hidden">Iniciar o caso</button>
+    <p class="small" id="lob-hint"></p>
+  </section>
+
+  <!-- JOGO -->
+  <section id="scr-game" class="sheet hidden">
+    <div class="center"><span class="stamp">CASO Nº 27</span></div>
+    <h1 style="font-size:20px">A Herança de Dona Márcia</h1>
+    <div id="game-banner" class="banner"></div>
+
+    <h2>Minhas cartas <span class="small">(só você vê)</span></h2>
+    <div class="mycards" id="my-cards"></div>
+    <div id="pub-cards-wrap">
+      <h2>Pistas públicas</h2>
+      <div class="mycards" id="pub-cards"></div>
+    </div>
+
+    <h2>Porto Sereno — onde cada um está</h2>
+    <div class="grid" id="loc-grid"></div>
+    <p class="small">Locais com borda tracejada têm passagem secreta: Casarão ⇄ Trapiche · Teatro ⇄ Clube.</p>
+
+    <div id="action-panel"></div>
+
+    <h2>Meu dossiê <span class="small">(toque para riscar)</span></h2>
+    <div id="dossier"></div>
+    <button class="sec" id="btn-clear-marks">Limpar minhas marcas</button>
+
+    <h2>Registro da mesa</h2>
+    <div class="logbox" id="logbox"></div>
+
+    <button id="btn-lobby-again" class="sec hidden">Voltar ao saguão (anfitrião)</button>
+  </section>
+</div>
+
+<!-- MODAL DESMENTIDO -->
+<div id="modal-disprove" class="modal hidden">
+  <div class="sheet">
+    <div class="center"><span class="stamp">SIGILO</span></div>
+    <h1 style="font-size:19px">Você pode desmentir</h1>
+    <p id="disprove-txt"></p>
+    <p class="small">Escolha UMA carta para mostrar — só quem sugeriu vai vê-la.</p>
+    <div id="disprove-opts"></div>
+  </div>
+</div>
+
+<!-- MODAL CARTA MOSTRADA -->
+<div id="modal-shown" class="modal hidden">
+  <div class="sheet">
+    <div class="center"><span class="stamp">SÓ PARA VOCÊ</span></div>
+    <h1 style="font-size:19px">Carta mostrada</h1>
+    <div class="shown" id="shown-txt"></div>
+    <p class="small">Ela já foi riscada no seu dossiê (você pode desmarcar se quiser).</p>
+    <button id="btn-shown-ok">Anotado</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+let ws = null, S = null, myToken = null, myCode = null;
+let marks = {}; // cardId -> true (riscado), guardado no aparelho
+let accuseArm = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function connect(after) {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(proto + '//' + location.host);
+  ws.onopen = () => after && after();
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
+  ws.onclose = () => { setTimeout(() => { if (myCode && myToken) connect(() => send({ type:'resume', code: myCode, token: myToken })); }, 1500); };
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+function onMsg(m) {
+  if (m.type === 'error') { showErr(m.message); return; }
+  if (m.type === 'joined') {
+    myToken = m.token; myCode = m.code;
+    localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken }));
+    return;
+  }
+  if (m.type === 'disprove_prompt') { showDisprove(m); return; }
+  if (m.type === 'card_shown') {
+    const c = cardName(m.card);
+    $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><b>' + esc(c) + '</b>';
+    $('modal-shown').classList.remove('hidden');
+    setMark(m.card, true);
+    return;
+  }
+  if (m.type === 'state') { S = m; if (m.you) { myToken = m.you.token; } render(); }
+}
+
+function cardName(id) {
+  if (!S) return id;
+  const [t, ref] = id.split(':');
+  if (t === 'S') { const s = S.catalog.suspects.find(x => x.id === ref); return s ? s.name + ' — ' + s.role : id; }
+  if (t === 'O') { const o = S.catalog.objects.find(x => x.id === ref); return o ? o.name : id; }
+  const l = S.catalog.locations.find(x => x.id === ref); return l ? l.name : id;
+}
+function suspectById(id) { return S.catalog.suspects.find(x => x.id === id); }
+
+function showErr(msg) {
+  const e = $('home-err'); e.textContent = msg; e.style.display = 'block';
+  setTimeout(() => e.style.display = 'none', 5000);
+}
+
+/* ---------- marcas do dossiê ---------- */
+function marksKey() { return 'dm_marks_' + (myCode || '') + '_' + (myToken || ''); }
+function loadMarks() { try { marks = JSON.parse(localStorage.getItem(marksKey()) || '{}'); } catch { marks = {}; } }
+function setMark(cardId, v) {
+  if (v) marks[cardId] = true; else delete marks[cardId];
+  localStorage.setItem(marksKey(), JSON.stringify(marks));
+  renderDossier();
+}
+
+/* ---------- telas ---------- */
+function show(id) {
+  ['scr-home','scr-lobby','scr-game'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+}
+function render() {
+  if (!S) return;
+  if (!myCode && S.code) { myCode = S.code; localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken })); }
+  loadMarks();
+  if (S.phase === 'lobby') { show('scr-lobby'); renderLobby(); }
+  else { show('scr-game'); renderGame(); }
+}
+
+function renderLobby() {
+  $('lob-code').textContent = S.code;
+  $('lob-code-txt').textContent = S.code;
+  const taken = Object.fromEntries(S.players.filter(p => p.charId).map(p => [p.charId, p.token]));
+  $('char-grid').innerHTML = S.catalog.suspects.map(s => {
+    const mine = S.you && S.you.charId === s.id;
+    const isTaken = taken[s.id] && !mine;
+    return `<div class="char ${mine ? 'sel' : ''} ${isTaken ? 'taken' : ''}" data-char="${s.id}">
+      <img src="img/${s.img}" alt="${esc(s.name)}">
+      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div>
+      <div class="rl">${esc(s.role)}</div></div>`;
+  }).join('');
+  document.querySelectorAll('#char-grid .char').forEach(el => {
+    el.onclick = () => { send({ type: 'set_profile', name: $('my-name').value, charId: el.dataset.char }); };
+  });
+  if (S.you && document.activeElement !== $('my-name')) $('my-name').value = S.you.name === 'Investigador' ? '' : S.you.name;
+  $('lob-players').innerHTML = S.players.map(p => {
+    const s = p.charId ? suspectById(p.charId) : null;
+    return `<div>${p.connected ? '●' : '○'} <b>${esc(p.name)}</b> ${s ? '— ' + esc(s.name) + ' (' + esc(s.role) + ')' : '<span class="off">ainda escolhendo…</span>'} ${S.you && p.token === S.you.token ? '(você)' : ''}</div>`;
+  }).join('');
+  const n = S.players.filter(p => p.charId).length;
+  $('btn-start').classList.toggle('hidden', !S.isHost);
+  $('btn-start').disabled = n < 2;
+  $('lob-hint').textContent = S.isHost
+    ? (n < 2 ? 'O anfitrião inicia quando houver ao menos 2 personagens escolhidos (3+ é o ideal).' : 'Tudo pronto: toque em Iniciar o caso.')
+    : 'Aguardando o anfitrião iniciar… (' + n + ' personagem(ns) escolhido(s))';
+}
+
+function renderGame() {
+  const me = S.you, myChar = me && me.charId ? suspectById(me.charId) : null;
+  const turnP = S.players.find(p => p.token === S.turnToken);
+  const isMyTurn = me && S.turnToken === me.token && S.phase === 'playing';
+  const b = $('game-banner');
+  if (S.phase === 'ended') {
+    b.className = 'banner';
+    b.innerHTML = S.winner
+      ? '🏆 <b>' + esc(S.winner.name) + '</b> desvendou o caso!<br><span class="small" style="color:#cfe">O envelope: ' + S.envelope.map(cardName).map(esc).join(' · ') + '</span>'
+      : 'O caso ficou sem solução.<br><span class="small" style="color:#cfe">O envelope: ' + S.envelope.map(cardName).map(esc).join(' · ') + '</span>';
+  } else if (me && me.eliminated) {
+    b.className = 'banner'; b.textContent = 'Você acusou errado e saiu da investigação — mas continua desmentindo quando tiver a carta.';
+  } else if (isMyTurn) {
+    b.className = 'banner turn';
+    b.textContent = S.turnPhase === 'move' ? 'Sua vez: toque num local para ir até ele.' :
+                   S.turnPhase === 'disproof' ? 'Sua sugestão está sendo conferida…' : 'Sua vez: sugira, acuse ou passe a vez.';
+  } else {
+    b.className = 'banner';
+    b.textContent = 'Vez de ' + (turnP ? turnP.name : '…') + (S.turnPhase === 'disproof' ? ' — conferindo o desmentido…' : '');
+  }
+
+  // minhas cartas
+  $('my-cards').innerHTML = (me && me.hand.length)
+    ? me.hand.map(id => {
+        const [t, ref] = id.split(':');
+        const img = t === 'S' ? `<img src="img/${suspectById(ref).img}">` : '';
+        return `<span class="mcard">${img}${esc(cardName(id))}</span>`;
+      }).join('')
+    : '<span class="small">Você está assistindo como espectador.</span>';
+
+  // pistas públicas
+  $('pub-cards-wrap').style.display = S.publicCards.length ? '' : 'none';
+  $('pub-cards').innerHTML = S.publicCards.map(id => `<span class="mcard">${esc(cardName(id))}</span>`).join('');
+
+  // mapa
+  const passSet = new Set(S.catalog.passages.flat());
+  $('loc-grid').innerHTML = S.catalog.locations.map(l => {
+    const pawns = Object.entries(S.pawnLoc).filter(([, v]) => v === l.id).map(([cid]) => {
+      const s = suspectById(cid);
+      return `<span class="pawn" style="border-color:${s.color}" title="${esc(s.name)}"><img src="img/${s.img}"></span>`;
+    }).join('');
+    const here = myChar && S.pawnLoc[myChar.id] === l.id;
+    return `<div class="loc ${here ? 'here' : ''} ${passSet.has(l.id) ? 'pass' : ''}" data-loc="${l.id}">
+      <div class="ln">${esc(l.name)}</div><div class="pawns">${pawns}</div></div>`;
+  }).join('');
+  document.querySelectorAll('#loc-grid .loc').forEach(el => {
+    el.onclick = () => { if (isMyTurn && S.turnPhase === 'move') send({ type: 'move', location: el.dataset.loc }); };
+  });
+
+  renderActions(isMyTurn);
+  renderDossier();
+  $('logbox').innerHTML = S.log.map(e => `<div>${esc(e.text)}</div>`).join('');
+  $('logbox').scrollTop = $('logbox').scrollHeight;
+  $('btn-lobby-again').classList.toggle('hidden', !(S.phase === 'ended' && S.isHost));
+}
+
+function renderActions(isMyTurn) {
+  const p = $('action-panel');
+  if (S.phase !== 'playing' || !isMyTurn || S.turnPhase !== 'act' || (S.you && S.you.eliminated)) { p.innerHTML = ''; accuseArm = false; return; }
+  const myLoc = S.pawnLoc[S.you.charId];
+  const locName = cardName('L:' + myLoc);
+  const susOpts = S.catalog.suspects.map(s => `<option value="${s.id}">${esc(s.name)} — ${esc(s.role)}</option>`).join('');
+  const objOpts = S.catalog.objects.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  const locOpts = S.catalog.locations.map(l => `<option value="${l.id}" ${l.id === myLoc ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+  p.innerHTML = `
+    <h2>Sugerir em ${esc(locName)}</h2>
+    ${S.suggested ? '<p class="small">Você já sugeriu neste turno.</p>' : `
+    <select id="sg-sus">${susOpts}</select>
+    <select id="sg-obj">${objOpts}</select>
+    <button id="btn-suggest">Sugerir (neste local)</button>`}
+    <h2>Acusar <span class="small">(errado = eliminação)</span></h2>
+    <select id="ac-sus">${susOpts}</select>
+    <select id="ac-obj">${objOpts}</select>
+    <select id="ac-loc">${locOpts}</select>
+    <button id="btn-accuse" class="danger">${accuseArm ? '⚠ Toque de novo para confirmar a acusação' : 'Acusar'}</button>
+    <button id="btn-end" class="sec">Passar a vez</button>`;
+  const sg = $('btn-suggest');
+  if (sg) sg.onclick = () => send({ type: 'suggest', suspect: $('sg-sus').value, object: $('sg-obj').value });
+  $('btn-accuse').onclick = () => {
+    if (!accuseArm) { accuseArm = true; renderActions(isMyTurn); return; }
+    accuseArm = false;
+    send({ type: 'accuse', suspect: $('ac-sus').value, object: $('ac-obj').value, location: $('ac-loc').value });
+  };
+  $('btn-end').onclick = () => send({ type: 'end_turn' });
+}
+
+function renderDossier() {
+  if (!S) return;
+  const me = S.you;
+  const mine = new Set(me ? me.hand : []);
+  const pub = new Set(S.publicCards);
+  const group = (title, ids) => {
+    const rows = ids.map(id => {
+      const out = marks[id] || mine.has(id) || pub.has(id);
+      const tags = (mine.has(id) ? ' <span class="tag">minha</span>' : '') + (pub.has(id) ? ' <span class="tag pub">pública</span>' : '');
+      return `<tr class="${out ? 'out' : ''} ${mine.has(id) ? 'mine' : ''}" data-card="${id}">
+        <td>${esc(cardName(id))}${tags}</td><td class="mark">${out ? '✕' : ''}</td></tr>`;
+    }).join('');
+    return `<h2>${title}</h2><table class="doss">${rows}</table>`;
+  };
+  $('dossier').innerHTML =
+    group('Suspeitos', S.catalog.suspects.map(s => 'S:' + s.id)) +
+    group('Objetos', S.catalog.objects.map(o => 'O:' + o.id)) +
+    group('Locais', S.catalog.locations.map(l => 'L:' + l.id));
+  document.querySelectorAll('#dossier tr[data-card]').forEach(tr => {
+    tr.onclick = () => {
+      const id = tr.dataset.card;
+      if (mine.has(id) || pub.has(id)) return; // já marcadas automaticamente
+      setMark(id, !marks[id]);
+    };
+  });
+}
+
+function showDisprove(m) {
+  $('disprove-txt').textContent = m.suggesterName + ' sugeriu uma combinação e você tem uma das cartas.';
+  $('disprove-opts').innerHTML = m.matches.map(id =>
+    `<button data-card="${id}">${esc(cardName(id))}</button>`).join('');
+  document.querySelectorAll('#disprove-opts button').forEach(b => {
+    b.onclick = () => { $('modal-disprove').classList.add('hidden'); send({ type: 'disprove', card: b.dataset.card }); };
+  });
+  $('modal-disprove').classList.remove('hidden');
+}
+
+/* ---------- botões ---------- */
+$('btn-create').onclick = () => connect(() => send({ type: 'create' }));
+$('btn-join').onclick = () => {
+  const code = $('join-code').value.trim().toUpperCase();
+  if (code.length < 4) { showErr('Digite o código de 4 letras da sala.'); return; }
+  myCode = code;
+  connect(() => send({ type: 'join', code }));
+};
+$('my-name').addEventListener('change', () => { if (S && S.you) send({ type: 'set_profile', name: $('my-name').value, charId: S.you.charId }); });
+$('btn-start').onclick = () => send({ type: 'start' });
+$('btn-shown-ok').onclick = () => $('modal-shown').classList.add('hidden');
+$('btn-clear-marks').onclick = () => { marks = {}; localStorage.setItem(marksKey(), '{}'); renderDossier(); };
+$('btn-lobby-again').onclick = () => send({ type: 'back_to_lobby' });
+
+/* retomar sessão salva */
+(function () {
+  try {
+    const s = JSON.parse(localStorage.getItem('dm_session') || 'null');
+    if (s && s.code && s.token) { myCode = s.code; myToken = s.token; connect(() => send({ type: 'resume', code: s.code, token: s.token })); }
+  } catch {}
+})();
+</script>
+</body>
+</html>
