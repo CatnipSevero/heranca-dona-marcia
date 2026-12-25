@@ -42,14 +42,22 @@
   .dot{display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid #0006; vertical-align:middle}
   .plist{font-size:15px; line-height:1.5}
   .plist .off{color:#8a7a5c; font-style:italic}
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
-  .loc{border:1px solid var(--gold); background:var(--card); border-radius:4px; padding:8px; min-height:64px; cursor:pointer}
-  .loc .ln{font-weight:bold; font-size:14.5px; line-height:1.2}
-  .loc.here{outline:3px solid var(--teal)}
-  .loc.pass{border-style:dashed}
-  .pawns{margin-top:5px; display:flex; flex-wrap:wrap; gap:3px}
-  .pawn{width:22px; height:22px; border-radius:50%; border:2px solid #fff; overflow:hidden; box-shadow:0 1px 3px #0008}
-  .pawn img{width:100%; height:100%; object-fit:cover}
+  /* ----- tabuleiro ----- */
+  #board-wrap{position:relative; border:2px solid var(--gold); border-radius:4px; overflow:hidden;
+        box-shadow:0 4px 18px rgba(0,0,0,.45); background:#241c11}
+  #board{display:block; width:100%; height:auto}
+  #pawn-layer{position:absolute; inset:0; pointer-events:none}
+  .bpawn{position:absolute; width:4.6%; aspect-ratio:1; border-radius:50%; overflow:hidden;
+         transform:translate(-50%,-50%); border:2.5px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.65);
+         transition:left .45s ease, top .45s ease; background:#111}
+  .bpawn img{width:100%; height:100%; object-fit:cover; display:block}
+  .bpawn.me{box-shadow:0 0 0 3px var(--gold2), 0 1px 6px rgba(0,0,0,.7)}
+  #board .hl{cursor:pointer; animation:hlpulse 1s ease-in-out infinite}
+  @keyframes hlpulse{0%,100%{opacity:.45}50%{opacity:.85}}
+  #board .hloc{cursor:pointer; animation:hlpulse 1s ease-in-out infinite}
+  .dicebox{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--gold);
+           border-radius:4px; padding:8px 12px; margin:8px 0}
+  .die{font-size:44px; line-height:1; color:var(--teal)}
   .mycards{display:flex; flex-wrap:wrap; gap:6px}
   .mcard{background:var(--card); border:1px solid var(--gold); border-radius:4px; padding:5px 7px; font-size:13px; display:flex; align-items:center; gap:6px}
   .mcard img{width:26px; height:34px; object-fit:cover; border-radius:2px}
@@ -119,9 +127,12 @@
       <div class="mycards" id="pub-cards"></div>
     </div>
 
-    <h2>Porto Sereno — onde cada um está</h2>
-    <div class="grid" id="loc-grid"></div>
-    <p class="small">Locais com borda tracejada têm passagem secreta: Casarão ⇄ Trapiche · Teatro ⇄ Clube.</p>
+    <h2>Porto Sereno — o tabuleiro</h2>
+    <div id="board-wrap">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de Porto Sereno"></svg>
+      <div id="pawn-layer"></div>
+    </div>
+    <p class="small">Role o dado e toque nas casas brilhantes para andar. Entrar num local encerra o movimento e libera a sugestão. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Teatro-Cabaré Ondina ⇄ Clube Noturno Maré Cheia.</p>
 
     <div id="action-panel"></div>
 
@@ -202,6 +213,7 @@ function cardName(id) {
   const l = S.catalog.locations.find(x => x.id === ref); return l ? l.name : id;
 }
 function suspectById(id) { return S.catalog.suspects.find(x => x.id === id); }
+function locById(id) { return S.catalog.locations.find(x => x.id === id); }
 
 function showErr(msg) {
   const e = $('home-err'); e.textContent = msg; e.style.display = 'block';
@@ -257,6 +269,168 @@ function renderLobby() {
     : 'Aguardando o anfitrião iniciar… (' + n + ' personagem(ns) escolhido(s))';
 }
 
+/* ================= TABULEIRO ================= */
+const CELL = 34;
+const LOC_ART = {
+  casarao:      { fill: '#8a6844', icon: '🏠', lines: ['Casarão', 'das Marés'] },
+  colegio:      { fill: '#66744f', icon: '🎓', lines: ['Colégio', 'Farol do Saber'] },
+  clube:        { fill: '#5e4468', icon: '🎧', lines: ['Clube Noturno', 'Maré Cheia'] },
+  estudio:      { fill: '#77694f', icon: '📷', lines: ['Estúdio', 'Lume'] },
+  academia:     { fill: '#52705f', icon: '🏋️', lines: ['Academia', 'Porto Forte'] },
+  teatro:       { fill: '#7d4450', icon: '🎭', lines: ['Teatro-Cabaré', 'Ondina'] },
+  churrascaria: { fill: '#8a5138', icon: '🍖', lines: ['Churrascaria', 'Brasa do Porto'] },
+  atelie:       { fill: '#87703f', icon: '🎨', lines: ['Ateliê', 'Mãos de Ouro'] },
+  floricultura: { fill: '#5f7d4a', icon: '💐', lines: ['Floricultura', 'Sempre-Viva'] },
+  trapiche:     { fill: '#49697e', icon: '⚓', lines: ['Trapiche', 'do Porto'] },
+  cartorio:     { fill: '#6e6250', icon: '🖋️', lines: ['Cartório', 'de Notas'] },
+};
+const DIRS4 = [[1,0],[-1,0],[0,1],[0,-1]];
+function bCellLoc(x, y) {
+  const locs = S.catalog.board.locs;
+  for (const id of Object.keys(locs)) { const r = locs[id]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id; }
+  return null;
+}
+function bIsStreet(x, y) { const B = S.catalog.board; return x >= 0 && y >= 0 && x < B.w && y < B.h && !bCellLoc(x, y); }
+// espelho das regras do servidor, só para destacar as casas (o servidor valida de verdade)
+function legalTargets() {
+  const out = { cells: [], enters: [] };
+  if (!S || S.phase !== 'playing' || !S.you || S.turnToken !== S.you.token) return out;
+  if (S.turnPhase !== 'move' || S.moveLeft <= 0 || !S.you.charId) return out;
+  const B = S.catalog.board, pos = S.pawnPos[S.you.charId];
+  if (!pos) return out;
+  if (pos.loc) {
+    const seen = new Set();
+    for (const [dx, dy] of B.locs[pos.loc].doors) for (const [ox, oy] of DIRS4) {
+      const x = dx + ox, y = dy + oy, k = x + ',' + y;
+      if (bIsStreet(x, y) && !seen.has(k)) { seen.add(k); out.cells.push([x, y]); }
+    }
+  } else {
+    for (const [ox, oy] of DIRS4) { const x = pos.x + ox, y = pos.y + oy; if (bIsStreet(x, y)) out.cells.push([x, y]); }
+    for (const id of Object.keys(B.locs)) {
+      if (B.locs[id].doors.some(([dx, dy]) => Math.abs(dx - pos.x) + Math.abs(dy - pos.y) === 1)) out.enters.push(id);
+    }
+  }
+  return out;
+}
+function passageDestClient(locId) {
+  for (const [a, b] of S.catalog.passages) { if (a === locId) return b; if (b === locId) return a; }
+  return null;
+}
+function canPassage() {
+  if (!S || !S.you || S.turnToken !== S.you.token || S.usedPassage || !S.you.charId) return null;
+  const pos = S.pawnPos[S.you.charId];
+  if (!pos || !pos.loc) return null;
+  const dest = passageDestClient(pos.loc);
+  if (!dest) return null;
+  const ok = S.turnPhase === 'roll'
+    || (S.turnPhase === 'move' && S.stepsTaken === 0)
+    || (S.turnPhase === 'act' && S.enteredLoc === pos.loc);
+  return ok ? dest : null;
+}
+
+function buildBoard() {
+  const B = S.catalog.board, W = B.w * CELL, H = B.h * CELL;
+  const svg = $('board');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let g = '';
+  // fundo: papel do mapa sobre a mesa escura
+  g += `<rect x="0" y="0" width="${W}" height="${H}" fill="#dcc9a3"/>`;
+  // ruas (grade de casas caminháveis) + praça central
+  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
+    if (bCellLoc(x, y)) continue;
+    const plaza = x >= 6 && x <= 14 && y >= 4 && y <= 7;
+    const cais = y === B.h - 1;
+    const fill = cais ? '#9a7648' : (plaza ? '#cdb384' : '#d9c69c');
+    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="${fill}" stroke="#b89b5e" stroke-width="0.5"/>`;
+    if (cais) g += `<line x1="${x * CELL}" y1="${y * CELL + CELL / 2}" x2="${(x + 1) * CELL}" y2="${y * CELL + CELL / 2}" stroke="#7d5c30" stroke-width="1" opacity="0.6"/>`;
+  }
+  // fonte da praça
+  g += `<circle cx="${11 * CELL}" cy="${6 * CELL}" r="${CELL * 0.85}" fill="#7d94a6" stroke="#a07d2c" stroke-width="2"/>`;
+  g += `<circle cx="${11 * CELL}" cy="${6 * CELL}" r="${CELL * 0.4}" fill="#a8bfd0" stroke="#a07d2c" stroke-width="1.5"/>`;
+  // arvoredos decorativos em esquinas de rua
+  for (const [tx, ty] of [[6, 2], [14, 2], [15, 6], [5, 10], [10, 15], [3, 15]]) {
+    g += `<g fill="#5f7d4a" opacity="0.75"><circle cx="${tx * CELL + 11}" cy="${ty * CELL + 13}" r="8"/><circle cx="${tx * CELL + 22}" cy="${ty * CELL + 20}" r="10"/><circle cx="${tx * CELL + 13}" cy="${ty * CELL + 24}" r="7"/></g>`;
+  }
+  // passagens secretas (traço dourado tracejado entre os pares)
+  for (const [a, b] of S.catalog.passages) {
+    const ra = B.locs[a], rb = B.locs[b];
+    const ax = (ra.x + ra.w / 2) * CELL, ay = (ra.y + ra.h / 2) * CELL;
+    const bx = (rb.x + rb.w / 2) * CELL, by = (rb.y + rb.h / 2) * CELL;
+    const mx = (ax + bx) / 2 + (by - ay) * 0.18, my = (ay + by) / 2 - (bx - ax) * 0.18;
+    g += `<path d="M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}" fill="none" stroke="#c9a44a" stroke-width="2.5" stroke-dasharray="7 6" opacity="0.85"/>`;
+    g += `<circle cx="${ax}" cy="${ay}" r="5" fill="#241c11" stroke="#c9a44a" stroke-width="2"/><circle cx="${bx}" cy="${by}" r="5" fill="#241c11" stroke="#c9a44a" stroke-width="2"/>`;
+  }
+  // locais
+  for (const [id, r] of Object.entries(B.locs)) {
+    const art = LOC_ART[id] || { fill: '#77694f', icon: '🏛️', lines: [locById(id).name] };
+    const px = r.x * CELL, py = r.y * CELL, pw = r.w * CELL, ph = r.h * CELL;
+    const cx = px + pw / 2, cy = py + ph / 2;
+    g += `<rect x="${px + 1.5}" y="${py + 1.5}" width="${pw - 3}" height="${ph - 3}" fill="${art.fill}" stroke="#2b2118" stroke-width="2.5" rx="3"/>`;
+    g += `<rect x="${px + 5}" y="${py + 5}" width="${pw - 10}" height="${ph - 10}" fill="none" stroke="#e9dcc0" stroke-width="1" opacity="0.45" rx="2"/>`;
+    g += `<text x="${cx}" y="${cy - 16}" text-anchor="middle" font-size="16">${art.icon}</text>`;
+    g += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="12.5" fill="#f3ead2" style="paint-order:stroke" stroke="rgba(20,14,8,.55)" stroke-width="2.5">${esc(art.lines[0])}</text>`;
+    g += `<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10.5" fill="#e9dcc0" style="paint-order:stroke" stroke="rgba(20,14,8,.55)" stroke-width="2.5">${esc(art.lines[1] || '')}</text>`;
+    // portas
+    for (const [dx, dy] of r.doors) {
+      g += `<rect x="${dx * CELL + 3}" y="${dy * CELL + 3}" width="${CELL - 6}" height="${CELL - 6}" fill="#2e2119" stroke="#c9a44a" stroke-width="1.5" rx="2"/>`;
+      g += `<circle cx="${dx * CELL + CELL - 9}" cy="${dy * CELL + CELL / 2}" r="1.8" fill="#c9a44a"/>`;
+    }
+  }
+  // destaques de movimento (por cima de tudo)
+  const t = legalTargets();
+  for (const [x, y] of t.cells) {
+    g += `<rect class="hl" data-step="${x},${y}" x="${x * CELL + 2}" y="${y * CELL + 2}" width="${CELL - 4}" height="${CELL - 4}" fill="#ffd75e" stroke="#a07d2c" stroke-width="1.5" rx="3"/>`;
+  }
+  for (const id of t.enters) {
+    const r = B.locs[id];
+    g += `<rect class="hloc" data-enter="${id}" x="${r.x * CELL + 2}" y="${r.y * CELL + 2}" width="${r.w * CELL - 4}" height="${r.h * CELL - 4}" fill="rgba(255,215,94,.28)" stroke="#ffd75e" stroke-width="4" rx="4"/>`;
+  }
+  // rosa dos ventos decorativa
+  g += `<g transform="translate(${W - 26},${H - 26})" opacity="0.8"><circle r="11" fill="#e9dcc0" stroke="#a07d2c"/><text y="4" text-anchor="middle" font-size="11" fill="#7d5c30">✦</text></g>`;
+  svg.innerHTML = g;
+  svg.querySelectorAll('[data-step]').forEach(el => {
+    el.addEventListener('click', () => { const [x, y] = el.dataset.step.split(',').map(Number); send({ type: 'step', x, y }); });
+  });
+  svg.querySelectorAll('[data-enter]').forEach(el => {
+    el.addEventListener('click', () => send({ type: 'enter', loc: el.dataset.enter }));
+  });
+  renderPawns();
+}
+
+function renderPawns() {
+  const B = S.catalog.board;
+  const layer = $('pawn-layer');
+  const groups = {};
+  for (const s of S.catalog.suspects) {
+    const pos = S.pawnPos[s.id];
+    if (!pos) continue;
+    const key = pos.loc ? 'L:' + pos.loc : 'C:' + pos.x + ',' + pos.y;
+    (groups[key] = groups[key] || []).push(s.id);
+  }
+  let html = '';
+  for (const s of S.catalog.suspects) {
+    const pos = S.pawnPos[s.id];
+    if (!pos) continue;
+    const key = pos.loc ? 'L:' + pos.loc : 'C:' + pos.x + ',' + pos.y;
+    const grp = groups[key], idx = grp.indexOf(s.id), n = grp.length;
+    let cx, cy;
+    if (pos.loc) {
+      const r = B.locs[pos.loc];
+      cx = r.x + r.w / 2 + (n > 1 ? (idx % 3 - (Math.min(n, 3) - 1) / 2) * 0.95 : 0);
+      cy = r.y + r.h / 2 + (n > 1 ? (Math.floor(idx / 3) - (Math.ceil(n / 3) - 1) / 2) * 0.95 : 0);
+      // empurra os peões um pouco para baixo do nome do local
+      cy += 0.55;
+    } else {
+      cx = pos.x + 0.5 + (n > 1 ? (idx - (n - 1) / 2) * 0.34 : 0);
+      cy = pos.y + 0.5 + (n > 1 ? (Math.floor(idx / 2) - 0.25) * 0.34 : 0);
+    }
+    const mine = S.you && S.you.charId === s.id;
+    html += `<div class="bpawn ${mine ? 'me' : ''}" title="${esc(s.name)} — ${esc(s.role)}" style="left:${(cx / B.w) * 100}%;top:${(cy / B.h) * 100}%;border-color:${s.color}"><img src="img/${s.img}" alt="${esc(s.name)}"></div>`;
+  }
+  layer.innerHTML = html;
+}
+
+/* ================= JOGO ================= */
 function renderGame() {
   const me = S.you, myChar = me && me.charId ? suspectById(me.charId) : null;
   const turnP = S.players.find(p => p.token === S.turnToken);
@@ -271,7 +445,8 @@ function renderGame() {
     b.className = 'banner'; b.textContent = 'Você acusou errado e saiu da investigação — mas continua desmentindo quando tiver a carta.';
   } else if (isMyTurn) {
     b.className = 'banner turn';
-    b.textContent = S.turnPhase === 'move' ? 'Sua vez: toque num local para ir até ele.' :
+    b.textContent = S.turnPhase === 'roll' ? 'Sua vez: role o dado para andar por Porto Sereno.' :
+                   S.turnPhase === 'move' ? `Dado: ${S.dice} · passos restantes: ${S.moveLeft}. Toque nas casas brilhantes.` :
                    S.turnPhase === 'disproof' ? 'Sua sugestão está sendo conferida…' : 'Sua vez: sugira, acuse ou passe a vez.';
   } else {
     b.className = 'banner';
@@ -291,21 +466,7 @@ function renderGame() {
   $('pub-cards-wrap').style.display = S.publicCards.length ? '' : 'none';
   $('pub-cards').innerHTML = S.publicCards.map(id => `<span class="mcard">${esc(cardName(id))}</span>`).join('');
 
-  // mapa
-  const passSet = new Set(S.catalog.passages.flat());
-  $('loc-grid').innerHTML = S.catalog.locations.map(l => {
-    const pawns = Object.entries(S.pawnLoc).filter(([, v]) => v === l.id).map(([cid]) => {
-      const s = suspectById(cid);
-      return `<span class="pawn" style="border-color:${s.color}" title="${esc(s.name)}"><img src="img/${s.img}"></span>`;
-    }).join('');
-    const here = myChar && S.pawnLoc[myChar.id] === l.id;
-    return `<div class="loc ${here ? 'here' : ''} ${passSet.has(l.id) ? 'pass' : ''}" data-loc="${l.id}">
-      <div class="ln">${esc(l.name)}</div><div class="pawns">${pawns}</div></div>`;
-  }).join('');
-  document.querySelectorAll('#loc-grid .loc').forEach(el => {
-    el.onclick = () => { if (isMyTurn && S.turnPhase === 'move') send({ type: 'move', location: el.dataset.loc }); };
-  });
-
+  buildBoard();
   renderActions(isMyTurn);
   renderDossier();
   $('logbox').innerHTML = S.log.map(e => `<div>${esc(e.text)}</div>`).join('');
@@ -315,13 +476,46 @@ function renderGame() {
 
 function renderActions(isMyTurn) {
   const p = $('action-panel');
-  if (S.phase !== 'playing' || !isMyTurn || S.turnPhase !== 'act' || (S.you && S.you.eliminated)) { p.innerHTML = ''; accuseArm = false; return; }
-  const myLoc = S.pawnLoc[S.you.charId];
-  const locName = cardName('L:' + myLoc);
+  accuseArm = false;
+  if (S.phase !== 'playing' || !isMyTurn || (S.you && S.you.eliminated)) { p.innerHTML = ''; return; }
+  const myPos = S.pawnPos[S.you.charId];
+  const myLoc = myPos && myPos.loc ? myPos.loc : null;
+  const dest = canPassage();
+  const passBtn = dest ? `<button id="btn-passage" class="sec">🌀 Usar passagem secreta → ${esc(locById(dest).name)}</button>` : '';
+  const DIE = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+
+  if (S.turnPhase === 'roll') {
+    p.innerHTML = `
+      <h2>Andar</h2>
+      <button id="btn-roll">🎲 Rolar o dado</button>
+      ${myLoc ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
+      ${passBtn}
+      <p class="small">Você pode andar até o número do dado, casa a casa. Entrar num local encerra o movimento.</p>`;
+    $('btn-roll').onclick = () => send({ type: 'roll' });
+    const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
+    const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
+    return;
+  }
+  if (S.turnPhase === 'move') {
+    p.innerHTML = `
+      <div class="dicebox"><span class="die">${S.dice ? DIE[S.dice - 1] : ''}</span>
+        <div><b>${S.dice}</b> no dado · <b>${S.moveLeft}</b> passo(s) restante(s)<br>
+        <span class="small">${myLoc ? 'Você está dentro de ' + esc(locById(myLoc).name) + ': saia por uma porta, pelas casas brilhantes.' : 'Toque nas casas brilhantes para andar; toque num local brilhante para entrar.'}</span></div></div>
+      ${myLoc && S.stepsTaken === 0 ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
+      ${passBtn}
+      <button id="btn-end" class="sec">Passar a vez</button>`;
+    const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
+    const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
+    $('btn-end').onclick = () => send({ type: 'end_turn' });
+    return;
+  }
+  if (S.turnPhase !== 'act') { p.innerHTML = ''; return; }
+  const locName = myLoc ? locById(myLoc).name : '';
   const susOpts = S.catalog.suspects.map(s => `<option value="${s.id}">${esc(s.name)} — ${esc(s.role)}</option>`).join('');
   const objOpts = S.catalog.objects.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
   const locOpts = S.catalog.locations.map(l => `<option value="${l.id}" ${l.id === myLoc ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
   p.innerHTML = `
+    ${passBtn}
     <h2>Sugerir em ${esc(locName)}</h2>
     ${S.suggested ? '<p class="small">Você já sugeriu neste turno.</p>' : `
     <select id="sg-sus">${susOpts}</select>
@@ -331,12 +525,13 @@ function renderActions(isMyTurn) {
     <select id="ac-sus">${susOpts}</select>
     <select id="ac-obj">${objOpts}</select>
     <select id="ac-loc">${locOpts}</select>
-    <button id="btn-accuse" class="danger">${accuseArm ? '⚠ Toque de novo para confirmar a acusação' : 'Acusar'}</button>
+    <button id="btn-accuse" class="danger">Acusar</button>
     <button id="btn-end" class="sec">Passar a vez</button>`;
   const sg = $('btn-suggest');
   if (sg) sg.onclick = () => send({ type: 'suggest', suspect: $('sg-sus').value, object: $('sg-obj').value });
+  const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
   $('btn-accuse').onclick = () => {
-    if (!accuseArm) { accuseArm = true; renderActions(isMyTurn); return; }
+    if (!accuseArm) { accuseArm = true; $('btn-accuse').textContent = '⚠ Toque de novo para confirmar a acusação'; return; }
     accuseArm = false;
     send({ type: 'accuse', suspect: $('ac-sus').value, object: $('ac-obj').value, location: $('ac-loc').value });
   };
