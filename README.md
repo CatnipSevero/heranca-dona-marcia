@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v7
+# A Herança de Dona Márcia — Protótipo jogável v8
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -158,6 +158,48 @@ inteira acontece num aparelho só, que roda de mão em mão.
    arte não mostra — a cor do peão de um suspeito — virou um ponto discreto
    no canto superior da carta (e uma linha curta no modal ampliado).
 
+**Novidade da v8 (três pedidos do Juan):**
+1. **Menu 📚 Coleções** — a tela inicial ganhou o botão **📚 Coleções**,
+   que abre, sem precisar entrar numa sala, o arquivo do caso: a galeria
+   das **27 peças** do jogo (Personagens, Objetos e Lugares), cada uma com
+   a sua arte de carta. Tocar numa peça abre a leitura dela: arte grande,
+   nome (e ofício, nas pessoas) e uma **história original** de 120–220
+   palavras em português noir — a vinheta de cada suspeito com o seu
+   segredo como atmosfera, a origem de cada objeto-assinatura, a história
+   de cada estabelecimento. **Nenhuma história aponta culpado**: o envelope
+   é sorteado a cada partida, então todas aprofundam motivos mantendo
+   todos igualmente possíveis. Os textos vivem também fora do jogo, em
+   `~/workspace/detetive/colecoes-historias.md`, para o Juan ler e
+   corrigir; no cliente, são gerados a partir das fontes
+   `colecoes-fonte-*.json` pelo script `build_colecoes.js`.
+2. **Botão Sair em todas as telas** — saguão, cadastro local, partida (os
+   dois modos) e, discretamente, as telas de transição e de carta mostrada
+   do modo de um celular. Sair pede **confirmação** ("Sair da partida? O
+   progresso desta partida se perde."). A saída é **limpa no servidor**
+   (`leavePlayer`): se era a vez de quem saiu, a vez passa a quem vinha
+   depois; se ele devia desmentir, vale o comportamento do desconectado
+   (uma carta é mostrada automaticamente); se ele era quem sugeriu, a
+   consulta se encerra sem revelar nada; o anfitrião que sai passa o
+   posto; a sala vazia se dissolve; sobrando um investigador, ele vence.
+   No modo de um celular, sair **encerra a partida local** e dissolve a
+   sala. O cliente apaga a sessão salva do aparelho (`dm_session`, marcas
+   da sala), então **recarregar a página depois de sair não ressuscita a
+   partida**. As cartas da mão de quem saiu deixam a partida com ele.
+   Reforço correlato: se a conexão de quem deve desmentir **cair**, o
+   servidor agora aplica a mesma graça de 800 ms do `beginDisproof` e
+   mostra uma carta automaticamente, em vez de travar a consulta.
+3. **Tabuleiro mais limpo de observar** — curadoria das 11 imagens de
+   interior: dez retratavam bem o seu estabelecimento e combinavam com o
+   conjunto; **só o Trapiche foi refeito** (a imagem antiga era diurna e
+   saturada, destoando do entardecer quente das demais) — a nova mantém a
+   composição (cabana, deque, barris, redes, barco) na luz certa, com
+   lampiões acesos. E os **peões de quem está dentro de um local** não
+   pisam mais na mobília: enfileiram-se, menores, numa fileira ordenada a
+   partir do **canto superior esquerdo interno** do estabelecimento, sem
+   se sobrepor e sem tocar a faixa do nome — o interior fica limpo para
+   observar os detalhes, com os personagens dentro dele. Vale nos dois
+   modos; peões na rua não mudaram.
+
 ## Como rodar
 
 ```bash
@@ -268,6 +310,12 @@ node test.js            # suíte online (3 clientes simulados): sala,
                         # cadastro de assentos, distribuição, rodízio de
                         # turnos, desmentido viajante em dois saltos,
                         # ninguém desmente, dossiê por assento
+                        # + suíte Sair v8: saguão, partida online (fila do
+                        # desmentido, vez passada, fim por abandono), modo
+                        # local; e as checagens estáticas da v8 (Coleções:
+                        # 27 peças com história de 120–220 palavras; Sair
+                        # presente no cliente e no servidor; peões de
+                        # ocupantes enfileirados no canto do local)
 ```
 
 Último resultado: **todos os testes passaram** (ver `test-log.txt`), em
@@ -309,6 +357,9 @@ sincronizados para o repositório que o Render reconstrói sozinho.
   fila da consulta anda no ritmo das mãos da mesa — não há timeout nem
   desmentido automático (no modo online, jogador desconectado tem uma
   carta mostrada automaticamente para a mesa não travar).
+- **Sair no meio da partida (v8):** as cartas da mão de quem saiu deixam
+  a partida com ele (não voltam ao monte nem são redistribuídas); os peões
+  dos suspeitos continuam no tabuleiro (sugestões ainda os movem).
 - Salas vivem em memória: se o servidor reiniciar, as salas somem.
 
 ## Arquivos
@@ -323,3 +374,8 @@ sincronizados para o repositório que o Render reconstrói sozinho.
   origem de cada uma em `public/img/CREDITOS.md`; brutos gerados em
   `~/workspace/detetive/img/v4-raw/`
 - `test.js` / `test-log.txt` — teste automatizado e seu registro
+- Coleções (v8, em `~/workspace/detetive/`): `colecoes-fonte-personagens.json`,
+  `colecoes-fonte-objetos.json` e `colecoes-fonte-lugares.json` (as fontes
+  das 27 histórias), `build_colecoes.js` (gera o `colecoes-historias.md` e
+  injeta o bloco `COLECOES` no cliente) e `colecoes-historias.md` (o texto
+  legível para o Juan revisar)

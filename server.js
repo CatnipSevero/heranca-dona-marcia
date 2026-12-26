@@ -423,6 +423,58 @@ function endGame(room, winner, reason) {
   sendState(room);
 }
 
+/* ----- v8: sair da sala/partida (botão Sair) -----
+ * Saída limpa, diferente da queda de conexão (que preserva o assento para
+ * a retomada): quem sai some da mesa. Se era a vez dele, a vez passa a
+ * quem vinha depois; se ele devia desmentir, vale o comportamento do
+ * desconectado (uma carta é mostrada automaticamente); se ele era quem
+ * sugeriu e a consulta estava aberta, ela se encerra sem revelar nada;
+ * anfitrião que sai passa o posto ao próximo da mesa; sala vazia se
+ * dissolve. As cartas da mão de quem saiu deixam a partida com ele. */
+function leavePlayer(room, player) {
+  if (!room.players.includes(player)) return;
+  const curBefore = room.phase === 'playing' ? currentPlayer(room) : null;
+  const wasCurrent = curBefore === player;
+  const oldOrder = turnOrder(room);
+  const oldIdx = oldOrder.indexOf(player);
+  // 1) consulta pendente: resolve ou encerra antes de mexer na mesa
+  if (room.phase === 'playing' && room.pending) {
+    if (room.pending.currentToken === player.token) {
+      resolveDisproof(room, player, room.pending.matches[0]); // como o desconectado
+    } else if (room.pending.suggesterToken === player.token) {
+      room.pending = null;
+      if (room.turnPhase === 'disproof') room.turnPhase = 'act';
+      log(room, 'A consulta se encerrou sem revelar nada: quem sugeriu saiu da mesa.');
+    }
+  }
+  // 2) sai da mesa
+  room.players = room.players.filter(p => p !== player);
+  player.ws = null;
+  log(room, `${player.name} saiu da partida.`);
+  if (room.hostToken === player.token) room.hostToken = room.players.length ? room.players[0].token : null;
+  if (!room.players.length) { rooms.delete(room.code); return; }
+  // 3) a partida continua sem ele
+  if (room.phase === 'playing') {
+    const alive = turnOrder(room).filter(p => !p.eliminated);
+    if (alive.length === 1) { endGame(room, alive[0], `${alive[0].name} é o último investigador em pé.`); return; }
+    if (alive.length === 0) { endGame(room, null, 'Todos saíram ou caíram. O caso fica sem solução.'); return; }
+    const order = turnOrder(room);
+    if (wasCurrent) {
+      let next = null;
+      for (let k = 1; k <= oldOrder.length; k++) {
+        const cand = oldOrder[(oldIdx + k) % oldOrder.length];
+        if (cand !== player && !cand.eliminated && room.players.includes(cand)) { next = cand; break; }
+      }
+      room.turnIdx = next ? order.indexOf(next) : 0;
+      room.turnPhase = 'roll';
+      resetTurnFlags(room);
+    } else if (curBefore) {
+      room.turnIdx = Math.max(0, order.indexOf(curBefore));
+    }
+  }
+  sendState(room);
+}
+
 function handleMessage(room, player, msg) {
   const t = msg.type;
   if (t === 'set_profile') {
@@ -741,6 +793,21 @@ server.on('upgrade', (req, socket) => {
       sendState(room);
       return;
     }
+    /* ----- v8: Sair (botão Sair do cliente) ----- */
+    if (msg.type === 'leave') {
+      if (conn.localOwner && conn.room && conn.room.mode === 'local') {
+        // um celular só: sair encerra a partida local — a sala se dissolve
+        rooms.delete(conn.room.code);
+        conn.room = null; conn.localOwner = false;
+        return;
+      }
+      if (conn.room && conn.player) {
+        const room = conn.room, player = conn.player;
+        conn.room = null; conn.player = null; // a conexão fica livre p/ outra sala
+        leavePlayer(room, player);
+      }
+      return;
+    }
     /* ----- v6: mensagens do aparelho dono (sala de um celular só) ----- */
     if (conn.localOwner && conn.room && conn.room.mode === 'local') {
       const room = conn.room;
@@ -782,7 +849,22 @@ server.on('upgrade', (req, socket) => {
     if (conn.room && conn.player) handleMessage(conn.room, conn.player, msg);
   }, () => {
     if (conn.localOwner && conn.room) conn.room.ownerWs = null;
-    if (conn.player) { conn.player.ws = null; if (conn.room) sendState(conn.room); }
+    if (conn.player) {
+      conn.player.ws = null;
+      if (conn.room) {
+        /* v8: se quem caiu devia desmentir, vale o comportamento já usado
+         * para desconectado em beginDisproof: passada a graça de 800 ms
+         * sem retomada, uma carta dele é mostrada automaticamente. */
+        const room = conn.room, shower = conn.player;
+        if (room.mode !== 'local' && room.pending && room.pending.currentToken === shower.token) {
+          setTimeout(() => {
+            if (rooms.has(room.code) && room.pending && room.pending.currentToken === shower.token && !shower.ws)
+              resolveDisproof(room, shower, room.pending.matches[0]);
+          }, 800);
+        }
+        sendState(room);
+      }
+    }
   });
 
   function joinRoom(room, wsConn, msg) {

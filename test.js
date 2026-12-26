@@ -1,0 +1,872 @@
+'use strict';
+/* Teste automatizado v8: clientes WebSocket simulados.
+ * v8: confere o menu COLEÇÕES no cliente (botão, galeria, as 27 histórias
+ * presentes e na faixa de 120–220 palavras, o arquivo-fonte
+ * colecoes-historias.md com o mesmo texto), o BOTÃO SAIR (presença nas
+ * telas, limpeza da sessão salva no cliente, leavePlayer no servidor) e a
+ * regra dos peões de ocupantes enfileirados no canto do local; e roda a
+ * suíte do Sair: saguão (sai um, sai o anfitrião, sala se dissolve),
+ * partida online (sair na fila do desmentido mostra a carta sozinha, sair
+ * na vez passa a vez, sobrar um encerra a partida) e modo local (sair
+ * dissolve a sala e a retomada é recusada).
+ * Suíte online (v1–v5.1): 3 clientes, um por aparelho. Verifica: criação de
+ * sala, início, distribuição, SIGILO das mãos, CATÁLOGO v3 (profissões,
+ * objetos-assinatura e locais novos), posições iniciais nos locais de
+ * origem, DADO (1–6) e pontos de movimento, CAMINHO PERCORRIDO (v4): a
+ * mensagem 'path' move o peão casa a casa com custo = comprimento do
+ * caminho; o antigo SALTO 'enter' foi removido e é ignorado; teleporte e
+ * atravessar local por casa que não é porta são rejeitados; uma ROTA
+ * DELIBERADAMENTE MAIS LONGA custa os passos dela; DESFAZER PASSO devolve
+ * o ponto e recua o peão; ENTRAR num local é o último passo do caminho,
+ * sobre a casa da PORTA (habilita sugestão); FICAR no local (stay),
+ * PASSAGEM SECRETA (Sede das Empresas → Alfândega do Porto), sugestão +
+ * desmentido privado, acusação errada (eliminação) e acusação certa
+ * (vitória + revelação do envelope);
+ * v5: confere as 27 artes de carta em public/img e as referências do cliente.
+ * v5.1: molde único das cartas com o nome gravado e NENHUM selo de tipo em
+ * nenhuma exibição de carta (grade, públicas, modais, desmentido, dossiê).
+ * v6.1: correção das cartas duplicadas — a caixa da carta é SÓ a arte (que
+ * já traz nome/profissão gravados) + o ponto da cor do peão no canto.
+ * v7: confere as 11 imagens de interior dos locais (board-loc-*.webp) em
+ * public/img, as referências delas no tabuleiro e no cartão do local, e o
+ * véu branco (#board-veil) sobre a arte do mapa no cliente.
+ * Suíte local (v6): UM cliente só, o aparelho dono. Verifica: criação da
+ * sala local, CADASTRO de assentos (personagem não repete; segundo aparelho
+ * é recusado), distribuição sem sobreposição, sequência de turnos por
+ * assento (ações com 'as' errado são ignoradas), DESMENTIDO VIAJANTE (a
+ * consulta passa por um jogador sem nenhuma das cartas — que confirma —
+ * e para no seguinte, que tem; quem tem não pode dizer que não tem;
+ * resposta fora da vez da fila é ignorada; a carta volta SÓ ao autor, em
+ * lastShown), NINGUÉM DESMENTE (sugestão com as cartas do envelope num
+ * local da própria mão do autor: todos confirmam que não têm) e o dossiê
+ * por assento (mãos separadas por assento no estado + chave por assento
+ * no cliente). */
+const URL = process.env.TEST_URL || 'ws://localhost:8734';
+const lines = [];
+function say(...a) { const s = a.join(' '); lines.push(s); console.log(s); }
+function assert(cond, msg) { if (!cond) throw new Error('FALHOU: ' + msg); say('  ok —', msg); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+class Client {
+  constructor(label) {
+    this.label = label; this.state = null; this.token = null; this.inbox = [];
+    this.waiters = [];
+    this.shownCards = []; this.prompts = [];
+  }
+  connect() {
+    return new Promise((res, rej) => {
+      this.ws = new WebSocket(URL);
+      this.ws.onopen = () => res();
+      this.ws.onerror = e => rej(new Error('WS erro ' + this.label + ': ' + (e.message || '')));
+      this.ws.onmessage = ev => {
+        const m = JSON.parse(ev.data);
+        this.inbox.push(m);
+        if (m.type === 'joined') this.token = m.token;
+        if (m.type === 'state' || m.type === 'local_state') this.state = m;
+        if (m.type === 'card_shown') this.shownCards.push(m);
+        if (m.type === 'disprove_prompt') this.prompts.push(m);
+        this.waiters = this.waiters.filter(w => { if (w.pred(m)) { w.res(m); return false; } return true; });
+      };
+    });
+  }
+  send(o) { this.ws.send(JSON.stringify(o)); }
+  mark() { return this.inbox.length; }
+  waitFrom(idx, pred, timeout = 7000, what = 'mensagem') {
+    const hit = this.inbox.slice(idx).find(pred);
+    if (hit) return Promise.resolve(hit);
+    return new Promise((res, rej) => {
+      const w = { pred, res };
+      this.waiters.push(w);
+      setTimeout(() => { this.waiters = this.waiters.filter(x => x !== w); rej(new Error(this.label + ': timeout esperando ' + what)); }, timeout);
+    });
+  }
+  waitFor(pred, timeout, what) { return this.waitFrom(0, pred, timeout, what); }
+  waitState(pred, what) { return this.waitFor(m => m.type === 'state' && pred(m), 7000, what).then(() => this.state); }
+  waitStateFrom(idx, pred, what) { return this.waitFrom(idx, m => m.type === 'state' && pred(m), 7000, what).then(() => this.state); }
+  /* v6: estados do modo local */
+  waitLocal(pred, what) { return this.waitFor(m => m.type === 'local_state' && pred(m), 7000, what).then(() => this.state); }
+  waitLocalFrom(idx, pred, what) { return this.waitFrom(idx, m => m.type === 'local_state' && pred(m), 7000, what).then(() => this.state); }
+}
+
+/* ---- BFS em CÉLULAS (v4): caminho casa a casa até entrar num local;
+ * a última casa pode ser a PORTA do local (entrar = último passo). ---- */
+function cellLocOf(board, x, y) {
+  for (const [id, r] of Object.entries(board.locs)) if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id;
+  return null;
+}
+function planCells(board, pos) {
+  const locs = board.locs;
+  const isStreet = (x, y) => x >= 0 && y >= 0 && x < board.w && y < board.h && !cellLocOf(board, x, y);
+  const key = (x, y) => x + ',' + y;
+  const prev = new Map(); const q = [];
+  const seed = (x, y) => { const k = key(x, y); if (!prev.has(k)) { prev.set(k, null); q.push([x, y]); } };
+  let startCell = null;
+  if (pos.loc) {
+    for (const [dx, dy] of locs[pos.loc].doors) for (const [ox, oy] of DIRS) {
+      const x = dx + ox, y = dy + oy; if (isStreet(x, y)) seed(x, y);
+    }
+  } else { startCell = [pos.x, pos.y]; prev.set(key(pos.x, pos.y), null); q.push([pos.x, pos.y]); }
+  const build = (tx, ty, doorCell) => {
+    const cells = []; let cur = [tx, ty];
+    while (cur) { cells.unshift(cur); cur = prev.get(key(cur[0], cur[1])); }
+    if (startCell && cells.length && cells[0][0] === startCell[0] && cells[0][1] === startCell[1]) cells.shift();
+    if (doorCell) cells.push(doorCell);
+    return cells;
+  };
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [id, r] of Object.entries(locs)) {
+      if (pos.loc === id) continue;
+      for (const [dx, dy] of r.doors) {
+        if (Math.abs(dx - x) + Math.abs(dy - y) === 1) return build(x, y, [dx, dy]);
+      }
+    }
+    for (const [ox, oy] of DIRS) {
+      const nx = x + ox, ny = y + oy, k = key(nx, ny);
+      if (isStreet(nx, ny) && !prev.has(k)) { prev.set(k, [x, y]); q.push([nx, ny]); }
+    }
+  }
+  return null;
+}
+
+/* BFS até um local ESPECÍFICO (v6): caminho casa a casa terminando na
+ * porta do local-alvo — usado para levar o autor até o local cuja carta
+ * está na própria mão dele (aí ninguém mais pode ter aquela carta). */
+function planCellsTo(board, pos, targetLoc) {
+  const locs = board.locs;
+  const isStreet = (x, y) => x >= 0 && y >= 0 && x < board.w && y < board.h && !cellLocOf(board, x, y);
+  const key = (x, y) => x + ',' + y;
+  if (pos.loc === targetLoc) return [];
+  const prev = new Map(); const q = [];
+  const seed = (x, y) => { const k = key(x, y); if (!prev.has(k)) { prev.set(k, null); q.push([x, y]); } };
+  let startCell = null;
+  if (pos.loc) {
+    for (const [dx, dy] of locs[pos.loc].doors) for (const [ox, oy] of DIRS) {
+      const x = dx + ox, y = dy + oy; if (isStreet(x, y)) seed(x, y);
+    }
+  } else { startCell = [pos.x, pos.y]; prev.set(key(pos.x, pos.y), null); q.push([pos.x, pos.y]); }
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [ox, oy] of DIRS) {
+      const nx = x + ox, ny = y + oy, k = key(nx, ny);
+      if (isStreet(nx, ny) && !prev.has(k)) { prev.set(k, [x, y]); q.push([nx, ny]); }
+    }
+  }
+  let best = null;
+  for (const [dx, dy] of locs[targetLoc].doors) for (const [ox, oy] of DIRS) {
+    const sx = dx + ox, sy = dy + oy;
+    if (!prev.has(key(sx, sy))) continue;
+    const cells = []; let cur = [sx, sy];
+    while (cur) { cells.unshift(cur); cur = prev.get(key(cur[0], cur[1])); }
+    if (startCell && cells.length && cells[0][0] === startCell[0] && cells[0][1] === startCell[1]) cells.shift();
+    cells.push([dx, dy]);
+    if (!best || cells.length < best.length) best = cells;
+  }
+  return best;
+}
+
+/* Envia o caminho (msg 'path') até onde os pontos deixarem;
+ * devolve true se o trajeto terminou DENTRO de um local (pela porta). */
+async function walk(cl) {
+  const st = cl.state;
+  const plan = planCells(st.catalog.board, st.pawnPos[st.you.charId]);
+  assert(!!plan, cl.label + ' tem caminho até um local');
+  const usable = plan.slice(0, st.moveLeft);
+  const stepsBefore = st.stepsTaken;
+  const mk = cl.mark();
+  cl.send({ type: 'path', cells: usable });
+  const lastCell = usable[usable.length - 1];
+  const entered = usable.length === plan.length && !!cellLocOf(st.catalog.board, lastCell[0], lastCell[1]);
+  if (entered) {
+    await cl.waitStateFrom(mk, s => s.turnPhase === 'act', cl.label + ' entrou no local pelo caminho');
+    assert(cl.state.stepsTaken === stepsBefore + usable.length, cl.label + ': entrar custou o comprimento do caminho (' + usable.length + ' passo(s), via porta)');
+  } else {
+    await cl.waitStateFrom(mk, s => s.moveLeft === st.moveLeft - usable.length, cl.label + ' percorreu o caminho');
+    const p = cl.state.pawnPos[cl.state.you.charId];
+    assert(p.x === lastCell[0] && p.y === lastCell[1], cl.label + ' terminou o caminho na casa (' + lastCell[0] + ',' + lastCell[1] + ')');
+  }
+  const p = cl.state.pawnPos[cl.state.you.charId];
+  return cl.state.turnPhase === 'act' && !!p.loc;
+}
+
+/* Rota deliberadamente mais longa + desfazer passo (v4). */
+async function detourUndo(cl) {
+  const board = cl.state.catalog.board;
+  const pos = cl.state.pawnPos[cl.state.you.charId];
+  const isStreet = (x, y) => x >= 0 && y >= 0 && x < board.w && y < board.h && !cellLocOf(board, x, y);
+  let A = null;
+  if (pos.loc) {
+    outer: for (const [dx, dy] of board.locs[pos.loc].doors) for (const [ox, oy] of DIRS) {
+      const x = dx + ox, y = dy + oy; if (isStreet(x, y)) { A = [x, y]; break outer; }
+    }
+  } else {
+    for (const [ox, oy] of DIRS) { const x = pos.x + ox, y = pos.y + oy; if (isStreet(x, y)) { A = [x, y]; break; } }
+  }
+  assert(!!A, cl.label + ': casa vizinha para o desvio');
+  let B = null;
+  for (const [ox, oy] of DIRS) {
+    const x = A[0] + ox, y = A[1] + oy;
+    if (!isStreet(x, y)) continue;
+    if (!pos.loc && x === pos.x && y === pos.y) continue;
+    B = [x, y]; break;
+  }
+  assert(!!B, cl.label + ': segunda casa para o desvio');
+  const before = cl.state.moveLeft;
+  const mk = cl.mark();
+  cl.send({ type: 'path', cells: [A, B, A] }); // 3 passos para terminar em A — o direto custaria 1
+  await cl.waitStateFrom(mk, s => s.moveLeft === before - 3, cl.label + ' percorreu o desvio');
+  let p = cl.state.pawnPos[cl.state.you.charId];
+  assert(p.x === A[0] && p.y === A[1], 'CUSTO DO CAMINHO: a rota longa (3 passos) custou 3 pontos e terminou onde a curta custaria 1');
+  const mk2 = cl.mark();
+  cl.send({ type: 'undo_step' });
+  await cl.waitStateFrom(mk2, s => s.moveLeft === before - 2, cl.label + ' desfez um passo');
+  p = cl.state.pawnPos[cl.state.you.charId];
+  assert(p.x === B[0] && p.y === B[1], 'DESFAZER PASSO: o peão recuou uma casa e o ponto foi devolvido');
+}
+
+/* Responde aos prompts de desmentido novos e espera a resolução; confere o sigilo. */
+async function settleDisproof(suggester, clients) {
+  await sleep(350);
+  for (const cl of clients) {
+    if (cl !== suggester && cl.prompts.length) {
+      const pr = cl.prompts[cl.prompts.length - 1];
+      if (!pr._answered) { pr._answered = true; cl.send({ type: 'disprove', card: pr.matches[0] }); say('  ' + cl.label + ' desmentiu com uma carta.'); }
+    }
+  }
+  const mk = suggester.mark();
+  await suggester.waitFrom(mk, m => m.type === 'state' && m.log.length &&
+    /mostrou uma carta|Ninguém conseguiu desmentir/.test(m.log[m.log.length - 1].text), 7000, 'resolução do desmentido')
+    .catch(() => suggester.waitFrom(0, m => m.type === 'state' && m.log.length &&
+      /mostrou uma carta|Ninguém conseguiu desmentir/.test(m.log[m.log.length - 1].text), 3000, 'resolução do desmentido (caixa)'));
+  await sleep(250);
+}
+
+/* ================= v6: SUÍTE DO MODO DE UM CELULAR SÓ ================= */
+async function localSuite() {
+  say('== Teste v6 — modo de um celular só (passa e repassa) ==');
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  for (const frag of ['Um celular só', 'btn-create-local', 'add_seat', 'resume_local', 'ov-handoff', 'Passe o celular para', 'disprove_check', 'Encerrar minha vez e passar o celular'])
+    assert(html.includes(frag), 'cliente local: contém "' + frag + '"');
+  assert(/function marksKey\(\)[^}]*LM\.viewSeat/.test(html), 'dossiê local: a chave das marcas é POR ASSENTO (LM.viewSeat), não por aparelho');
+
+  /* ---------- L1: cadastro, distribuição e rodízio de turnos ---------- */
+  const D = new Client('Dono');
+  await D.connect();
+  D.send({ type: 'create', mode: 'local' });
+  const joinedD = await D.waitFor(m => m.type === 'joined' && m.mode === 'local', 6000, 'joined local');
+  assert(!!joinedD.token, 'o aparelho dono recebeu seu token de dono');
+  await D.waitLocal(s => s.phase === 'lobby' && Array.isArray(s.seats), 'estado local no saguão');
+  assert(D.state.mode === 'local' && D.state.seats.length === 0, 'sala local nasce sem assentos');
+  D.send({ type: 'add_seat', name: 'Ana', charId: 'juan' });
+  D.send({ type: 'add_seat', name: 'Beto', charId: 'caio' });
+  D.send({ type: 'add_seat', name: 'Cida', charId: 'camila' });
+  await D.waitLocal(s => s.seats.length === 3, 'três assentos cadastrados');
+  D.send({ type: 'add_seat', name: 'Repetido', charId: 'juan' });
+  await sleep(300);
+  assert(D.state.seats.length === 3, 'personagem repetido é rejeitado no cadastro');
+  const E = new Client('Intruso');
+  await E.connect();
+  E.send({ type: 'join', code: D.state.code });
+  const errE = await E.waitFor(m => m.type === 'error', 6000, 'recusa do segundo aparelho');
+  assert(/celular só/.test(errE.message), 'sala local não aceita um segundo aparelho: "' + errE.message + '"');
+  E.ws.close();
+  const mkStart = D.mark();
+  D.send({ type: 'start' });
+  await D.waitLocalFrom(mkStart, s => s.phase === 'playing', 'início da partida local');
+  const seats = D.state.seats;
+  seats.forEach(st => assert(st.hand.length === 8, 'assento ' + st.name + ' com 8 cartas'));
+  const allL = seats.flatMap(st => st.hand);
+  assert(new Set(allL).size === 24, 'distribuição local: 24 cartas distintas, sem sobreposição');
+  assert(D.state.publicCards.length === 0, 'sem sobras com 3 assentos');
+  // DOSSIÊ POR ASSENTO (lado do servidor): cada mão viaja amarrada ao seu assento
+  const handByToken = Object.fromEntries(seats.map(st => [st.token, st.hand.slice().sort().join()]));
+  assert(new Set(Object.values(handByToken)).size === 3, 'as três mãos são conjuntos distintos, um por assento');
+  // rodízio: assento 0 → 1 → 2 → 0, sempre pelo aparelho dono com 'as'
+  for (let k = 0; k < 3; k++) {
+    const cur = seats[k % 3];
+    assert(D.state.turnToken === cur.token, 'vez do assento ' + cur.name + ' (' + (k + 1) + 'ª da rodada)');
+    const mkR = D.mark();
+    D.send({ type: 'roll', as: cur.token });
+    await D.waitLocalFrom(mkR, s => s.turnPhase === 'move' && s.turnToken === cur.token, cur.name + ' rolou o dado');
+    const mkE = D.mark();
+    D.send({ type: 'end_turn', as: cur.token });
+    await D.waitLocalFrom(mkE, s => s.turnToken === seats[(k + 1) % 3].token, 'o aparelho passou para ' + seats[(k + 1) % 3].name);
+  }
+  assert(D.state.turnToken === seats[0].token, 'a rodada fechou e a vez voltou ao primeiro assento');
+  D.send({ type: 'roll', as: seats[1].token }); // vez é do assento 0
+  await sleep(300);
+  assert(D.state.turnPhase === 'roll' && D.state.turnToken === seats[0].token, 'ação em nome de outro assento é ignorada');
+  D.ws.close();
+  say('L1 ok: cadastro, distribuição, dossiê por assento e rodízio de turnos.');
+
+  /* ---------- L2: desmentido viajante (um não tem, o próximo tem) ---------- */
+  let hopDone = false;
+  for (let attempt = 0; attempt < 4 && !hopDone; attempt++) {
+    const R = new Client('DonoL2.' + attempt);
+    await R.connect();
+    R.send({ type: 'create', mode: 'local' });
+    await R.waitFor(m => m.type === 'joined' && m.mode === 'local', 6000, 'joined L2');
+    R.send({ type: 'add_seat', name: 'Sug', charId: 'juan' });
+    R.send({ type: 'add_seat', name: 'Meio', charId: 'caio' });
+    R.send({ type: 'add_seat', name: 'Fim', charId: 'camila' });
+    await R.waitLocal(s => s.seats && s.seats.length === 3, 'assentos L2');
+    R.send({ type: 'start' });
+    await R.waitLocal(s => s.phase === 'playing', 'início L2');
+    const [sg, mid, fim] = R.state.seats;
+    const originLoc = 'L:colegio'; // o Professor começa no Colégio
+    let pick = null;
+    outer:
+    for (const a of R.state.catalog.suspects.map(s => 'S:' + s.id)) {
+      for (const b of R.state.catalog.objects.map(o => 'O:' + o.id)) {
+        const T = [a, b, originLoc];
+        if (T.some(c => mid.hand.includes(c))) continue;
+        if (!T.some(c => fim.hand.includes(c))) continue;
+        pick = { a, b, T }; break outer;
+      }
+    }
+    if (!pick) { say('  (tentativa ' + attempt + ': o baralho não permite o cenário de dois saltos — nova sala)'); R.ws.close(); continue; }
+    const mkStay = R.mark();
+    R.send({ type: 'stay', as: sg.token });
+    await R.waitLocalFrom(mkStay, s => s.turnPhase === 'act' && s.turnToken === sg.token, 'Sug ficou no Colégio');
+    const mkSug = R.mark();
+    R.send({ type: 'suggest', as: sg.token, suspect: pick.a.slice(2), object: pick.b.slice(2) });
+    await R.waitLocalFrom(mkSug, s => s.turnPhase === 'disproof' && !!s.pendingDetail, 'consulta aberta');
+    let pd = R.state.pendingDetail;
+    assert(pd.currentToken === mid.token, 'a consulta começa pelo jogador seguinte (Meio)');
+    assert(pd.matches.length === 0, 'Meio não tem nenhuma das três cartas da sugestão');
+    assert(R.state.lastShown === null, 'nenhuma carta foi revelada até aqui');
+    R.send({ type: 'disprove_check', as: fim.token, card: null }); // fora da vez da fila
+    await sleep(300);
+    assert(R.state.pendingDetail && R.state.pendingDetail.currentToken === mid.token, 'resposta fora da vez da consulta é ignorada');
+    const mkMid = R.mark();
+    R.send({ type: 'disprove_check', as: mid.token, card: null });
+    await R.waitLocalFrom(mkMid, s => s.pendingDetail && s.pendingDetail.currentToken === fim.token, 'a consulta viajou para Fim');
+    pd = R.state.pendingDetail;
+    assert(pd.matches.length >= 1, 'Fim tem ao menos uma das cartas');
+    assert(R.state.lastShown === null, 'a carta ainda não voltou ao autor');
+    R.send({ type: 'disprove_check', as: fim.token, card: null }); // tendo carta, não pode dizer que não tem
+    await sleep(300);
+    assert(R.state.pendingDetail && R.state.pendingDetail.currentToken === fim.token, 'quem tem carta não pode dizer que não tem');
+    const shownCard = pd.matches[0];
+    const mkFim = R.mark();
+    R.send({ type: 'disprove_check', as: fim.token, card: shownCard });
+    await R.waitLocalFrom(mkFim, s => s.turnPhase === 'act' && !s.pendingDetail, 'desmentido resolvido');
+    assert(R.state.lastShown && R.state.lastShown.toToken === sg.token, 'a carta mostrada volta SÓ ao autor da sugestão');
+    assert(R.state.lastShown.card === shownCard && pick.T.includes(R.state.lastShown.card), 'a carta devolvida é a escolhida por Fim, uma das três sugeridas');
+    assert(R.state.lastShown.fromName === 'Fim', 'a devolução registra quem mostrou (Fim)');
+    hopDone = true;
+    R.ws.close();
+  }
+  assert(hopDone, 'desmentido em dois saltos (um não tem, o próximo tem) funcionou no modo local');
+  say('L2 ok: o aparelho viajou pela fila e a carta voltou só ao autor.');
+
+  /* ---------- L3: ninguém desmente ---------- */
+  {
+    const R = new Client('DonoL3');
+    await R.connect();
+    R.send({ type: 'create', mode: 'local' });
+    await R.waitFor(m => m.type === 'joined' && m.mode === 'local', 6000, 'joined L3');
+    R.send({ type: 'add_seat', name: 'Sug', charId: 'juan' });
+    R.send({ type: 'add_seat', name: 'Meio', charId: 'caio' });
+    R.send({ type: 'add_seat', name: 'Fim', charId: 'camila' });
+    await R.waitLocal(s => s.seats && s.seats.length === 3, 'assentos L3');
+    R.send({ type: 'start' });
+    await R.waitLocal(s => s.phase === 'playing', 'início L3');
+    const [sg, mid, fim] = R.state.seats;
+    const dealt = new Set([...R.state.seats.flatMap(x => x.hand), ...R.state.publicCards]);
+    const envS = R.state.catalog.suspects.map(s => 'S:' + s.id).find(id => !dealt.has(id));
+    const envO = R.state.catalog.objects.map(o => 'O:' + o.id).find(id => !dealt.has(id));
+    assert(!!envS && !!envO, 'envelope deduzível no teste (suspeito e objeto fora das mãos)');
+    const myLocCard = sg.hand.find(c => c[0] === 'L');
+    assert(!!myLocCard, 'o autor tem uma carta de local para ir até ele');
+    const targetLoc = myLocCard.slice(2);
+    // leva o autor até o local da própria mão, passando a vez dos outros
+    let guard = 0;
+    while (guard++ < 80) {
+      const cur = R.state;
+      if (cur.phase !== 'playing') break;
+      const meSeat = cur.seats.find(x => x.token === cur.turnToken);
+      const myPos = cur.pawnPos[meSeat.charId];
+      if (meSeat.token === sg.token && myPos.loc === targetLoc && cur.turnPhase !== 'disproof') break;
+      if (cur.turnPhase === 'roll') {
+        const mk = R.mark();
+        R.send({ type: 'roll', as: meSeat.token });
+        await R.waitLocalFrom(mk, () => true, 'rolou (L3)');
+      }
+      if (R.state.turnPhase === 'move') {
+        if (R.state.turnToken === sg.token) {
+          const plan = planCellsTo(R.state.catalog.board, R.state.pawnPos[sg.charId], targetLoc);
+          assert(!!plan, 'há caminho até o local-alvo');
+          if (plan.length) {
+            const mk = R.mark();
+            R.send({ type: 'path', as: sg.token, cells: plan.slice(0, R.state.moveLeft) });
+            await R.waitLocalFrom(mk, () => true, 'andou (L3)');
+          }
+        }
+        if (R.state.phase === 'playing' && R.state.turnPhase === 'move' && R.state.turnToken === meSeat.token) {
+          const mk = R.mark();
+          R.send({ type: 'end_turn', as: meSeat.token });
+          await R.waitLocalFrom(mk, () => true, 'passou a vez (L3)');
+        }
+      }
+    }
+    assert(R.state.pawnPos[sg.charId].loc === targetLoc, 'o autor chegou ao local cuja carta está na mão dele');
+    if (R.state.turnPhase === 'roll') {
+      const mk = R.mark();
+      R.send({ type: 'stay', as: sg.token });
+      await R.waitLocalFrom(mk, s => s.turnPhase === 'act', 'Sug ficou no local (L3)');
+    }
+    assert(R.state.turnPhase === 'act' && R.state.turnToken === sg.token, 'é a vez de sugerir do autor, dentro do local');
+    const mkSug = R.mark();
+    R.send({ type: 'suggest', as: sg.token, suspect: envS.slice(2), object: envO.slice(2) });
+    await R.waitLocalFrom(mkSug, s => s.turnPhase === 'disproof' && !!s.pendingDetail, 'consulta L3 aberta');
+    for (const checker of [mid, fim]) {
+      assert(R.state.pendingDetail.currentToken === checker.token, 'a consulta L3 está com ' + checker.name);
+      assert(R.state.pendingDetail.matches.length === 0, checker.name + ' não tem nenhuma das três (a sugestão é o envelope + o local da mão do autor)');
+      const mk = R.mark();
+      R.send({ type: 'disprove_check', as: checker.token, card: null });
+      await R.waitLocalFrom(mk, s => !s.pendingDetail || s.pendingDetail.currentToken !== checker.token, 'a consulta L3 andou');
+    }
+    assert(R.state.turnPhase === 'act' && !R.state.pendingDetail, 'a consulta L3 se encerrou');
+    assert(R.state.lastShown === null, 'ninguém desmentiu: nada foi mostrado ao autor');
+    assert(R.state.log.some(e => /Ninguém conseguiu desmentir/.test(e.text)), 'o registro anuncia que ninguém desmentiu');
+    R.ws.close();
+  }
+  say('L3 ok: ninguém desmentiu — o aparelho voltou ao autor sem revelar nada.');
+}
+
+/* ---------- v8: suíte do botão Sair ----------
+ * 1) Saguão: um jogador sai (a mesa segue), o anfitrião sai (o posto
+ * passa a quem ficou) e a sala vazia se dissolve (o código morre).
+ * 2) Partida online com 4: quem está na fila do desmentido sai e uma
+ * carta dele é mostrada automaticamente a quem sugeriu; quem está na
+ * vez sai e a vez passa a quem vinha depois; quando sobra um
+ * investigador, a partida termina com ele de vencedor.
+ * 3) Modo local: sair dissolve a sala — nem a retomada do aparelho dono
+ * nem um join pelo código encontram a sala de novo. */
+async function leaveSuite() {
+  say('== Suíte v8: Sair (saguão, partida online, modo local) ==');
+
+  /* --- 1) saguão --- */
+  {
+    const X = new Client('X'); const Y = new Client('Y');
+    await Promise.all([X.connect(), Y.connect()]);
+    X.send({ type: 'create' });
+    await X.waitFor(m => m.type === 'joined', 6000, 'joined X');
+    await X.waitState(s => !!s.code, 'sala de X');
+    const code = X.state.code;
+    Y.send({ type: 'join', code });
+    await Y.waitFor(m => m.type === 'joined', 6000, 'joined Y');
+    await X.waitState(s => s.players.length === 2, 'dois no saguão');
+    const mkX = X.mark();
+    Y.send({ type: 'leave' });
+    await X.waitStateFrom(mkX, s => s.players.length === 1, 'X vê Y sair do saguão');
+    assert(X.state.players[0].token === X.token, 'saguão: restou só o anfitrião');
+    X.send({ type: 'leave' });
+    await sleep(300);
+    const Z = new Client('Z'); await Z.connect();
+    const mkZ = Z.mark();
+    Z.send({ type: 'join', code });
+    const err = await Z.waitFrom(mkZ, m => m.type === 'error', 6000, 'erro ao entrar em sala dissolvida');
+    assert(/não encontrada/i.test(err.message), 'saguão: a sala vazia após a saída se dissolve ("' + err.message + '")');
+    Z.ws.close();
+
+    const H = new Client('H'); const G = new Client('G');
+    await Promise.all([H.connect(), G.connect()]);
+    H.send({ type: 'create' });
+    await H.waitFor(m => m.type === 'joined', 6000, 'joined H');
+    await H.waitState(s => !!s.code, 'sala de H');
+    G.send({ type: 'join', code: H.state.code });
+    await G.waitFor(m => m.type === 'joined', 6000, 'joined G');
+    await G.waitState(s => s.players.length === 2, 'dois no segundo saguão');
+    const mkG = G.mark();
+    H.send({ type: 'leave' });
+    await G.waitStateFrom(mkG, s => s.players.length === 1, 'G vê o anfitrião sair');
+    assert(G.state.isHost === true, 'saguão: o posto de anfitrião passa a quem ficou');
+    H.ws.close(); G.ws.close(); X.ws.close(); Y.ws.close();
+  }
+  say('Sair do saguão ok.');
+
+  /* --- 2) partida online com 4 jogadores --- */
+  {
+    const P = new Client('P'); const Q = new Client('Q'); const R = new Client('R'); const T = new Client('T');
+    const all = [P, Q, R, T];
+    await Promise.all(all.map(c => c.connect()));
+    P.send({ type: 'create' });
+    await P.waitFor(m => m.type === 'joined', 6000, 'joined P');
+    await P.waitState(s => !!s.code, 'sala de P');
+    const code = P.state.code;
+    for (const c of [Q, R, T]) c.send({ type: 'join', code });
+    for (const c of [Q, R, T]) await c.waitFor(m => m.type === 'joined', 6000, 'joined ' + c.label);
+    P.send({ type: 'set_profile', name: 'P', charId: 'juan' });
+    Q.send({ type: 'set_profile', name: 'Q', charId: 'caio' });
+    R.send({ type: 'set_profile', name: 'R', charId: 'camila' });
+    T.send({ type: 'set_profile', name: 'T', charId: 'izaias' });
+    await P.waitState(s => s.players.filter(p => p.charId).length === 4, 'quatro personagens');
+    P.send({ type: 'start' });
+    await P.waitState(s => s.phase === 'playing', 'partida de 4 começou');
+    await sleep(200);
+    assert(P.state.turnToken === P.token, 'a vez começa com P');
+    // P fica no local de origem e sugere uma carta da mão de Q (ou R, ou T)
+    let triple = null;
+    for (const cand of [Q, R, T]) {
+      const hand = cand.state.you.hand;
+      const sCard = hand.find(c => c[0] === 'S');
+      const oCard = hand.find(c => c[0] === 'O');
+      if (sCard) { triple = { suspect: sCard.slice(2), object: 'apagador' }; break; }
+      if (oCard) { triple = { suspect: 'duth', object: oCard.slice(2) }; break; }
+    }
+    assert(!!triple, 'há uma sugestão possível mirando a mão de outro jogador');
+    P.send({ type: 'stay' });
+    await P.waitState(s => s.turnPhase === 'act', 'P ficou no local para sugerir');
+    const mkP0 = P.mark();
+    P.send({ type: 'suggest', ...triple });
+    await P.waitStateFrom(mkP0, s => s.turnPhase === 'disproof' && !!s.pendingFor, 'a consulta abriu');
+    const shower = all.find(c => c.token === P.state.pendingFor);
+    assert(!!shower && shower !== P, 'a consulta está com ' + (shower && shower.label));
+    // quem deve desmentir SAI: uma carta dele é mostrada automaticamente
+    const shownBefore = P.shownCards.length;
+    const mkP1 = P.mark();
+    shower.send({ type: 'leave' });
+    await P.waitFrom(mkP1, m => m.type === 'card_shown', 6000, 'carta mostrada automaticamente a P');
+    assert(P.shownCards.length === shownBefore + 1, 'sair na fila do desmentido mostra uma carta automaticamente (como o desconectado)');
+    await P.waitStateFrom(mkP1, s => s.turnPhase === 'act' && s.players.length === 3, 'a consulta se resolveu e a mesa tem 3');
+    assert(!P.state.players.some(p => p.token === shower.token), 'quem saiu sumiu da mesa');
+    // quem está na vez SAI: a vez passa a quem vinha depois na ordem
+    const rest = [Q, R, T].filter(c => c !== shower);
+    const nextUp = rest[0], lastOne = rest[1];
+    const mkN = nextUp.mark();
+    P.send({ type: 'leave' });
+    await nextUp.waitStateFrom(mkN, s => s.players.length === 2 && s.turnToken === nextUp.token, 'a vez passou a ' + nextUp.label);
+    assert(nextUp.state.turnPhase === 'roll' && nextUp.state.phase === 'playing', 'a partida continua, na fase de rolar, com ' + nextUp.label);
+    // o penúltimo SAI: sobra um investigador, que vence
+    const mkL = lastOne.mark();
+    nextUp.send({ type: 'leave' });
+    await lastOne.waitStateFrom(mkL, s => s.phase === 'ended', 'a partida termina quando sobra um investigador');
+    assert(lastOne.state.winner && lastOne.state.winner.name === lastOne.state.you.name, 'o último investigador em pé vence quando os demais saem');
+    all.forEach(c => c.ws.close());
+  }
+  say('Sair no meio da partida online ok (desmentido resolvido, vez passada, fim por abandono).');
+
+  /* --- 3) modo local: sair dissolve a sala --- */
+  {
+    const D = new Client('D'); await D.connect();
+    D.send({ type: 'create', mode: 'local' });
+    const joined = await D.waitFor(m => m.type === 'joined' && m.mode === 'local', 6000, 'joined local (sair)');
+    await D.waitLocal(s => s.phase === 'lobby', 'cadastro local aberto');
+    const code = D.state.code, ownerToken = joined.token;
+    D.send({ type: 'add_seat', name: 'Um', charId: 'juan' });
+    await D.waitLocal(s => s.seats.length === 1, 'um assento');
+    D.send({ type: 'add_seat', name: 'Dois', charId: 'caio' });
+    await D.waitLocal(s => s.seats.length === 2, 'dois assentos');
+    D.send({ type: 'start' });
+    await D.waitLocal(s => s.phase === 'playing', 'partida local começou');
+    D.send({ type: 'leave' });
+    await sleep(300);
+    const mkD = D.mark();
+    D.send({ type: 'resume_local', code, token: ownerToken });
+    const err = await D.waitFrom(mkD, m => m.type === 'error', 6000, 'erro ao retomar a sala local encerrada');
+    assert(/Sessão expirada/.test(err.message), 'modo local: sair dissolve a sala e a retomada é recusada ("' + err.message + '")');
+    const E = new Client('E'); await E.connect();
+    const mkE = E.mark();
+    E.send({ type: 'join', code });
+    const err2 = await E.waitFrom(mkE, m => m.type === 'error', 6000, 'erro ao entrar na sala local dissolvida');
+    assert(/não encontrada/i.test(err2.message), 'modo local: o código da sala encerrada não existe mais');
+    D.ws.close(); E.ws.close();
+  }
+  say('Sair no modo local ok.');
+}
+
+(async () => {
+  say('== Teste do protótipo v6 — A Herança de Dona Márcia (suíte online) ==');
+  const A = new Client('A'); const B = new Client('B'); const C = new Client('C');
+  await Promise.all([A.connect(), B.connect(), C.connect()]);
+
+  A.send({ type: 'create' });
+  await A.waitFor(m => m.type === 'joined', 6000, 'joined A');
+  await A.waitState(s => !!s.code, 'estado inicial de A');
+  const code = A.state.code;
+  say('Sala criada:', code);
+  B.send({ type: 'join', code }); C.send({ type: 'join', code });
+  await B.waitFor(m => m.type === 'joined', 6000, 'joined B');
+  await C.waitFor(m => m.type === 'joined', 6000, 'joined C');
+
+  A.send({ type: 'set_profile', name: 'Jogador A', charId: 'juan' });
+  B.send({ type: 'set_profile', name: 'Jogador B', charId: 'caio' });
+  C.send({ type: 'set_profile', name: 'Jogador C', charId: 'camila' });
+  await A.waitState(s => s.players.filter(p => p.charId).length === 3, '3 personagens');
+  say('Lobby com 3 personagens.');
+
+  A.send({ type: 'start' });
+  await A.waitState(s => s.phase === 'playing', 'início');
+  await sleep(200);
+  for (const cl of [A, B, C]) assert(cl.state.phase === 'playing', cl.label + ' em jogo');
+  const hands = [A, B, C].map(cl => cl.state.you.hand);
+  hands.forEach((h, i) => assert(h.length === 8, 'mão ' + 'ABC'[i] + ' com 8 cartas (' + h.length + ')'));
+  const all = hands.flat();
+  assert(new Set(all).size === 24, '24 cartas distintas distribuídas, sem sobreposição');
+  assert(A.state.publicCards.length === 0, 'sem sobras com 3 jogadores (24 = 3×8)');
+  for (const cl of [A, B, C]) assert(cl.state.you.token === cl.token, 'estado de ' + cl.label + ' é pessoal');
+
+  // TABULEIRO: catálogo e posições iniciais
+  const board = A.state.catalog.board;
+  assert(board && Object.keys(board.locs).length === 11, 'tabuleiro com os 11 locais de Porto Sereno');
+  const pairs = A.state.catalog.passages.map(p => p.slice().sort().join('+')).sort();
+  assert(pairs.join('|') === 'alfandega+sede|casarao+trapiche', 'os dois pares de passagens secretas estão no catálogo (v3)');
+  const objNames = A.state.catalog.objects.map(o => o.name).sort();
+  const expObjs = ['Apagador de madeira', 'Caneta-tinteiro de ouro', 'Carimbo de receita controlada', 'Cloche de prata', 'Espeto de churrasco', 'Papelada alfandegária', 'Rolo de macarrão', 'Seringa com ácido'].sort();
+  assert(objNames.join('|') === expObjs.join('|'), 'os 8 objetos são os objetos-assinatura da v3');
+  const locNames = A.state.catalog.locations.map(l => l.name);
+  assert(['Clínica Boa Maré', 'Sede das Empresas', 'Alfândega do Porto', 'Consultório Serena', 'Escritório do Casarão', 'Restaurante Sabor do Porto'].every(n => locNames.includes(n)), 'os locais substituídos estão com os nomes da v3');
+  assert(A.state.pawnPos.juan.loc === 'colegio', 'Juan (Professor) começa no Colégio, seu local de origem');
+  assert(A.state.pawnPos.caio.loc === 'clinica', 'Caio (Enfermeiro) começa na Clínica, seu local de origem');
+  assert(A.state.pawnPos.camila.loc === 'sede', 'Camila (Administradora) começa na Sede das Empresas, seu local de origem');
+  assert(A.state.turnPhase === 'roll', 'o turno começa na fase de rolar o dado');
+
+  // V5.1: as 27 artes de carta existem em public/img, o cliente as referencia
+  // e NENHUMA exibição de carta contém selo de tipo (o tipo é óbvio pelo desenho)
+  {
+    const fs = require('fs'), path = require('path');
+    const imgDir = path.join(__dirname, 'public', 'img');
+    const want = [
+      ...A.state.catalog.suspects.map(s => 'card-pessoa-' + s.id + '.webp'),
+      ...A.state.catalog.objects.map(o => 'card-objeto-' + o.id + '.webp'),
+      ...A.state.catalog.locations.map(l => 'card-lugar-' + l.id + '.webp'),
+    ];
+    assert(want.length === 27, 'o catálogo pede exatamente 27 artes de carta');
+    for (const f of want) {
+      const p = path.join(imgDir, f);
+      assert(fs.existsSync(p) && fs.statSync(p).size > 5000, 'arte de carta presente e íntegra: ' + f);
+    }
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    for (const frag of ['card-pessoa-', 'card-objeto-', 'card-lugar-', 'modal-card', 'Suas cartas', 'Seu dossiê', 'Registro da partida'])
+      assert(html.includes(frag), 'o cliente referencia/mostra: ' + frag);
+    assert(!html.includes('badge'), 'v5.1: o cliente não tem nenhum selo de tipo (sem badge/bc-badge em CSS, HTML ou JS)');
+    assert(!/label:\s*'(Pessoa|Objeto|Lugar)'/.test(html), 'v5.1: nenhum rótulo de tipo (Pessoa/Objeto/Lugar) é montado nas cartas');
+    assert(!html.includes('CARD_TYPE'), 'v5.1: a antiga tabela de tipos das cartas foi removida do cliente');
+    // v6.1: a arte já traz nome/profissão gravados — nenhuma legenda repetindo embaixo
+    for (const dead of ['pc-body', 'pc-name', 'pc-sub', 'bc-name', 'bc-sub'])
+      assert(!html.includes(dead), 'sem legenda duplicada sob a arte: nada de "' + dead + '" no cliente');
+    const pcardSrc = (html.match(/function pcardHTML[\s\S]*?\n}/) || [''])[0];
+    assert(pcardSrc.includes('pawn-dot') && pcardSrc.includes('aria-label'),
+      'pcardHTML: só a arte + ponto da cor do peão, nome no aria-label');
+    assert(!/Um dos (lugares|objetos)/.test(html), 'modal ampliado: sem frase de tipo ("Um dos lugares/objetos...")');
+  }
+
+  // V7: os 11 interiores dos locais existem em public/img, o tabuleiro os
+  // referencia (imagem ocupando a área do local) e o véu branco está no cliente
+  {
+    const fs = require('fs'), path = require('path');
+    const imgDir = path.join(__dirname, 'public', 'img');
+    const want = A.state.catalog.locations.map(l => 'board-loc-' + l.id + '.webp');
+    assert(want.length === 11, 'o catálogo pede exatamente 11 interiores de local');
+    for (const f of want) {
+      const p = path.join(imgDir, f);
+      assert(fs.existsSync(p) && fs.statSync(p).size > 30000, 'interior do local presente e íntegro: ' + f);
+    }
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    assert(html.includes('board-loc-'), 'v7: o cliente referencia as imagens de interior (board-loc-)');
+    assert(html.includes('board-loc-${id}.webp'), 'v7: o tabuleiro desenha o interior ocupando a área de cada local');
+    assert(html.includes('board-loc-${locId}.webp'), 'v7: o cartão "Você está aqui" usa a mesma imagem de interior');
+    assert(html.includes('board-veil') && html.includes('rgba(255,253,246'), 'v7: o véu branco transparente cobre a arte do mapa');
+  }
+
+  // V8: Coleções (botão no menu, galeria com as 27 peças e as histórias),
+  // botão Sair em todas as telas e peões de ocupantes enfileirados no canto
+  {
+    const fs = require('fs'), path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    const serverSrc = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+    // --- Coleções ---
+    for (const frag of ['btn-collections', '📚 Coleções', 'scr-collections', 'col-groups', 'col-read-story', 'btn-collections-back', 'btn-col-read-back'])
+      assert(html.includes(frag), 'v8 coleções: o cliente tem "' + frag + '"');
+    const m = html.match(/const COLECOES = (\{[\s\S]*?\n\});/);
+    assert(!!m, 'v8 coleções: o bloco COLECOES está no cliente');
+    const col = JSON.parse(m[1]);
+    const grupos = { personagens: A.state.catalog.suspects, objetos: A.state.catalog.objects, lugares: A.state.catalog.locations };
+    let pecas = 0;
+    for (const [g, catalogo] of Object.entries(grupos)) {
+      assert(col[g] && col[g].itens.length === catalogo.length, 'v8 coleções: o grupo ' + g + ' lista ' + catalogo.length + ' peças');
+      for (const it of col[g].itens) {
+        pecas++;
+        assert(typeof it.historia === 'string' && it.historia.trim().length > 0, 'v8 coleções: história não vazia de ' + it.card);
+        const palavras = it.historia.trim().split(/\s+/).length;
+        assert(palavras >= 120 && palavras <= 220, 'v8 coleções: ' + it.card + ' tem ' + palavras + ' palavras (faixa 120–220)');
+        const arte = path.join(__dirname, 'public', it.arte);
+        assert(fs.existsSync(arte) && fs.statSync(arte).size > 5000, 'v8 coleções: arte da peça presente: ' + it.arte);
+        assert(catalogo.some(c => it.card.endsWith(':' + c.id)), 'v8 coleções: ' + it.card + ' existe no catálogo do grupo ' + g);
+      }
+    }
+    assert(pecas === 27, 'v8 coleções: 27 peças no total');
+    const md = fs.readFileSync(path.join(__dirname, '..', 'colecoes-historias.md'), 'utf8');
+    for (const g of Object.values(col)) for (const it of g.itens)
+      assert(md.includes(it.nome) && md.includes(it.historia.slice(0, 60)), 'v8 coleções: o .md traz a história de ' + it.nome);
+    // --- Sair ---
+    for (const frag of ['btn-exit-lobby', 'btn-exit-setup', 'btn-exit-game', 'btn-exit-handoff', 'btn-exit-check', 'btn-exit-shown', 'btn-exit-disprove', 'modal-exit', 'btn-exit-confirm', 'btn-exit-cancel', 'requestExit', 'doExit'])
+      assert(html.includes(frag), 'v8 sair: o cliente tem "' + frag + '"');
+    assert(html.includes("send({ type: 'leave' })"), 'v8 sair: o cliente avisa o servidor ao sair');
+    assert(html.includes("localStorage.removeItem('dm_session')"), 'v8 sair: a sessão salva é apagada (recarregar não ressuscita a partida)');
+    assert(serverSrc.includes('function leavePlayer'), 'v8 sair: o servidor tem a saída limpa (leavePlayer)');
+    assert(serverSrc.includes("msg.type === 'leave'"), 'v8 sair: o servidor despacha a mensagem leave');
+    // --- peões dentro dos locais ---
+    assert(html.includes('perRow') && html.includes('inloc'), 'v8 peões: ocupantes enfileirados no canto do local, menores (regra perRow + classe inloc)');
+    assert(html.includes('.bpawn.inloc'), 'v8 peões: o CSS reduz o peão de ocupante');
+  }
+
+  // Envelope deduzido (só no teste)
+  const ALL = [];
+  A.state.catalog.suspects.forEach(s => ALL.push('S:' + s.id));
+  A.state.catalog.objects.forEach(o => ALL.push('O:' + o.id));
+  A.state.catalog.locations.forEach(l => ALL.push('L:' + l.id));
+  const envelope = ALL.filter(c => !all.includes(c) && !A.state.publicCards.includes(c));
+  assert(envelope.length === 3, 'envelope tem exatamente 3 cartas');
+  say('Envelope (deduzido no teste):', envelope.join(', '));
+
+  /* ---------- TURNO DE A: dado, passos, entrada andando ---------- */
+  assert(A.state.turnToken === A.token, 'primeiro turno é de A');
+  // passo antes de rolar é ignorado
+  A.send({ type: 'step', x: 5, y: 1 });
+  await sleep(250);
+  assert(A.state.pawnPos.juan.loc === 'colegio' && A.state.turnPhase === 'roll', 'andar antes de rolar o dado é ignorado');
+  A.send({ type: 'roll' });
+  await A.waitState(s => s.turnPhase === 'move' && s.dice !== null, 'A rolou o dado');
+  const dice = A.state.dice;
+  assert(dice >= 1 && dice <= 6, 'dado válido: ' + dice + ' (entre 1 e 6)');
+  assert(A.state.moveLeft === dice, 'pontos de movimento = valor do dado (' + dice + ')');
+  // passos ilegais: longe demais e para dentro de um local (parede)
+  A.send({ type: 'step', x: 10, y: 10 });
+  A.send({ type: 'step', x: 0, y: 0 });
+  await sleep(300);
+  assert(A.state.pawnPos.juan.loc === 'colegio' && A.state.moveLeft === dice, 'passos ilegais rejeitados (teleporte e atravessar parede)');
+  // v4: o antigo SALTO 'enter' foi removido — a mensagem é ignorada;
+  // caminho com teleporte e caminho atravessando local fora da porta: rejeitados
+  A.send({ type: 'enter', loc: 'casarao' });
+  A.send({ type: 'path', cells: [[10, 10]] });
+  A.send({ type: 'path', cells: [[5, 1], [5, 0], [6, 0], [7, 0], [8, 0]] });
+  await sleep(300);
+  assert(A.state.pawnPos.juan.loc === 'colegio' && A.state.moveLeft === dice, 'v4: sem salto — enter/teleporte/atravessar local são rejeitados, o peão só anda pelo caminho');
+  // anda com o caminho
+  let enteredByWalk = await walk(A);
+  if (enteredByWalk) {
+    const aLoc = A.state.pawnPos.juan.loc;
+    assert(!!aLoc && aLoc !== 'colegio', 'A saiu do Colégio e entrou andando em outro local (' + aLoc + ')');
+    say('A entrou num local andando — sugestão liberada.');
+    A.send({ type: 'suggest', suspect: 'lorena', object: 'seringa' });
+    await settleDisproof(A, [A, B, C]);
+    assert(B.shownCards.length === 0 && C.shownCards.length === 0, 'SIGILO: só quem sugeriu (A) pode receber carta mostrada');
+    if (A.shownCards.length) {
+      const shown = A.shownCards[A.shownCards.length - 1].card;
+      assert(['S:lorena', 'O:seringa', 'L:' + aLoc].includes(shown), 'carta mostrada a A é uma das três sugeridas');
+    }
+    A.send({ type: 'end_turn' });
+  } else {
+    // gastou todos os pontos na rua: um passo a mais é rejeitado
+    assert(A.state.moveLeft === 0, 'A gastou todos os pontos do dado');
+    const posRua = { ...A.state.pawnPos.juan };
+    A.send({ type: 'step', x: posRua.x + 1, y: posRua.y });
+    await sleep(300);
+    const p2 = A.state.pawnPos.juan;
+    assert(p2.x === posRua.x && p2.y === posRua.y, 'sem pontos, o peão não anda (movimento respeita o dado)');
+    A.send({ type: 'end_turn' });
+    say('Dado curto para A (' + dice + ') — a entrada andando será testada nos próximos turnos.');
+  }
+
+  /* ---------- TURNO DE B: ficar no local (stay) na Clínica ---------- */
+  await B.waitState(s => s.turnToken === B.token && s.turnPhase === 'roll', 'turno de B');
+  assert(B.state.pawnPos.caio.loc === 'clinica', 'B está na Clínica no início do turno dele');
+  const mkStay = B.mark();
+  B.send({ type: 'stay' });
+  await B.waitStateFrom(mkStay, s => s.turnPhase === 'act' && s.turnToken === B.token, 'B ficou no local');
+  assert(true, 'quem já está dentro de um local pode sugerir sem andar (stay)');
+  const aShown0 = A.shownCards.length, cShown0 = C.shownCards.length, bShown0 = B.shownCards.length;
+  B.send({ type: 'suggest', suspect: 'duth', object: 'espeto' });
+  await settleDisproof(B, [A, B, C]);
+  assert(A.shownCards.length === aShown0 && C.shownCards.length === cShown0, 'SIGILO: só quem sugeriu (B) pode receber carta mostrada');
+  if (B.shownCards.length > bShown0) {
+    const shown = B.shownCards[B.shownCards.length - 1].card;
+    assert(['S:duth', 'O:espeto', 'L:clinica'].includes(shown), 'carta mostrada a B é uma das três sugeridas');
+  }
+  // B acusa ERRADO de propósito (usa uma carta da própria mão)
+  const ownB = B.state.you.hand[0].split(':');
+  const wrong = { suspect: 'duth', object: 'apagador', location: 'trapiche' };
+  if (ownB[0] === 'S') wrong.suspect = ownB[1]; else if (ownB[0] === 'O') wrong.object = ownB[1]; else wrong.location = ownB[1];
+  B.send({ type: 'accuse', ...wrong });
+  await B.waitState(s => s.players.find(p => p.token === B.token).eliminated === true, 'B eliminado');
+  assert(true, 'acusação errada eliminou B');
+  assert(B.state.phase === 'playing', 'jogo continua com A e C');
+
+  /* ---------- TURNO DE C: passagem secreta Sede → Alfândega ---------- */
+  await C.waitState(s => s.turnToken === C.token && s.turnPhase === 'roll', 'turno de C');
+  assert(C.state.pawnPos.camila.loc === 'sede', 'C está na Sede das Empresas no início do turno dela');
+  C.send({ type: 'use_passage' });
+  await C.waitState(s => s.pawnPos && s.pawnPos.camila && s.pawnPos.camila.loc === 'alfandega' && s.turnPhase === 'act', 'C atravessou a passagem');
+  assert(true, 'PASSAGEM SECRETA: Sede das Empresas → Alfândega do Porto funcionou');
+  const aShown1 = A.shownCards.length, bShown1 = B.shownCards.length, cShown1 = C.shownCards.length;
+  C.send({ type: 'suggest', suspect: 'lorena', object: 'carimbo' });
+  await settleDisproof(C, [A, B, C]);
+  assert(A.shownCards.length === aShown1 && B.shownCards.length === bShown1, 'SIGILO: só quem sugeriu (C) pode receber carta mostrada');
+  if (C.shownCards.length > cShown1) {
+    const shown = C.shownCards[C.shownCards.length - 1].card;
+    assert(['S:lorena', 'O:carimbo', 'L:alfandega'].includes(shown), 'carta mostrada a C é uma das três sugeridas');
+  }
+  C.send({ type: 'end_turn' });
+
+  /* ---------- RODADAS EXTRAS até alguém entrar andando (se ainda não entrou) ---------- */
+  let guard = 0;
+  let detourDone = false;
+  while (!enteredByWalk && guard++ < 30) {
+    await sleep(200);
+    const cur = [A, C].find(cl => cl.state && cl.state.phase === 'playing' && cl.state.turnToken === cl.token);
+    if (!cur) continue;
+    if (cur.state.turnPhase === 'roll') {
+      const mkRoll = cur.mark();
+      cur.send({ type: 'roll' });
+      await cur.waitStateFrom(mkRoll, s => s.turnPhase === 'move' && s.dice !== null, cur.label + ' rolou (rodada extra)');
+    }
+    if (cur.state.turnPhase === 'move') {
+      if (!detourDone && cur.state.moveLeft >= 3) {
+        await detourUndo(cur);
+        detourDone = true;
+        say('Desvio com custo de caminho + desfazer passo verificados.');
+      }
+      if (cur.state.turnPhase === 'move' && cur.state.moveLeft > 0) enteredByWalk = await walk(cur) || enteredByWalk;
+      if (enteredByWalk) {
+        say(cur.label + ' entrou num local andando — sugestão liberada.');
+        cur.send({ type: 'suggest', suspect: 'izaias', object: 'rolo' });
+        await settleDisproof(cur, [A, B, C]);
+      }
+    }
+    if (cur.state.phase === 'playing' && cur.state.turnToken === cur.token && cur.state.turnPhase !== 'disproof') {
+      cur.send({ type: 'end_turn' });
+    }
+  }
+  assert(enteredByWalk, 'um jogador entrou num local ANDANDO pelo tabuleiro e pôde sugerir');
+
+  /* ---------- FIM: acusação certa ---------- */
+  await sleep(300);
+  // responde a qualquer prompt de desmentido que tenha ficado pendente
+  for (const cl of [A, B, C]) {
+    const pr = cl.prompts[cl.prompts.length - 1];
+    if (pr && !pr._answered) { pr._answered = true; cl.send({ type: 'disprove', card: pr.matches[0] }); }
+  }
+  await sleep(400);
+  const finisher = [A, C].find(cl => cl.state && cl.state.phase === 'playing' && cl.state.turnToken === cl.token);
+  assert(!!finisher, 'há um jogador da vez para a acusação final');
+  const guess = { suspect: envelope.find(c => c[0] === 'S').slice(2), object: envelope.find(c => c[0] === 'O').slice(2), location: envelope.find(c => c[0] === 'L').slice(2) };
+  finisher.send({ type: 'accuse', ...guess });
+  await finisher.waitState(s => s.phase === 'ended', 'fim de jogo');
+  assert(finisher.state.winner && finisher.state.winner.name === finisher.state.you.name, finisher.label + ' venceu com a acusação certa');
+  assert(finisher.state.envelope.slice().sort().join() === envelope.slice().sort().join(), 'envelope revelado confere');
+  say('== Suíte online completa ==');
+
+  /* ---------- v6: suíte do modo de um celular só ---------- */
+  await localSuite();
+
+  /* ---------- v8: suíte do botão Sair ---------- */
+  await leaveSuite();
+
+  say('== TODOS OS TESTES PASSARAM ==');
+  process.exit(0);
+})().catch(e => { say('ERRO:', e.message); process.exit(1); });
