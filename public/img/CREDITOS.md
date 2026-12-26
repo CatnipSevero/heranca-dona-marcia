@@ -1,4 +1,4 @@
-# Créditos das imagens — A Herança de Dona Márcia (v7)
+# Créditos das imagens — A Herança de Dona Márcia (v8)
 
 ## Interiores dos locais no tabuleiro (v7) — `board-loc-<id>.webp` (11 arquivos)
 
@@ -23,6 +23,17 @@ continuam sendo camada do cliente). Brutos em
 | `board-loc-escritorio.webp` | Escritório do Casarão — escrivaninha, estante e globo terrestre |
 | `board-loc-restaurante.webp` | Restaurante Sabor do Porto — mesas postas e balcão de serviço |
 | `board-loc-trapiche.webp` | Trapiche do Porto — deque de madeira, barris, redes e o barco atracado |
+
+**Curadoria da v8:** as 11 imagens foram revistas uma a uma (o local está
+certo? o estilo combina com o conjunto?). Dez passaram como estavam.
+**Só o `board-loc-trapiche.webp` foi refeito**: a versão da v7 era diurna,
+de céu azul e cores saturadas de cartão-postal, destoando do entardecer
+quente e dourado das outras dez. A nova versão foi gerada por IA a partir
+da composição da antiga (cabana de tábuas, deque, barris, redes de pesca e
+o barco atracado), agora em crepúsculo profundo com lampiões acesos e a
+mesma luz dourada do conjunto. Bruto em `~/workspace/detetive/img/v8-raw/`;
+processada com o mesmo pipeline (PIL, recorte central 4:3, 1024×768, WebP
+qualidade 82).
 
 O véu branco sobre `mapa.webp` não é uma imagem: é uma camada CSS
 (`#board-veil`, gradiente branco de ~68% a ~60% de opacidade) aplicada no
