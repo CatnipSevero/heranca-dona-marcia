@@ -1,6 +1,6 @@
 'use strict';
 /*
- * A Herança de Dona Márcia — protótipo v4
+ * A Herança de Dona Márcia — protótipo v6
  * Servidor autoritativo, zero dependências (HTTP + WebSocket implementados à mão).
  * v2: TABULEIRO visível de Porto Sereno (grade 21×17), DADO de 6 lados e
  * LOCOMOÇÃO casa a casa validada no servidor, com passagens secretas funcionais.
@@ -24,6 +24,18 @@
  * SEÇÕES nomeadas e explicadas (Tabuleiro, Ações, Suas cartas, Pistas
  * públicas, Seu dossiê, Registro da partida). Sem mudança de regras: o
  * servidor é o mesmo; só o cliente e as imagens mudaram.
+ * v6 (pedido do Juan): MODO DE UM CELULAR SÓ (passa e repassa). A sala
+ * nasce com mode:'local' e tem UMA conexão dona (ownerWs/ownerToken); os
+ * jogadores são ASSENTOS (players sem ws) cadastrados pelo aparelho. Toda
+ * ação de jogo no modo local chega com 'as': token do assento, e o
+ * servidor resolve o jogador por ele — as regras são as mesmas. O estado
+ * vai só para a conexão dona, como 'local_state', com os dados privados
+ * POR ASSENTO; o sigilo entre jogadores é imposto pelo CLIENTE, pela
+ * máquina de telas de transição (ver README — limite honesto do modo).
+ * O desmentido local (beginLocalDisproof/'disprove_check') visita TODOS
+ * os jogadores na ordem: quem não tem nenhuma das três confirma ("não
+ * tenho"), quem tem escolhe qual mostrar; a carta volta ao autor em
+ * room.lastShown, dentro do estado, e só a tela dele a revela.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -226,6 +238,7 @@ function resetTurnFlags(room) {
   room.enteredLoc = null;
   room.suggestedThisTurn = false;
   room.pending = null;
+  room.lastShown = null; // v6: carta devolvida ao autor no modo local não vaza para o turno seguinte
 }
 
 function publicState(room, viewer) {
@@ -266,13 +279,45 @@ function publicState(room, viewer) {
     catalog: { suspects: SUSPECTS, objects: OBJECTS, locations: LOCATIONS, passages: PASSAGES, board: BOARD },
   };
 }
+/* ----- v6: estado do modo de um celular só -----
+ * Um único aparelho recebe TUDO: a parte pública (a mesma do modo online)
+ * mais os dados privados POR ASSENTO (mão de cada um) e os detalhes da
+ * consulta em curso (de quem é a verificação e quais cartas ele pode
+ * mostrar). O sigilo entre os jogadores NÃO mora aqui: mora na máquina de
+ * telas de transição do cliente, que só revela a fatia de quem está com o
+ * aparelho na mão. É um jogo de família no mesmo aparelho — ver README. */
+function localState(room) {
+  const base = publicState(room, null);
+  base.type = 'local_state';
+  base.mode = 'local';
+  base.isHost = true; // quem segura o aparelho é o anfitrião da mesa
+  base.seats = room.players.map(p => ({
+    token: p.token, name: p.name, charId: p.charId,
+    hand: p.hand.slice(), eliminated: p.eliminated,
+  }));
+  base.pendingDetail = room.pending ? {
+    suggesterToken: room.pending.suggesterToken,
+    currentToken: room.pending.currentToken,
+    triple: room.pending.triple.slice(),
+    matches: (room.pending.matches || []).slice(),
+  } : null;
+  base.lastShown = room.lastShown ? { ...room.lastShown } : null;
+  return base;
+}
 function sendState(room) {
+  if (room.mode === 'local') {
+    if (room.ownerWs) room.ownerWs.send(JSON.stringify(localState(room)));
+    return;
+  }
   for (const p of room.players) {
     if (p.ws) p.ws.send(JSON.stringify(publicState(room, p)));
   }
 }
 function sendTo(player, obj) { if (player && player.ws) player.ws.send(JSON.stringify(obj)); }
-function broadcast(room, obj) { for (const p of room.players) sendTo(p, obj); }
+function broadcast(room, obj) {
+  for (const p of room.players) sendTo(p, obj);
+  if (room.mode === 'local' && room.ownerWs) room.ownerWs.send(JSON.stringify(obj)); // ex.: animação do caminho no aparelho
+}
 
 function startGame(room) {
   const players = activePlayers(room);
@@ -347,6 +392,28 @@ function resolveDisproof(room, shower, cardId) {
   sendState(room);
 }
 
+/* ----- v6: desmentido no modo de um celular só -----
+ * No modo online, quem não tem carta é pulado em silêncio. No passa e
+ * repassa, o aparelho PRECISA viajar por todos, na ordem: cada jogador
+ * consultado confirma em segredo se não tem nenhuma das três ou escolhe
+ * qual mostrar. A fila inclui eliminados (eles continuam desmentindo). */
+function matchesOf(player, triple) { return player.hand.filter(c => triple.includes(c)); }
+function beginLocalDisproof(room, suggester, triple) {
+  const order = turnOrder(room);
+  const start = order.indexOf(suggester);
+  const queue = [];
+  for (let k = 1; k < order.length; k++) queue.push(order[(start + k) % order.length]);
+  const first = queue[0];
+  room.pending = {
+    suggesterToken: suggester.token, triple,
+    queue: queue.map(p => p.token), idx: 0,
+    currentToken: first.token, matches: matchesOf(first, triple),
+  };
+  room.turnPhase = 'disproof';
+  log(room, `O aparelho vai passar de mão em mão para conferir a sugestão de ${suggester.name}.`);
+  sendState(room);
+}
+
 function endGame(room, winner, reason) {
   room.phase = 'ended';
   room.winner = winner;
@@ -381,6 +448,42 @@ function handleMessage(room, player, msg) {
     return;
   }
   if (room.phase !== 'playing') return;
+
+  /* ----- v6: resposta da consulta no modo de um celular só -----
+   * Quem está com o aparelho responde PELA SUA VEZ NA FILA (não é o
+   * jogador do turno): ou mostra uma das cartas que tem (msg.card), ou
+   * confirma que não tem nenhuma (msg.card nulo — o servidor confere: se
+   * ele TIVER alguma, a confirmação é recusada e a fila não anda). */
+  if (t === 'disprove_check') {
+    if (room.mode !== 'local' || !room.pending || room.pending.currentToken !== player.token) return;
+    const triple = room.pending.triple;
+    const matches = matchesOf(player, triple);
+    const suggester = room.players.find(p => p.token === room.pending.suggesterToken);
+    if (msg.card) {
+      if (!matches.includes(msg.card)) return;
+      room.lastShown = { toToken: suggester.token, fromToken: player.token, fromName: player.name, card: msg.card };
+      log(room, `${player.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`);
+      room.pending = null;
+      room.turnPhase = 'act';
+      sendState(room);
+      return;
+    }
+    if (matches.length) return; // tem carta: precisa mostrar uma, não pode dizer que não tem
+    log(room, `${player.name} não tem nenhuma das cartas da sugestão.`);
+    room.pending.idx++;
+    if (room.pending.idx >= room.pending.queue.length) {
+      log(room, `Ninguém conseguiu desmentir a sugestão de ${suggester ? suggester.name : 'quem sugeriu'}.`);
+      room.lastShown = null;
+      room.pending = null;
+      room.turnPhase = 'act';
+    } else {
+      const nxt = room.players.find(p => p.token === room.pending.queue[room.pending.idx]);
+      room.pending.currentToken = nxt.token;
+      room.pending.matches = matchesOf(nxt, triple);
+    }
+    sendState(room);
+    return;
+  }
 
   const cur = currentPlayer(room);
   const isCur = cur && cur.token === player.token;
@@ -527,10 +630,12 @@ function handleMessage(room, player, msg) {
     room.suggestedThisTurn = true;
     const triple = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + locId];
     log(room, `${player.name} sugeriu: ${cardById[triple[0]].name} com ${cardById[triple[1]].name} em ${cardById[triple[2]].name}.`);
-    beginDisproof(room, player, triple);
+    if (room.mode === 'local') beginLocalDisproof(room, player, triple);
+    else beginDisproof(room, player, triple);
     return;
   }
   if (t === 'disprove') {
+    if (room.mode === 'local') return; // no modo local a consulta anda por 'disprove_check'
     if (!room.pending || room.pending.currentToken !== player.token) return;
     if (!room.pending.matches.includes(msg.card)) return;
     resolveDisproof(room, player, msg.card);
@@ -583,20 +688,44 @@ server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
   if (!key) { socket.destroy(); return; }
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + wsAccept(key) + '\r\n\r\n');
-  const conn = { room: null, player: null };
+  const conn = { room: null, player: null, localOwner: false };
   const ws = attachWS(socket, raw => {
     let msg; try { msg = JSON.parse(raw); } catch { return; }
     if (msg.type === 'create') {
       const code = newCode();
-      const room = { code, hostToken: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', dice: null, moveLeft: 0, stepsTaken: 0, pathStack: [], usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null };
+      const room = { code, mode: 'online', hostToken: null, ownerToken: null, ownerWs: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', dice: null, moveLeft: 0, stepsTaken: 0, pathStack: [], usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null, lastShown: null };
       rooms.set(code, room);
+      if (msg.mode === 'local') {
+        /* v6: sala de um celular só — quem cria é o APARELHO DONO, não um
+         * jogador; os jogadores entram como assentos via 'add_seat'. */
+        room.mode = 'local';
+        room.ownerToken = crypto.randomBytes(12).toString('hex');
+        room.ownerWs = ws;
+        conn.room = room; conn.localOwner = true;
+        log(room, 'Sala de um celular só criada neste aparelho.');
+        ws.send(JSON.stringify({ type: 'joined', token: room.ownerToken, code: room.code, mode: 'local' }));
+        sendState(room);
+        return;
+      }
       joinRoom(room, ws, msg);
       return;
     }
     if (msg.type === 'join') {
       const room = rooms.get(String(msg.code || '').toUpperCase());
       if (!room) { ws.send(JSON.stringify({ type: 'error', message: 'Sala não encontrada. Confira o código.' })); return; }
+      if (room.mode === 'local') { ws.send(JSON.stringify({ type: 'error', message: 'Esta sala é de um celular só: a partida acontece no aparelho de quem criou a sala.' })); return; }
       joinRoom(room, ws, msg);
+      return;
+    }
+    if (msg.type === 'resume_local') {
+      const room = rooms.get(String(msg.code || '').toUpperCase());
+      if (!room || room.mode !== 'local' || !msg.token || room.ownerToken !== msg.token) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Sessão expirada. Crie a sala de novo.' }));
+        return;
+      }
+      conn.room = room; conn.localOwner = true;
+      room.ownerWs = ws;
+      ws.send(JSON.stringify(localState(room)));
       return;
     }
     if (msg.type === 'resume') {
@@ -612,8 +741,47 @@ server.on('upgrade', (req, socket) => {
       sendState(room);
       return;
     }
+    /* ----- v6: mensagens do aparelho dono (sala de um celular só) ----- */
+    if (conn.localOwner && conn.room && conn.room.mode === 'local') {
+      const room = conn.room;
+      if (msg.type === 'add_seat') {
+        if (room.phase !== 'lobby' || room.players.length >= 8) return;
+        const s = SUSPECTS.find(x => x.id === msg.charId);
+        if (!s || room.players.some(p => p.charId === s.id)) return; // personagem não repete
+        const name = (typeof msg.name === 'string' && msg.name.trim()) ? msg.name.trim().slice(0, 24) : s.name;
+        const seat = { token: crypto.randomBytes(12).toString('hex'), name, charId: s.id, hand: [], eliminated: false, ws: null, localSeat: true };
+        room.players.push(seat);
+        log(room, `${name} sentou à mesa como ${s.name} (${s.role}).`);
+        sendState(room);
+        return;
+      }
+      if (msg.type === 'remove_seat') {
+        if (room.phase !== 'lobby') return;
+        room.players = room.players.filter(p => p.token !== msg.seatToken);
+        sendState(room);
+        return;
+      }
+      if (msg.type === 'start') {
+        if (room.phase === 'lobby' && activePlayers(room).length >= 2) startGame(room);
+        return;
+      }
+      if (msg.type === 'back_to_lobby') {
+        if (room.phase === 'ended') {
+          room.phase = 'lobby'; room.winner = null; room.envelope = null; room.pending = null; room.lastShown = null;
+          room.players.forEach(p => { p.hand = []; p.eliminated = false; });
+          log(room, 'A mesa voltou ao saguão.');
+          sendState(room);
+        }
+        return;
+      }
+      // ação de jogo: vale pelo assento indicado em 'as'
+      const seat = room.players.find(p => p.token === msg.as);
+      if (seat) handleMessage(room, seat, msg);
+      return;
+    }
     if (conn.room && conn.player) handleMessage(conn.room, conn.player, msg);
   }, () => {
+    if (conn.localOwner && conn.room) conn.room.ownerWs = null;
     if (conn.player) { conn.player.ws = null; if (conn.room) sendState(conn.room); }
   });
 

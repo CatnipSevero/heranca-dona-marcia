@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v5.1
+# A Herança de Dona Márcia — Protótipo jogável v6
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -71,6 +71,67 @@ interface: nada de tag "Pessoa"/"Objeto"/"Lugar" em nenhuma exibição de
 carta — o tipo é óbvio pelo desenho. Script do molde:
 `~/workspace/detetive/build_cards_v51.py`; detalhes em
 `public/img/CREDITOS.md`.
+
+**Novidade da v6 (pedido do Juan): MODO DE UM CELULAR SÓ (passa e repassa).**
+Além do modo online de sempre (cada um no seu celular, sem nenhuma mudança),
+a tela inicial agora oferece **"Criar partida neste celular"**: a partida
+inteira acontece num aparelho só, que roda de mão em mão.
+
+- **Cadastro no próprio aparelho:** quem cria a partida cadastra de 2 a 8
+  jogadores ali mesmo (nome + personagem de cada um, sem repetir
+  personagem) e toca em **Iniciar o caso**. Não há código de sala — um
+  segundo aparelho que tente entrar pelo código é recusado.
+- **Tela de transição clicável (a regra de ouro):** nenhuma informação
+  privada — cartas da mão, dossiê, carta de desmentido — aparece sem antes
+  passar pela transição **daquele** jogador: uma tela escura de tela cheia
+  com o retrato e o nome de quem deve pegar o aparelho ("📱 Passe o celular
+  para a Camila") e um botão grande ("Sou eu — mostrar minha vez"). Ao
+  entrar na transição, o conteúdo privado **sai do DOM**, os modais se
+  fecham e a rolagem da página trava: atrás da transição não existe nada
+  do jogador anterior.
+- **Fluxo do turno:** transição → tela do jogador da vez (tabuleiro, suas
+  cartas, seu dossiê, suas ações) → **"Encerrar minha vez e passar o
+  celular"** → transição para o próximo.
+- **Sugestão e desmentido viajantes:** feita a sugestão, o aparelho viaja
+  pela ordem dos jogadores. Para cada consultado: transição ("precisa
+  verificar uma coisa em segredo") → tela privada de verificação — quem
+  **não tem** nenhuma das três cartas confirma com um toque ("Não tenho
+  nenhuma"); quem **tem** escolhe em segredo qual mostrar. Assim que
+  alguém desmente, a consulta para e o aparelho volta, via transição, ao
+  autor, que vê a carta numa tela "Só para você" antes de continuar a
+  vez. Se ninguém desmente, o autor recebe o aviso correspondente.
+  Eliminados continuam sendo consultados, como nas regras.
+- **Dossiê por jogador:** cada assento tem o seu dossiê, com as marcas
+  salvas no aparelho **separadas por assento** — a sessão de um nunca
+  mostra as anotações de outro.
+- **Acusação e fim:** a acusação acontece na tela do próprio jogador,
+  durante a vez dele; a tela final (vencedor + envelope revelado) é
+  pública, sem transição.
+- **Se a página recarregar,** o aparelho retoma a sala sozinho e cai na
+  transição de quem deve estar com ele naquele momento (inclusive no meio
+  de uma consulta).
+
+### Como o modo foi implementado (e o seu limite honesto)
+
+- O **servidor continua sendo a autoridade**: envelope, mãos, dado,
+  caminhos e a fila da consulta vivem nele, como no modo online. A sala
+  local nasce com `mode: 'local'` e tem **uma única conexão, a do aparelho
+  dono** (`ownerToken`/`ownerWs`); os jogadores são **assentos** (players
+  sem conexão própria), e cada ação de jogo chega com `as: <token do
+  assento>` — o servidor resolve o jogador por esse token e aplica as
+  mesmas validações do modo online (inclusive na consulta: quem tem carta
+  **não consegue** dizer que não tem; o servidor confere a mão).
+- O servidor entrega ao aparelho um estado próprio, `local_state`, com a
+  parte pública **e** os dados privados de todos os assentos. Quem impõe
+  o sigilo entre os jogadores é o **cliente**, pela máquina de telas de
+  transição descrita acima.
+- **Limite honesto:** neste modo, o sigilo é garantido pelo **fluxo da
+  tela**, não pela rede — é um jogo de família em volta da mesma mesa, com
+  o aparelho passando de mão em mão sob os olhos de todos. Quem estiver
+  com o celular na mão e resolver inspecionar o tráfego ou o código da
+  página conseguiria ver os dados dos outros assentos; contra espiada
+  casual — que é a ameaça real na mesa — a transição protege tudo. No
+  modo online, ao contrário, cada aparelho só recebe os próprios dados.
 
 ## Como rodar
 
@@ -150,16 +211,38 @@ Abra `http://localhost:8734` no navegador.
 Se a conexão cair, basta reabrir o link no mesmo aparelho: a sessão é retomada
 sozinha (sala + nome salvos no navegador).
 
+### Como jogar num celular só (v6)
+
+1. Uma pessoa abre o jogo e toca em **Criar partida neste celular**.
+2. Ela cadastra todo mundo que vai jogar (nome + personagem de cada um,
+   incluindo ela mesma) e toca em **Iniciar o caso**.
+3. A tela de transição manda passar o aparelho para o primeiro jogador;
+   ele toca em **"Sou eu — mostrar minha vez"** e joga o turno dele
+   normalmente (dado, caminho, sugestão, acusação).
+4. Ao terminar, ele toca em **"Encerrar minha vez e passar o celular"** —
+   a transição cobre a tela e o aparelho viaja para o próximo.
+5. Numa sugestão, o aparelho visita cada jogador na ordem, sempre atrás
+   de uma transição: quem não tem nenhuma das cartas confirma com um
+   toque; quem tem, escolhe em segredo qual mostrar. O aparelho então
+   volta ao autor, que vê a carta (ou o aviso de que ninguém desmentiu)
+   atrás da transição dele.
+6. Cada jogador tem o **próprio dossiê** no aparelho — as marcas de um
+   não aparecem para os outros.
+
 ## Teste automatizado
 
 ```bash
 node server.js &        # servidor no ar
-node test.js            # 3 clientes simulados: sala, distribuição, sigilo,
-                        # dado, caminho com custo = comprimento (inclusive
-                        # rota longa de propósito), desfazer passo, salto
-                        # 'enter' removido/ignorado, entrada pela porta,
-                        # passagem secreta, sugestão/desmentido,
-                        # acusação errada e certa
+node test.js            # suíte online (3 clientes simulados): sala,
+                        # distribuição, sigilo, dado, caminho com custo =
+                        # comprimento (inclusive rota longa de propósito),
+                        # desfazer passo, salto 'enter' removido/ignorado,
+                        # entrada pela porta, passagem secreta,
+                        # sugestão/desmentido, acusação errada e certa
+                        # + suíte local v6 (1 cliente, o aparelho dono):
+                        # cadastro de assentos, distribuição, rodízio de
+                        # turnos, desmentido viajante em dois saltos,
+                        # ninguém desmente, dossiê por assento
 ```
 
 Último resultado: **todos os testes passaram** (ver `test-log.txt`), em
@@ -192,8 +275,15 @@ sincronizados para o repositório que o Render reconstrói sozinho.
   (não precisa estar dentro do local acusado).
 - **Desmentido de jogador desconectado**: se quem deve desmentir estiver
   offline, o servidor mostra uma carta aleatória dele para a mesa não travar.
-- Sem trilha sonora, sem animações além do deslize dos peões, sem modo
-  solo/pass-and-play (o conceito prevê; a v2 é só a sala online).
+- Sem trilha sonora, sem animações além do deslize dos peões e sem modo
+  solo contra o computador. (O passa e repassa chegou na v6 — ver acima.)
+- **Sigilo do modo local (v6):** garantido pela máquina de telas de
+  transição no aparelho, não pela rede — o estado completo dos assentos
+  vai para o aparelho dono. Detalhes e o limite honesto na seção da v6.
+- **Consulta local sem pressa, mas sem pausa:** no modo de um celular, a
+  fila da consulta anda no ritmo das mãos da mesa — não há timeout nem
+  desmentido automático (no modo online, jogador desconectado tem uma
+  carta mostrada automaticamente para a mesa não travar).
 - Salas vivem em memória: se o servidor reiniciar, as salas somem.
 
 ## Arquivos
