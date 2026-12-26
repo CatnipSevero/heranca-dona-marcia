@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v3
+# A Herança de Dona Márcia — Protótipo jogável v4
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -20,6 +20,24 @@ Alfândega do Porto, Consultório Serena, Escritório do Casarão e Restaurante
 Sabor do Porto. A passagem secreta nova liga a **Sede das Empresas à
 Alfândega do Porto**.
 
+**Novidade da v4 (três pedidos do Juan após testar a v3):**
+1. **Mapa fotorrealista inspirado em Bangu e Campo Grande** — a base do
+   tabuleiro agora é uma arte aérea gerada por IA (quadras de telhados,
+   linha de trem com estação, avenida comercial, canal), e o jogo inteiro
+   ganhou imagens imersivas geradas: uma para **cada um dos 11 locais**
+   (cartão do local e dossiê), uma para **cada um dos 8 objetos** (cartas e
+   dossiê) e uma faixa noir para a tela inicial. Origem de cada imagem
+   registrada em `public/img/CREDITOS.md`.
+2. **Zoom com pinça** no tabuleiro: dois dedos no celular, roda do mouse e
+   botões +/−/⌂ no computador, com arrastar para navegar ampliado (até 3,5×).
+3. **Caminho percorrido, sem saltos** — o antigo "entrar" tocando no local
+   foi removido. Agora o peão **percorre um caminho casa a casa**: toque
+   numa casa alcançável e ele anda o trajeto inteiro, com animação passo a
+   passo e **custo = comprimento do caminho** (vale dar a volta, se os
+   pontos deixarem). Entrar num local é o **último passo**, sobre a casa da
+   **porta**. E há **Desfazer último passo**, que devolve o ponto. O
+   servidor valida o caminho inteiro; o cliente só propõe.
+
 ## Como rodar
 
 ```bash
@@ -35,6 +53,16 @@ Abra `http://localhost:8734` no navegador.
   toda casa fora deles é **rua caminhável** (194 casas de rua, tudo conectado).
 - Cada local tem **portas** (células do próprio local encostadas numa rua):
   é por elas que se entra e sai. Entrar num local **encerra o movimento**.
+- **Visual (v4):** sob a grade vai a arte aérea fotorrealista de um bairro
+  carioca fictício inspirado em Bangu/Campo Grande (`public/img/mapa.webp`,
+  339 KB); por cima, o SVG desenha a grade discreta das casas, os locais
+  com nome, ícone e portas douradas, as passagens e os destaques. Os peões
+  deslizam sobre o conjunto. **Pinça/roda/botões ampliam até 3,5×** e o
+  arrastar navega pelo mapa ampliado.
+- **Movimento (v4):** o cliente calcula as casas alcançáveis (BFS) e monta
+  a rota do toque; o servidor recebe o caminho (`path`), valida tudo e
+  transmite o trajeto (`pawn_path`) para todos animarem o peão casa a
+  casa. `undo_step` desfaz o último passo e devolve o ponto.
 - Disposição: no topo, Colégio, Casarão das Marés e Consultório Serena;
   no meio, Sede das Empresas, a praça central (com fonte) e o Cartório de
   Notas; embaixo, Alfândega do Porto e Clínica Boa Maré; na base,
@@ -61,9 +89,15 @@ Abra `http://localhost:8734` no navegador.
    aparecem como **pistas públicas**.
 6. Na sua vez:
    - toque em **Rolar o dado** (o servidor sorteia de 1 a 6 e anuncia no registro);
-   - **toque nas casas brilhantes** para andar, uma a uma, até gastar os pontos;
-   - ao tocar num **local brilhante**, você entra nele — o movimento termina
-     e a **sugestão** daquele local é liberada;
+   - **toque numa casa brilhante** (ou toque casa a casa): o peão **percorre
+     o caminho** até ela, passo a passo, e o custo é o comprimento do
+     caminho — rotas mais longas são permitidas, se os pontos cobrirem;
+   - para **entrar num local**, o caminho termina na **porta dourada** dele:
+     o peão entra andando, o movimento termina e a **sugestão** daquele
+     local é liberada; errou a rota? **Desfazer último passo** devolve o
+     ponto e recua o peão;
+   - **amplie o mapa** com a pinça (ou roda do mouse/botões +/−) para ver
+     os lugares de perto; o cartão com a foto do local aparece sob o mapa;
    - se você **começar o turno dentro de um local**, pode ficar e sugerir
      dali mesmo, sem rolar o dado;
    - se estiver num local com **passagem secreta** (ou tiver acabado de
@@ -87,7 +121,9 @@ sozinha (sala + nome salvos no navegador).
 ```bash
 node server.js &        # servidor no ar
 node test.js            # 3 clientes simulados: sala, distribuição, sigilo,
-                        # dado, passos válidos/ilegais, entrada andando,
+                        # dado, caminho com custo = comprimento (inclusive
+                        # rota longa de propósito), desfazer passo, salto
+                        # 'enter' removido/ignorado, entrada pela porta,
                         # passagem secreta, sugestão/desmentido,
                         # acusação errada e certa
 ```
@@ -104,10 +140,16 @@ repositório github.com/CatnipSevero/heranca-dona-marcia). A republicação é
 feita pelo agente principal via navegador — basta subir os arquivos
 sincronizados para o repositório que o Render reconstrói sozinho.
 
-## Simplificações conscientes da v2 (vs. regras completas do conceito)
+## Simplificações conscientes (vs. regras completas do conceito)
 
 - **Um dado só** (o conceito clássico usa um dado de 6; mantido) e movimento
   casa a casa ortogonal — sem diagonais.
+- **Rota do toque (v4)**: ao tocar numa casa distante, o cliente monta a
+  rota mais curta até ela; rotas mais longas de propósito se fazem com
+  toques intermediários (cada trecho é um caminho validado pelo servidor)
+  ou andando casa a casa — o custo é sempre o total de passos percorridos.
+  Entrar num local é compromisso: depois de pisar na porta, o movimento
+  encerra e o passo de entrada não pode ser desfeito.
 - **Objetos-assinatura (v3)**: os objetos genéricos da v1/v2 (peso de papel,
   candelabro, garrafa de rum, corda de piano, chave de boca, sino de bordo,
   frasco de tinta, tesoura de poda) saíram; cada objeto agora pertence a um
@@ -127,4 +169,8 @@ sincronizados para o repositório que o Render reconstrói sozinho.
 - `public/index.html` — cliente (uma página, celular primeiro, visual noir;
   desenha o mapa em SVG e os peões sobre ele)
 - `public/img/*.webp` — retratos do elenco (de `~/workspace/detetive/img/elenco/`)
+  + artes da v4: `mapa.webp` (base do tabuleiro), `ambiente.webp` (tela
+  inicial), `loc-<local>.webp` (11 locais), `obj-<objeto>.webp` (8 objetos);
+  origem de cada uma em `public/img/CREDITOS.md`; brutos gerados em
+  `~/workspace/detetive/img/v4-raw/`
 - `test.js` / `test-log.txt` — teste automatizado e seu registro

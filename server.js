@@ -1,12 +1,22 @@
 'use strict';
 /*
- * A Herança de Dona Márcia — protótipo v3
+ * A Herança de Dona Márcia — protótipo v4
  * Servidor autoritativo, zero dependências (HTTP + WebSocket implementados à mão).
  * v2: TABULEIRO visível de Porto Sereno (grade 21×17), DADO de 6 lados e
  * LOCOMOÇÃO casa a casa validada no servidor, com passagens secretas funcionais.
  * v3: profissões e objetos-assinatura redefinidos pelo Juan — cada suspeito tem
  * o seu objeto, os 11 locais ganharam os nomes novos e a passagem secreta nova
  * liga a Sede das Empresas à Alfândega do Porto.
+ * v4 (pedidos do Juan após testar a v3): MAPA fotorrealista inspirado em
+ * Bangu/Campo Grande (arte gerada, camada do cliente), ZOOM com pinça no
+ * cliente e CAMINHO PERCORRIDO de verdade — nada de "entrar" pulando: o
+ * jogador propõe um caminho casa a casa (msg 'path'), o servidor valida
+ * adjacência, casas caminháveis e custo = comprimento do caminho (rotas
+ * longas de propósito são permitidas, se couberem nos pontos do dado),
+ * transmite o trajeto ('pawn_path') para os clientes animarem o peão, e
+ * entrar num local é o último passo do caminho, sobre a casa da PORTA.
+ * 'undo_step' desfaz o último passo e devolve o ponto. O antigo salto
+ * 'enter' foi REMOVIDO.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -100,14 +110,6 @@ function streetCellsByDoors(locId) {
   const out = [];
   for (const [dx, dy] of BOARD.locs[locId].doors) {
     for (const [ox, oy] of DIRS) { const x = dx + ox, y = dy + oy; if (isStreet(x, y)) out.push([x, y]); }
-  }
-  return out;
-}
-// locais em que se pode entrar estando na célula de rua (x, y)
-function enterableFrom(x, y) {
-  const out = [];
-  for (const [id, r] of Object.entries(BOARD.locs)) {
-    if (r.doors.some(([dx, dy]) => Math.abs(dx - x) + Math.abs(dy - y) === 1)) out.push(id);
   }
   return out;
 }
@@ -212,6 +214,7 @@ function resetTurnFlags(room) {
   room.dice = null;
   room.moveLeft = 0;
   room.stepsTaken = 0;
+  room.pathStack = []; // v4: pilha de posições anteriores p/ o "desfazer passo"
   room.usedPassage = false;
   room.enteredLoc = null;
   room.suggestedThisTurn = false;
@@ -262,6 +265,7 @@ function sendState(room) {
   }
 }
 function sendTo(player, obj) { if (player && player.ws) player.ws.send(JSON.stringify(obj)); }
+function broadcast(room, obj) { for (const p of room.players) sendTo(p, obj); }
 
 function startGame(room) {
   const players = activePlayers(room);
@@ -431,6 +435,7 @@ function handleMessage(room, player, msg) {
       ok = Math.abs(myPos.x - x) + Math.abs(myPos.y - y) === 1;
     }
     if (!ok) return;
+    room.pathStack.push({ prev: { ...myPos } });
     room.pawnPos[player.charId] = { x, y };
     room.moveLeft--;
     room.stepsTaken++;
@@ -438,17 +443,69 @@ function handleMessage(room, player, msg) {
     return;
   }
 
-  /* ----- entrar num local pela porta ----- */
-  if (t === 'enter') {
-    if (!isCur || room.turnPhase !== 'move' || room.moveLeft <= 0 || !myPos || myPos.loc) return;
-    if (!BOARD.locs[msg.loc]) return;
-    if (!enterableFrom(myPos.x, myPos.y).includes(msg.loc)) return;
-    room.pawnPos[player.charId] = { loc: msg.loc };
-    room.moveLeft = 0; // entrar encerra o movimento
-    room.stepsTaken++;
-    room.enteredLoc = msg.loc;
-    room.turnPhase = 'act';
-    log(room, `${player.name} entrou em ${locName(msg.loc)}.`);
+  /* ----- percorrer um caminho casa a casa (v4) -----
+   * O cliente PROPÕE o trajeto (lista de casas); o servidor valida o caminho
+   * inteiro antes de mover: adjacência ortogonal, só casas de rua — exceto a
+   * ÚLTIMA, que pode ser a casa da PORTA de um local (entrar é um passo como
+   * outro qualquer, sem salto). Custo = comprimento do caminho; rotas mais
+   * longas de propósito são aceitas se couberem nos pontos do dado. */
+  if (t === 'path') {
+    if (!isCur || room.turnPhase !== 'move' || room.moveLeft <= 0 || !myPos) return;
+    const cells = msg.cells;
+    if (!Array.isArray(cells) || cells.length === 0 || cells.length > room.moveLeft || cells.length > 40) return;
+    let pos = myPos;
+    const norm = [];
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      if (!Array.isArray(c) || c.length !== 2) return;
+      const x = Number(c[0]), y = Number(c[1]);
+      if (!Number.isInteger(x) || !Number.isInteger(y)) return;
+      const last = i === cells.length - 1;
+      const locHere = cellLoc(x, y);
+      if (locHere) {
+        if (!last || pos.loc) return; // nada de atravessar locais nem sair de um para outro
+        if (!BOARD.locs[locHere].doors.some(([dx, dy]) => dx === x && dy === y)) return; // só pela porta
+        if (Math.abs(pos.x - x) + Math.abs(pos.y - y) !== 1) return;
+        norm.push({ enter: locHere, dx: x, dy: y });
+        pos = { loc: locHere };
+      } else {
+        if (!isStreet(x, y)) return;
+        if (pos.loc) {
+          if (!streetCellsByDoors(pos.loc).some(([cx, cy]) => cx === x && cy === y)) return;
+        } else if (Math.abs(pos.x - x) + Math.abs(pos.y - y) !== 1) return;
+        norm.push({ x, y });
+        pos = { x, y };
+      }
+    }
+    const anim = [];
+    for (const st of norm) {
+      room.pathStack.push({ prev: { ...room.pawnPos[player.charId] } });
+      room.moveLeft--;
+      room.stepsTaken++;
+      if (st.enter) {
+        anim.push([st.dx, st.dy]);
+        room.pawnPos[player.charId] = { loc: st.enter };
+        room.enteredLoc = st.enter;
+        room.moveLeft = 0; // entrar encerra o movimento
+        room.turnPhase = 'act';
+        log(room, `${player.name} percorreu o caminho e entrou em ${locName(st.enter)}.`);
+      } else {
+        anim.push([st.x, st.y]);
+        room.pawnPos[player.charId] = { x: st.x, y: st.y };
+      }
+    }
+    broadcast(room, { type: 'pawn_path', charId: player.charId, cells: anim });
+    sendState(room);
+    return;
+  }
+
+  /* ----- desfazer o último passo (v4): devolve o ponto ----- */
+  if (t === 'undo_step') {
+    if (!isCur || room.turnPhase !== 'move' || !room.pathStack.length) return;
+    const rec = room.pathStack.pop();
+    room.pawnPos[player.charId] = rec.prev;
+    room.moveLeft++;
+    room.stepsTaken--;
     sendState(room);
     return;
   }
@@ -524,7 +581,7 @@ server.on('upgrade', (req, socket) => {
     let msg; try { msg = JSON.parse(raw); } catch { return; }
     if (msg.type === 'create') {
       const code = newCode();
-      const room = { code, hostToken: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', dice: null, moveLeft: 0, stepsTaken: 0, usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null };
+      const room = { code, hostToken: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', dice: null, moveLeft: 0, stepsTaken: 0, pathStack: [], usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null };
       rooms.set(code, room);
       joinRoom(room, ws, msg);
       return;
