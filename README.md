@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v4
+# A Herança de Dona Márcia — Protótipo jogável v5
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -37,6 +37,26 @@ Alfândega do Porto**.
    pontos deixarem). Entrar num local é o **último passo**, sobre a casa da
    **porta**. E há **Desfazer último passo**, que devolve o ponto. O
    servidor valida o caminho inteiro; o cliente só propõe.
+
+**Novidade da v5 (três pedidos do Juan após a v4):**
+1. **Arte para todas as 27 cartas** — `card-pessoa-*`, `card-objeto-*` e
+   `card-lugar-*` em `public/img/`, uma coleção só: mesma moldura noir
+   sépia/dourado e um losango na cor do tipo (vermelho = Pessoa,
+   verde-azulado = Objeto, dourado = Lugar). As cartas de pessoa usam o
+   **retrato original emoldurado** — nenhum rosto foi gerado ou trocado;
+   objetos e lugares reutilizam as artes da v4 re-graduadas no padrão.
+   Origem detalhada em `public/img/CREDITOS.md`.
+2. **Cartas do jogador grandes e claras** — a mão aparece em cartas
+   grandes, com a arte em destaque, o nome e o selo do tipo; tocar numa
+   carta abre ela **ampliada**. As pistas públicas têm o mesmo tratamento,
+   um pouco menores. A carta mostrada num desmentido também aparece com a
+   arte.
+3. **Interface em seções explicadas** — a tela da partida é dividida em
+   seções com título e uma frase dizendo para que serve cada uma:
+   **O tabuleiro** (onde os peões andam), **Ações** (os botões do turno),
+   **Suas cartas** (só você vê), **Pistas públicas** (todos veem),
+   **Seu dossiê** (suas anotações) e **Registro da partida** (o que já
+   aconteceu, sem revelar cartas). O saguão ganhou as mesmas explicações.
 
 ## Como rodar
 

@@ -17,6 +17,13 @@
  * entrar num local é o último passo do caminho, sobre a casa da PORTA.
  * 'undo_step' desfaz o último passo e devolve o ponto. O antigo salto
  * 'enter' foi REMOVIDO.
+ * v5 (pedidos do Juan após a v4): ARTES DE CARTA para as 27 cartas
+ * (card-<tipo>-<id>.webp em public/img, coleção única noir; pessoas usam o
+ * retrato original emoldurado — rosto nunca gerado/trocado), CARTAS DO
+ * JOGADOR GRANDES com toque para ampliar, e a tela da partida dividida em
+ * SEÇÕES nomeadas e explicadas (Tabuleiro, Ações, Suas cartas, Pistas
+ * públicas, Seu dossiê, Registro da partida). Sem mudança de regras: o
+ * servidor é o mesmo; só o cliente e as imagens mudaram.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
