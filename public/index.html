@@ -127,6 +127,28 @@
   .small{font-size:13px; color:#5c4a2e}
   .err{background:#7c1f1f; color:#ffe; padding:9px; border-radius:4px; text-align:center; margin:8px 0; display:none}
   .hidden{display:none !important}
+  /* ----- v6: modo de um celular só (passa e repassa) ----- */
+  body.locked{overflow:hidden}
+  .cov{position:fixed; inset:0; z-index:90; overflow-y:auto; display:flex; align-items:flex-start; justify-content:center;
+       padding:22px 14px 30px; background:#14100b radial-gradient(ellipse at 50% 0%, #33291d 0%, #14100b 65%)}
+  .cov .inner{width:100%; max-width:440px; text-align:center; color:var(--paper)}
+  .cov .pass{font-size:14px; letter-spacing:3px; color:var(--gold2); text-transform:uppercase; margin:8px 0 2px}
+  .cov .who{font-size:37px; font-weight:bold; line-height:1.1; margin:2px 0}
+  .cov .whochar{font-size:16.5px; font-style:italic; color:#cbb27f}
+  .cov img.face{width:170px; height:227px; object-fit:cover; border-radius:8px; border:3px solid var(--gold);
+       box-shadow:0 14px 44px rgba(0,0,0,.75); display:block; margin:12px auto 4px}
+  .cov .ctx{font-size:16.5px; line-height:1.45; color:#e8d9b0; margin:12px auto 6px; max-width:340px}
+  .cov button.big{font-size:19px; padding:17px; margin-top:14px}
+  .cov .lock{font-size:12.5px; color:#9a8a68; margin-top:12px}
+  .cov .sheet{text-align:left; margin:0 auto}
+  .cov .sheet .center{text-align:center}
+  .trip{display:flex; gap:8px; justify-content:center; margin:10px 0 4px}
+  .trip img{width:29%; max-width:104px; aspect-ratio:3/4; object-fit:cover; border-radius:5px; border:2px solid var(--gold)}
+  .seatrow{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--gold);
+       border-radius:4px; padding:6px 8px; margin:6px 0; text-align:left}
+  .seatrow img{width:40px; height:53px; object-fit:cover; border-radius:3px; border:1px solid var(--gold); flex:none}
+  .seatrow .grow{flex:1; min-width:0}
+  .seatrow button{width:auto; margin:0; padding:8px 10px; font-size:13px}
 </style>
 </head>
 <body>
@@ -139,11 +161,16 @@
     <p class="sub">Porto Sereno · o caso da matriarca · protótipo da família</p>
     <img class="hero" src="img/ambiente.webp" alt="Porto Sereno à noite">
     <img src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
-    <p class="small">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Cada investigador no seu celular.</p>
+    <p class="small">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.</p>
     <div id="home-err" class="err"></div>
+    <h2 style="text-align:left">Cada um no seu celular</h2>
+    <p class="sec-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
     <button id="btn-create">Criar sala</button>
     <input type="text" id="join-code" placeholder="Código da sala (ex.: KXQZ)" maxlength="4" style="text-transform:uppercase;text-align:center;letter-spacing:4px">
     <button id="btn-join" class="sec">Entrar com código</button>
+    <h2 style="text-align:left">Um celular só 📱</h2>
+    <p class="sec-d">A partida inteira acontece neste aparelho, que roda de mão em mão. Uma tela de transição cobre tudo a cada troca: ninguém vê as cartas de ninguém.</p>
+    <button id="btn-create-local">Criar partida neste celular</button>
   </section>
 
   <!-- LOBBY -->
@@ -163,6 +190,25 @@
     <div class="plist" id="lob-players"></div>
     <button id="btn-start" class="hidden">Iniciar o caso</button>
     <p class="small" id="lob-hint"></p>
+  </section>
+
+  <!-- CADASTRO — MODO DE UM CELULAR SÓ (v6) -->
+  <section id="scr-setup" class="sheet hidden">
+    <div class="center"><span class="stamp">UM CELULAR SÓ</span></div>
+    <h1>Quem vai jogar?</h1>
+    <p class="sub">Cadastre de 2 a 8 jogadores neste aparelho — incluindo você.</p>
+    <h2>Na mesa</h2>
+    <p class="sec-d">Quem já foi cadastrado e o personagem de cada um.</p>
+    <div id="setup-seats"></div>
+    <h2>Adicionar jogador</h2>
+    <p class="sec-d">O nome de quem vai jogar e o personagem dela — cada personagem só pode ser escolhido uma vez.</p>
+    <input type="text" id="seat-name" placeholder="Nome de quem vai jogar (ex.: Mãe, Primo…)" maxlength="24">
+    <div class="chars" id="setup-grid"></div>
+    <button id="btn-add-seat" class="sec">Adicionar à mesa</button>
+    <div id="setup-err" class="err"></div>
+    <button id="btn-start-local">Iniciar o caso</button>
+    <p class="small" id="setup-hint"></p>
+    <p class="small">Durante a partida, o celular roda de mão em mão: a cada troca, uma tela de transição cobre tudo e só abre para quem deve jogar.</p>
   </section>
 
   <!-- JOGO -->
@@ -225,6 +271,46 @@
   </section>
 </div>
 
+<!-- v6: TELA DE TRANSIÇÃO — cobre tudo; nada do jogador anterior existe atrás dela -->
+<div id="ov-handoff" class="cov hidden">
+  <div class="inner">
+    <div class="center"><span class="stamp">PASSE O CELULAR</span></div>
+    <img class="face" id="ho-img" src="" alt="">
+    <p class="pass">📱 Passe o celular para</p>
+    <div class="who" id="ho-name"></div>
+    <div class="whochar" id="ho-char"></div>
+    <p class="ctx" id="ho-ctx"></p>
+    <button class="big" id="btn-handoff"></button>
+    <p class="lock">🔒 A tela anterior está escondida — ninguém vê as cartas de ninguém.</p>
+  </div>
+</div>
+
+<!-- v6: VERIFICAÇÃO DO DESMENTIDO — só abre depois da transição, para quem está com o aparelho -->
+<div id="ov-check" class="cov hidden">
+  <div class="inner">
+    <div class="sheet">
+      <div class="center"><span class="stamp">SIGILO</span></div>
+      <h1 style="font-size:19px" id="ck-title"></h1>
+      <p id="ck-txt"></p>
+      <div class="trip" id="ck-trip"></div>
+      <div id="ck-body"></div>
+      <p class="small">Só toque quando o aparelho estiver com você — e com ninguém olhando.</p>
+    </div>
+  </div>
+</div>
+
+<!-- v6: CARTA MOSTRADA — volta ao autor da sugestão, também atrás de transição -->
+<div id="ov-shown" class="cov hidden">
+  <div class="inner">
+    <div class="sheet">
+      <div class="center"><span class="stamp">SÓ PARA VOCÊ</span></div>
+      <h1 style="font-size:19px" id="sh-title"></h1>
+      <div class="shown" id="sh-body"></div>
+      <button id="btn-shown-continue">Continuar minha vez</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL DESMENTIDO -->
 <div id="modal-disprove" class="modal hidden">
   <div class="sheet">
@@ -263,6 +349,11 @@
 let ws = null, S = null, myToken = null, myCode = null;
 let marks = {}; // cardId -> true (riscado), guardado no aparelho
 let accuseArm = false;
+/* v6 — modo de um celular só: MODE='local', LS é o local_state do servidor e
+ * LM é a máquina de telas (setup → handoff → play/check/shown → ended). */
+let MODE = 'online', LS = null;
+const LM = { state: 'setup', viewSeat: null, handoffFor: null, handoffCtx: null, flow: null };
+let setupChar = null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -272,17 +363,29 @@ function connect(after) {
   ws = new WebSocket(proto + '//' + location.host);
   ws.onopen = () => after && after();
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
-  ws.onclose = () => { setTimeout(() => { if (myCode && myToken) connect(() => send({ type:'resume', code: myCode, token: myToken })); }, 1500); };
+  ws.onclose = () => { setTimeout(() => {
+    if (!myCode || !myToken) return;
+    if (MODE === 'local') connect(() => send({ type: 'resume_local', code: myCode, token: myToken }));
+    else connect(() => send({ type: 'resume', code: myCode, token: myToken }));
+  }, 1500); };
 }
-function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+/* No modo local, toda ação de jogo viaja com 'as': o token do assento que
+ * está com o aparelho (o servidor resolve o jogador por ele). */
+const GAME_ACTIONS = ['roll', 'step', 'path', 'undo_step', 'stay', 'use_passage', 'suggest', 'accuse', 'end_turn', 'disprove_check'];
+function send(o) {
+  if (MODE === 'local' && LM.viewSeat && GAME_ACTIONS.includes(o.type) && !o.as) o = { ...o, as: LM.viewSeat };
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+}
 
 function onMsg(m) {
   if (m.type === 'error') { showErr(m.message); return; }
   if (m.type === 'joined') {
     myToken = m.token; myCode = m.code;
-    localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken }));
+    MODE = m.mode === 'local' ? 'local' : 'online';
+    localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken, mode: MODE }));
     return;
   }
+  if (m.type === 'local_state') { LS = m; MODE = 'local'; if (m.code) myCode = m.code; syncLocal(); return; }
   if (m.type === 'pawn_path') { startPawnAnim(m.charId, m.cells); return; }
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
@@ -343,7 +446,12 @@ function showErr(msg) {
 }
 
 /* ---------- marcas do dossiê ---------- */
-function marksKey() { return 'dm_marks_' + (myCode || '') + '_' + (myToken || ''); }
+/* v6: no modo local o dossiê é POR ASSENTO — a chave leva o token do assento
+ * dono da sessão, não o do aparelho; cada jogador guarda as suas marcas. */
+function marksKey() {
+  if (MODE === 'local') return 'dm_marks_' + (myCode || '') + '_seat_' + (LM.viewSeat || 'setup');
+  return 'dm_marks_' + (myCode || '') + '_' + (myToken || '');
+}
 function loadMarks() { try { marks = JSON.parse(localStorage.getItem(marksKey()) || '{}'); } catch { marks = {}; } }
 function setMark(cardId, v) {
   if (v) marks[cardId] = true; else delete marks[cardId];
@@ -353,9 +461,10 @@ function setMark(cardId, v) {
 
 /* ---------- telas ---------- */
 function show(id) {
-  ['scr-home','scr-lobby','scr-game'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  ['scr-home','scr-lobby','scr-setup','scr-game'].forEach(x => $(x).classList.toggle('hidden', x !== id));
 }
 function render() {
+  if (MODE === 'local') return; // no modo local quem manda é o syncLocal()
   if (!S) return;
   if (!myCode && S.code) { myCode = S.code; localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken })); }
   loadMarks();
@@ -738,6 +847,7 @@ function renderGame() {
   $('logbox').innerHTML = S.log.map(e => `<div>${esc(e.text)}</div>`).join('');
   $('logbox').scrollTop = $('logbox').scrollHeight;
   $('btn-lobby-again').classList.toggle('hidden', !(S.phase === 'ended' && S.isHost));
+  if (MODE === 'local') $('btn-lobby-again').textContent = 'Voltar ao saguão';
 }
 
 function renderActions(isMyTurn) {
@@ -770,7 +880,7 @@ function renderActions(isMyTurn) {
       ${myLoc && S.stepsTaken === 0 ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
       ${passBtn}
       ${S.stepsTaken > 0 ? `<button id="btn-undo" class="sec">↩ Desfazer último passo</button>` : ''}
-      <button id="btn-end" class="sec">Passar a vez</button>`;
+      <button id="btn-end" class="sec">${MODE === 'local' ? 'Encerrar minha vez e passar o celular 📱' : 'Passar a vez'}</button>`;
     const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
     const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
     const un = $('btn-undo'); if (un) un.onclick = () => send({ type: 'undo_step' });
@@ -794,7 +904,7 @@ function renderActions(isMyTurn) {
     <select id="ac-obj">${objOpts}</select>
     <select id="ac-loc">${locOpts}</select>
     <button id="btn-accuse" class="danger">Acusar</button>
-    <button id="btn-end" class="sec">Passar a vez</button>`;
+    <button id="btn-end" class="sec">${MODE === 'local' ? 'Encerrar minha vez e passar o celular 📱' : 'Passar a vez'}</button>`;
   const sg = $('btn-suggest');
   if (sg) sg.onclick = () => send({ type: 'suggest', suspect: $('sg-sus').value, object: $('sg-obj').value });
   const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
@@ -845,8 +955,197 @@ function showDisprove(m) {
   $('modal-disprove').classList.remove('hidden');
 }
 
+/* ================= v6: MODO DE UM CELULAR SÓ =================
+ * A máquina de telas do passa e repassa. REGRA DE OURO: nenhuma fatia
+ * privada (mão, dossiê, carta mostrada) entra na tela sem antes passar
+ * pela TRANSIÇÃO do dono dela. Ao entrar na transição, o DOM privado é
+ * LIMPO e todas as telas/modais se escondem — atrás da transição não
+ * existe nada do jogador anterior, nem rolando a página (corpo travado).
+ * O servidor manda o estado de todos os assentos a este aparelho; quem
+ * garante o sigilo entre os jogadores é esta máquina. */
+function seatByToken(token) { return LS ? LS.seats.find(s => s.token === token) : null; }
+function seatYou(token) {
+  const seat = seatByToken(token);
+  return seat ? { token: seat.token, name: seat.name, charId: seat.charId, hand: seat.hand, eliminated: seat.eliminated, isYou: true } : null;
+}
+function persistFlow() { try { localStorage.setItem('dm_local_flow', LM.flow || ''); } catch {} }
+function hideOverlays() { ['ov-handoff', 'ov-check', 'ov-shown'].forEach(id => $(id).classList.add('hidden')); }
+function hideModals() { ['modal-disprove', 'modal-shown', 'modal-card'].forEach(id => $(id).classList.add('hidden')); }
+
+/* Aplica a "vista" de um assento sobre o estado local e desenha a tela da
+ * partida como se fosse o aparelho dele (mão, dossiê e ações daquele assento). */
+function applyLocalView() {
+  S = { ...LS, you: seatYou(LM.viewSeat), isHost: true };
+  loadMarks();
+  show('scr-game');
+  renderGame();
+}
+
+function enterHandoff(token, ctx) {
+  LM.state = 'handoff'; LM.handoffFor = token; LM.handoffCtx = ctx; LM.viewSeat = null;
+  // REGRA DE OURO: o conteúdo privado SAI do DOM antes da transição aparecer
+  $('my-cards').innerHTML = ''; $('pub-cards').innerHTML = '';
+  $('dossier').innerHTML = ''; $('action-panel').innerHTML = '';
+  $('shown-txt').innerHTML = ''; $('disprove-opts').innerHTML = '';
+  hideModals(); hideOverlays();
+  S = { ...LS, you: null, isHost: true }; // sem "eu": nenhuma mão é a atual atrás da transição
+  show(null);
+  document.body.classList.add('locked');
+  renderHandoff();
+  $('ov-handoff').classList.remove('hidden');
+}
+function renderHandoff() {
+  const seat = seatByToken(LM.handoffFor);
+  if (!seat) return;
+  const ch = suspectById(seat.charId);
+  $('ho-img').src = 'img/' + ch.img;
+  $('ho-name').textContent = seat.name;
+  $('ho-char').textContent = ch.name + ' — ' + ch.role;
+  const conf = {
+    turn:  { ctx: 'É a sua vez de investigar Porto Sereno.', btn: 'Sou eu — mostrar minha vez' },
+    check: { ctx: 'Alguém fez uma sugestão e você precisa verificar, em segredo, se tem uma das cartas.', btn: 'Sou eu — verificar em segredo' },
+    shown: { ctx: 'A consulta terminou e o aparelho voltou para você.', btn: 'Sou eu — ver o resultado' },
+  }[LM.handoffCtx] || {};
+  $('ho-ctx').textContent = conf.ctx || '';
+  $('btn-handoff').textContent = conf.btn || 'Sou eu';
+}
+$('btn-handoff').onclick = () => {
+  const token = LM.handoffFor, ctx = LM.handoffCtx;
+  if (!token) return;
+  $('ov-handoff').classList.add('hidden');
+  LM.viewSeat = token;
+  if (ctx === 'check') {
+    LM.state = 'check';
+    renderCheck();
+    $('ov-check').classList.remove('hidden'); // o corpo continua travado
+  } else if (ctx === 'shown') {
+    LM.state = 'shown';
+    applyLocalView(); // a tela do próprio autor, atrás da carta que ele vai ver
+    if (LS.lastShown && LS.lastShown.toToken === token) setMark(LS.lastShown.card, true); // risca no dossiê dele
+    renderShown();
+    $('ov-shown').classList.remove('hidden');
+  } else {
+    LM.state = 'play';
+    document.body.classList.remove('locked');
+    applyLocalView();
+  }
+};
+
+function renderCheck() {
+  const pd = LS.pendingDetail;
+  const seat = seatByToken(LM.viewSeat);
+  if (!pd || !seat) return;
+  const sug = seatByToken(pd.suggesterToken);
+  $('ck-title').textContent = seat.name + ', verifique em segredo';
+  $('ck-txt').innerHTML = '<b>' + esc(sug ? sug.name : 'Alguém') + '</b> sugeriu esta combinação: <b>' +
+    pd.triple.map(cardName).map(esc).join(' · ') + '</b>';
+  $('ck-trip').innerHTML = pd.triple.map(id => `<img src="${cardParts(id).art}" alt="${esc(cardName(id))}">`).join('');
+  const body = $('ck-body');
+  if (pd.matches.length) {
+    body.innerHTML = '<p>Você tem uma destas cartas. Escolha UMA para mostrar — só ' +
+      esc(sug ? sug.name : 'quem sugeriu') + ' vai vê-la.</p>' +
+      pd.matches.map(id => `<button data-ck-card="${id}"><img src="${cardParts(id).art}" alt="" style="width:40px;height:53px;object-fit:cover;border-radius:3px;border:1px solid #6d5518;vertical-align:middle;margin-right:10px">${esc(cardName(id))}</button>`).join('');
+    body.querySelectorAll('[data-ck-card]').forEach(b => {
+      b.onclick = () => { body.querySelectorAll('button').forEach(x => x.disabled = true); send({ type: 'disprove_check', card: b.dataset.ckCard }); };
+    });
+  } else {
+    body.innerHTML = '<p>Você <b>não tem nenhuma</b> das três cartas.</p>' +
+      '<button id="btn-ck-none">Confirmar — não tenho nenhuma</button>';
+    $('btn-ck-none').onclick = () => { body.querySelectorAll('button').forEach(x => x.disabled = true); send({ type: 'disprove_check', card: null }); };
+  }
+}
+
+function renderShown() {
+  const seat = seatByToken(LM.viewSeat);
+  const lsn = LS.lastShown;
+  $('sh-title').textContent = 'Só para você, ' + (seat ? seat.name : '');
+  if (lsn && seat && lsn.toToken === seat.token) {
+    const c = cardParts(lsn.card);
+    $('sh-body').innerHTML = esc(lsn.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt=""><b>' + esc(c.name) + '</b>' +
+      '<br><span class="small">Ela já foi riscada no seu dossiê.</span>';
+  } else {
+    $('sh-body').innerHTML = 'Ninguém desmentiu a sua sugestão.<br><span class="small">Nenhum dos outros jogadores tinha qualquer uma das três cartas.</span>';
+  }
+}
+$('btn-shown-continue').onclick = () => {
+  $('ov-shown').classList.add('hidden');
+  document.body.classList.remove('locked');
+  LM.state = 'play'; LM.flow = null; persistFlow();
+  applyLocalView();
+};
+
+/* Cadastro da partida local */
+function showSetupErr(msg) {
+  const e = $('setup-err'); e.textContent = msg; e.style.display = 'block';
+  setTimeout(() => e.style.display = 'none', 4000);
+}
+function renderSetup() {
+  if (!LS) return;
+  const seats = LS.seats || [];
+  if (setupChar && seats.some(s => s.charId === setupChar)) setupChar = null;
+  $('setup-seats').innerHTML = seats.length ? seats.map(seat => {
+    const ch = suspectById(seat.charId);
+    return `<div class="seatrow"><img src="img/${ch.img}" alt=""><div class="grow"><b>${esc(seat.name)}</b><br><span class="small">${esc(ch.name)} — ${esc(ch.role)}</span></div><button class="sec" data-rm-seat="${seat.token}">Tirar</button></div>`;
+  }).join('') : '<p class="small">Ninguém ainda — adicione o primeiro jogador abaixo.</p>';
+  document.querySelectorAll('[data-rm-seat]').forEach(b => { b.onclick = () => send({ type: 'remove_seat', seatToken: b.dataset.rmSeat }); });
+  const taken = Object.fromEntries(seats.map(s => [s.charId, true]));
+  $('setup-grid').innerHTML = LS.catalog.suspects.map(s =>
+    `<div class="char ${setupChar === s.id ? 'sel' : ''} ${taken[s.id] ? 'taken' : ''}" data-setup-char="${s.id}">
+      <img src="img/${s.img}" alt="${esc(s.name)}">
+      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div>
+      <div class="rl">${esc(s.role)}</div></div>`).join('');
+  document.querySelectorAll('#setup-grid .char').forEach(el => {
+    el.onclick = () => { setupChar = el.dataset.setupChar; renderSetup(); };
+  });
+  $('btn-add-seat').disabled = !setupChar || seats.length >= 8;
+  $('btn-start-local').disabled = seats.length < 2;
+  $('setup-hint').textContent = seats.length < 2
+    ? 'Falta ' + (2 - seats.length) + ' jogador(es) para poder iniciar (o ideal é 3 a 6).'
+    : 'Tudo pronto: ' + seats.length + ' jogadores na mesa. Toque em Iniciar o caso.';
+}
+
+/* O coração do modo local: a cada estado novo, confere quem DEVE estar com
+ * o aparelho e impõe a tela certa (transição, vez, verificação ou fim). */
+function syncLocal() {
+  if (!LS) return;
+  S = { ...LS, you: null, isHost: true }; // base pública + catálogo; a vista privada entra por applyLocalView
+  if (LS.phase === 'lobby') {
+    LM.state = 'setup'; LM.viewSeat = null; LM.flow = null; persistFlow();
+    hideOverlays(); hideModals(); document.body.classList.remove('locked');
+    show('scr-setup'); renderSetup();
+    return;
+  }
+  if (LS.phase === 'ended') {
+    LM.state = 'ended'; LM.viewSeat = null; LM.flow = null; persistFlow();
+    hideOverlays(); hideModals(); document.body.classList.remove('locked');
+    show('scr-game'); renderGame(); // tela final pública: vencedor e envelope, sem transição
+    return;
+  }
+  const inDisproof = LS.turnPhase === 'disproof' && LS.pendingDetail;
+  let expected, ctx;
+  if (inDisproof) {
+    LM.flow = 'disproof'; persistFlow();
+    expected = LS.pendingDetail.currentToken; ctx = 'check';
+  } else {
+    expected = LS.turnToken;
+    ctx = (LM.flow === 'disproof' && LM.state !== 'play' && LM.state !== 'shown') ? 'shown' : 'turn';
+  }
+  if (LM.state === 'shown' && LM.viewSeat === expected && !inDisproof) return; // já está vendo o resultado
+  if (LM.state === 'play' && LM.viewSeat === expected && ctx === 'turn') { applyLocalView(); return; }
+  if (LM.state === 'check' && LM.viewSeat === expected && ctx === 'check') { renderCheck(); return; }
+  if (LM.state === 'handoff' && LM.handoffFor === expected && LM.handoffCtx === ctx) { renderHandoff(); return; }
+  enterHandoff(expected, ctx);
+}
+
 /* ---------- botões ---------- */
 $('btn-create').onclick = () => connect(() => send({ type: 'create' }));
+$('btn-create-local').onclick = () => { MODE = 'local'; connect(() => send({ type: 'create', mode: 'local' })); };
+$('btn-add-seat').onclick = () => {
+  if (!setupChar) { showSetupErr('Escolha o personagem de quem vai jogar.'); return; }
+  send({ type: 'add_seat', name: $('seat-name').value, charId: setupChar });
+  $('seat-name').value = '';
+};
+$('btn-start-local').onclick = () => send({ type: 'start' });
 $('btn-join').onclick = () => {
   const code = $('join-code').value.trim().toUpperCase();
   if (code.length < 4) { showErr('Digite o código de 4 letras da sala.'); return; }
@@ -865,7 +1164,16 @@ $('btn-lobby-again').onclick = () => send({ type: 'back_to_lobby' });
 (function () {
   try {
     const s = JSON.parse(localStorage.getItem('dm_session') || 'null');
-    if (s && s.code && s.token) { myCode = s.code; myToken = s.token; connect(() => send({ type: 'resume', code: s.code, token: s.token })); }
+    if (s && s.code && s.token) {
+      myCode = s.code; myToken = s.token;
+      if (s.mode === 'local') {
+        MODE = 'local';
+        LM.flow = localStorage.getItem('dm_local_flow') || null; // ex.: voltar direto ao resultado de uma consulta
+        connect(() => send({ type: 'resume_local', code: s.code, token: s.token }));
+      } else {
+        connect(() => send({ type: 'resume', code: s.code, token: s.token }));
+      }
+    }
   } catch {}
 })();
 </script>
