@@ -1,6 +1,37 @@
-# Créditos das imagens — A Herança de Dona Márcia (v5)
+# Créditos das imagens — A Herança de Dona Márcia (v5.1)
 
-## Artes de carta (v5) — `card-<tipo>-<id>.webp` (27 arquivos)
+## Artes de carta (v5.1) — `card-<tipo>-<id>.webp` (27 arquivos)
+
+Redesenho das cartas da V5 a pedido do Juan ("feias e assimétricas"; fora
+os selos de tipo), composto localmente pelo script `build_cards_v51.py`
+(masters PNG em `~/workspace/detetive/img/v51-raw/`):
+
+- **Molde único e rígido, idêntico nas 27 cartas:** mesmas margens, mesma
+  janela de arte (540×600, recorte cover com ponto focal — rosto nas
+  pessoas, motivo centrado nas demais), mesma faixa inferior. Os
+  ornamentos da faixa (linha — losango — linha) são desenhados com a mesma
+  geometria dos dois lados do eixo central: espelhados por construção.
+- **Nome gravado na carta:** a faixa inferior traz o nome da carta em
+  serifada dourada (Noto Serif Display Bold, caixa alta com espaçamento
+  entre letras, centrado); nas pessoas, o ofício vai numa segunda linha
+  menor (Noto Serif Italic). **Nenhum selo, tag ou losango de tipo** na
+  arte nem na interface — o tipo é óbvio pelo desenho.
+- **Pessoas (8):** o RETRATO ORIGINAL de cada um, com o grade quente da
+  coleção, vinheta escura nas bordas e fusão gradual da base da foto com o
+  fundo escuro da carta, para casar com o clima noir de objetos e lugares.
+  Nenhum rosto foi gerado, redesenhado ou editado localmente — a pessoa
+  continua reconhecível.
+- **Objetos (8) e Lugares (11):** as artes `obj-*.webp` / `loc-*.webp` da
+  V4 (geradas por IA), re-graduadas no mesmo padrão (grade, vinheta e
+  fusão da base).
+
+---
+
+## Artes de carta (v5) — substituídas pela v5.1
+
+Coleção anterior, com a mesma origem das artes (retratos originais e
+artes da V4), moldura comum e losango na cor do tipo na faixa inferior —
+o losango e a faixa vazia foram removidos na v5.1.
 
 Coleção única criada em dez/2026 com moldura noir sépia/dourado comum
 (fundo escuro texturizado, dupla borda dourada, vinheta, grão e losango na
