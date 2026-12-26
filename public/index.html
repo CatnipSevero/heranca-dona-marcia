@@ -44,7 +44,7 @@
   .plist .off{color:#8a7a5c; font-style:italic}
   /* ----- tabuleiro ----- */
   #board-wrap{position:relative; border:2px solid var(--gold); border-radius:4px; overflow:hidden;
-        box-shadow:0 4px 18px rgba(0,0,0,.45); background:#241c11}
+        box-shadow:0 4px 18px rgba(0,0,0,.45); background:#e6d9b8}
   #board{display:block; width:100%; height:auto}
   #pawn-layer{position:absolute; inset:0; pointer-events:none}
   .bpawn{position:absolute; width:4.6%; aspect-ratio:1; border-radius:50%; overflow:hidden;
@@ -59,8 +59,12 @@
   #board-wrap{touch-action:none}
   #board-zoom{position:relative; width:100%; transform-origin:0 0; will-change:transform}
   #board-art{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; user-select:none; -webkit-user-drag:none}
-  #board{position:relative; z-index:1}
-  #pawn-layer{z-index:2}
+  /* v7: véu branco bem transparente sobre a arte aérea — o bairro vira um
+     fundo claro e discreto, e os locais (interiores) saltam aos olhos. */
+  #board-veil{position:absolute; inset:0; z-index:1; pointer-events:none;
+        background:linear-gradient(180deg, rgba(255,253,246,.68), rgba(248,240,222,.60))}
+  #board{position:relative; z-index:2}
+  #pawn-layer{z-index:3}
   #zoom-ctl{position:absolute; right:8px; top:8px; z-index:6; display:flex; flex-direction:column; gap:6px}
   #zoom-ctl button{width:42px; height:42px; margin:0; padding:0; font-size:21px; line-height:1; border-radius:50%;
         background:rgba(28,23,18,.88); color:var(--gold2); border:1px solid var(--gold); box-shadow:0 2px 8px rgba(0,0,0,.5)}
@@ -91,20 +95,20 @@
   /* ----- v5: cartas grandes (minhas) e médias (públicas) ----- */
   .hand{display:grid; grid-template-columns:1fr 1fr; gap:12px}
   .hand.pub{grid-template-columns:repeat(3,1fr); gap:9px}
-  .pcard{background:#241a10; border:2px solid var(--gold); border-radius:8px; overflow:hidden;
-         cursor:pointer; box-shadow:0 5px 16px rgba(20,12,4,.45); text-align:left; padding:0; margin:0; width:100%}
+  .pcard{position:relative; display:block; background:#241a10; border:2px solid var(--gold); border-radius:8px; overflow:hidden;
+         cursor:pointer; box-shadow:0 5px 16px rgba(20,12,4,.45); padding:0; margin:0; width:100%}
   .pcard img{width:100%; aspect-ratio:3/4; object-fit:cover; display:block}
-  .pcard .pc-body{background:linear-gradient(180deg,#f7efdb,var(--card)); padding:7px 9px 9px}
-  .pcard .pc-name{font-weight:bold; font-size:15.5px; line-height:1.2; color:var(--ink)}
-  .pcard .pc-sub{font-size:12.5px; font-style:italic; color:#5c4a2e; line-height:1.25}
-  .pcard.mini .pc-name{font-size:12.5px}
-  .pcard.mini .pc-sub{display:none}
-  .pcard.mini .pc-body{padding:5px 7px 7px}
+  /* a arte já traz nome e profissão gravados — sem legenda embaixo.
+     Só a cor do peão (que a arte não mostra) entra, num ponto discreto no canto. */
+  .pcard .pawn-dot{position:absolute; top:7px; right:7px; width:15px; height:15px; border-radius:50%;
+         border:2px solid #f7efdb; box-shadow:0 1px 5px rgba(0,0,0,.65); pointer-events:none}
+  .pcard.mini .pawn-dot{width:11px; height:11px; top:5px; right:5px}
   /* modal da carta ampliada */
   #modal-card .bigart{width:min(74vw,300px); aspect-ratio:3/4; object-fit:cover; display:block; margin:0 auto;
          border:2px solid var(--gold); border-radius:8px; box-shadow:0 8px 26px rgba(0,0,0,.5)}
-  #modal-card .bc-name{font-size:21px; font-weight:bold; text-align:center; margin-top:10px; line-height:1.2}
-  #modal-card .bc-sub{text-align:center; margin-top:2px}
+  #modal-card .bc-pawn{text-align:center; margin:10px 0 0; display:flex; align-items:center; justify-content:center; gap:7px}
+  #modal-card .bc-pawn .pawn-dot{width:14px; height:14px; border-radius:50%; border:2px solid #f7efdb;
+         box-shadow:0 1px 4px rgba(0,0,0,.5); display:inline-block}
   .shown img.shown-art{width:150px; aspect-ratio:3/4; object-fit:cover; border-radius:6px; border:1px solid var(--gold); display:block; margin:0 auto 8px}
   #disprove-opts button{display:flex; align-items:center; gap:10px; text-align:left}
   #disprove-opts button img{width:40px; height:53px; object-fit:cover; border-radius:3px; border:1px solid #6d5518}
@@ -223,6 +227,7 @@
       <div id="board-wrap">
         <div id="board-zoom">
           <img id="board-art" src="img/mapa.webp" alt="" draggable="false">
+          <div id="board-veil"></div>
           <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de Porto Sereno"></svg>
           <div id="pawn-layer"></div>
         </div>
@@ -338,8 +343,7 @@
   <div class="sheet">
     <div class="center"><span class="stamp">CARTA</span></div>
     <img class="bigart" id="bc-art" src="" alt="">
-    <div class="bc-name" id="bc-name"></div>
-    <p class="small bc-sub" id="bc-sub"></p>
+    <p class="small bc-pawn hidden" id="bc-pawn"></p>
     <button id="btn-card-close">Fechar</button>
   </div>
 </div>
@@ -390,7 +394,7 @@ function onMsg(m) {
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
     const c = cardParts(m.card);
-    $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt=""><b>' + esc(c.name) + '</b>';
+    $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">';
     $('modal-shown').classList.remove('hidden');
     setMark(m.card, true);
     return;
@@ -416,16 +420,15 @@ const CARD_ART = {
 };
 function cardParts(id) {
   const [t, ref] = id.split(':');
-  let sub = '';
-  if (t === 'S') { const s = suspectById(ref); sub = s ? s.role + ' · peão ' + s.colorName : ''; }
-  return { type: t, ref, art: CARD_ART[t](ref), name: cardName(id), sub };
+  let color = '', colorName = '';
+  if (t === 'S') { const s = suspectById(ref); if (s) { color = s.color; colorName = s.colorName; } }
+  return { type: t, ref, art: CARD_ART[t](ref), name: cardName(id), color, colorName };
 }
 function pcardHTML(id, mini) {
   const c = cardParts(id);
-  return `<button type="button" class="pcard ${mini ? 'mini' : ''}" data-view-card="${id}">
-    <img src="${c.art}" alt="${esc(c.name)}" loading="lazy">
-    <span class="pc-body"><span class="pc-name" style="display:block">${esc(c.name)}</span>
-    ${c.sub ? `<span class="pc-sub" style="display:block">${esc(c.sub)}</span>` : ''}</span></button>`;
+  const dot = c.color ? `<span class="pawn-dot" style="background:${esc(c.color)}" aria-hidden="true"></span>` : '';
+  const label = c.colorName ? c.name + ' · peão ' + c.colorName : c.name;
+  return `<button type="button" class="pcard ${mini ? 'mini' : ''}" data-view-card="${id}" aria-label="Ampliar carta: ${esc(label)}" title="${esc(label)}"><img src="${c.art}" alt="" loading="lazy">${dot}</button>`;
 }
 function bindCardViews(root) {
   root.querySelectorAll('[data-view-card]').forEach(el => {
@@ -435,8 +438,12 @@ function bindCardViews(root) {
 function openCard(id) {
   const c = cardParts(id);
   $('bc-art').src = c.art;
-  $('bc-name').textContent = c.name;
-  $('bc-sub').textContent = c.sub || (c.type === 'L' ? 'Um dos lugares de Porto Sereno.' : c.type === 'O' ? 'Um dos objetos do caso.' : '');
+  $('bc-art').alt = c.name;
+  const pawn = $('bc-pawn');
+  if (c.color) {
+    pawn.innerHTML = '<span class="pawn-dot" style="background:' + esc(c.color) + '"></span>Peão ' + esc(c.colorName);
+    pawn.classList.remove('hidden');
+  } else { pawn.innerHTML = ''; pawn.classList.add('hidden'); }
   $('modal-card').classList.remove('hidden');
 }
 
@@ -611,9 +618,12 @@ function buildBoard() {
   // v4: o fundo é a arte fotorrealista (img#board-art, inspirada em Bangu e
   // Campo Grande); o SVG desenha só a grade discreta das casas de rua, os
   // locais com nome/portas e os destaques — um mapa só, em duas camadas.
+  // v7: sobre a arte vai o véu branco (div#board-veil, ~60–68% de branco):
+  // o bairro vira fundo claro apenas sugerido, e a grade ganha um traço
+  // um pouco mais firme para continuar legível sobre o claro.
   for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
     if (bCellLoc(x, y)) continue;
-    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="rgba(255,244,214,0.04)" stroke="rgba(43,32,18,0.20)" stroke-width="0.5"/>`;
+    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="rgba(255,255,255,0.05)" stroke="rgba(74,56,28,0.34)" stroke-width="0.5"/>`;
   }
   // passagens secretas (traço dourado tracejado entre os pares)
   for (const [a, b] of S.catalog.passages) {
@@ -621,20 +631,28 @@ function buildBoard() {
     const ax = (ra.x + ra.w / 2) * CELL, ay = (ra.y + ra.h / 2) * CELL;
     const bx = (rb.x + rb.w / 2) * CELL, by = (rb.y + rb.h / 2) * CELL;
     const mx = (ax + bx) / 2 + (by - ay) * 0.18, my = (ay + by) / 2 - (bx - ax) * 0.18;
-    g += `<path d="M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}" fill="none" stroke="#c9a44a" stroke-width="2.5" stroke-dasharray="7 6" opacity="0.85"/>`;
-    g += `<circle cx="${ax}" cy="${ay}" r="5" fill="#241c11" stroke="#c9a44a" stroke-width="2"/><circle cx="${bx}" cy="${by}" r="5" fill="#241c11" stroke="#c9a44a" stroke-width="2"/>`;
+    g += `<path d="M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}" fill="none" stroke="#96742a" stroke-width="2.5" stroke-dasharray="7 6" opacity="0.95"/>`;
+    g += `<circle cx="${ax}" cy="${ay}" r="5" fill="#fdf6dd" stroke="#96742a" stroke-width="2"/><circle cx="${bx}" cy="${by}" r="5" fill="#fdf6dd" stroke="#96742a" stroke-width="2"/>`;
   }
-  // locais
+  // locais — v7: cada local é o seu INTERIOR visível (board-loc-<id>.webp),
+  // como os cômodos do jogo clássico: a imagem ocupa a área inteira do
+  // estabelecimento, com moldura dourada fina e o nome numa faixa elegante
+  // na base. Sobre o mapa esbranquiçado, os locais ficam em evidência.
   for (const [id, r] of Object.entries(B.locs)) {
-    const art = LOC_ART[id] || { fill: '#77694f', icon: '🏛️', lines: [locById(id).name] };
+    const art = LOC_ART[id] || { lines: [locById(id).name] };
     const px = r.x * CELL, py = r.y * CELL, pw = r.w * CELL, ph = r.h * CELL;
-    const cx = px + pw / 2, cy = py + ph / 2;
-    g += `<rect x="${px + 1.5}" y="${py + 1.5}" width="${pw - 3}" height="${ph - 3}" fill="${art.fill}" fill-opacity="0.88" stroke="#2b2118" stroke-width="2.5" rx="3"/>`;
-    g += `<rect x="${px + 5}" y="${py + 5}" width="${pw - 10}" height="${ph - 10}" fill="none" stroke="#e9dcc0" stroke-width="1" opacity="0.45" rx="2"/>`;
-    g += `<text x="${cx}" y="${cy - 16}" text-anchor="middle" font-size="16">${art.icon}</text>`;
-    g += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="12.5" fill="#f3ead2" style="paint-order:stroke" stroke="rgba(20,14,8,.55)" stroke-width="2.5">${esc(art.lines[0])}</text>`;
-    g += `<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10.5" fill="#e9dcc0" style="paint-order:stroke" stroke="rgba(20,14,8,.55)" stroke-width="2.5">${esc(art.lines[1] || '')}</text>`;
-    // portas
+    const cx = px + pw / 2;
+    const bandH = 28, bandY = py + ph - 2 - bandH;
+    g += `<clipPath id="clip-loc-${id}"><rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" rx="4"/></clipPath>`;
+    g += `<image href="img/board-loc-${id}.webp" x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-loc-${id})"/>`;
+    // faixa do nome, na base do local
+    g += `<rect x="${px + 2}" y="${bandY}" width="${pw - 4}" height="${bandH}" fill="rgba(24,17,10,0.80)" clip-path="url(#clip-loc-${id})"/>`;
+    g += `<text x="${cx}" y="${bandY + 13.5}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="12" fill="#f3ead2">${esc(art.lines[0])}</text>`;
+    g += `<text x="${cx}" y="${bandY + 24.5}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#e9dcc0">${esc(art.lines[1] || '')}</text>`;
+    // moldura fina e elegante (dupla: dourada por fora, clara por dentro)
+    g += `<rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" fill="none" stroke="#8a6d2f" stroke-width="2.5" rx="4"/>`;
+    g += `<rect x="${px + 5.5}" y="${py + 5.5}" width="${pw - 11}" height="${ph - 11}" fill="none" stroke="rgba(243,234,210,0.55)" stroke-width="1" rx="3"/>`;
+    // portas (as de sempre: casa escura de maçaneta dourada)
     for (const [dx, dy] of r.doors) {
       g += `<rect x="${dx * CELL + 3}" y="${dy * CELL + 3}" width="${CELL - 6}" height="${CELL - 6}" fill="#2e2119" stroke="#c9a44a" stroke-width="1.5" rx="2"/>`;
       g += `<circle cx="${dx * CELL + CELL - 9}" cy="${dy * CELL + CELL / 2}" r="1.8" fill="#c9a44a"/>`;
@@ -803,7 +821,7 @@ function renderLocCard() {
   if (!locId) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const l = locById(locId);
   el.className = 'loccard';
-  el.innerHTML = `<img src="img/loc-${locId}.webp" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">Porto Sereno</div></div>`;
+  el.innerHTML = `<img src="img/board-loc-${locId}.webp" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">Porto Sereno</div></div>`;
 }
 
 /* ================= JOGO ================= */
@@ -1061,7 +1079,7 @@ function renderShown() {
   $('sh-title').textContent = 'Só para você, ' + (seat ? seat.name : '');
   if (lsn && seat && lsn.toToken === seat.token) {
     const c = cardParts(lsn.card);
-    $('sh-body').innerHTML = esc(lsn.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt=""><b>' + esc(c.name) + '</b>' +
+    $('sh-body').innerHTML = esc(lsn.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">' +
       '<br><span class="small">Ela já foi riscada no seu dossiê.</span>';
   } else {
     $('sh-body').innerHTML = 'Ninguém desmentiu a sua sugestão.<br><span class="small">Nenhum dos outros jogadores tinha qualquer uma das três cartas.</span>';
