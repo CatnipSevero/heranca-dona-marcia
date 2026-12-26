@@ -200,6 +200,21 @@ inteira acontece num aparelho só, que roda de mão em mão.
    observar os detalhes, com os personagens dentro dele. Vale nos dois
    modos; peões na rua não mudaram.
 
+**Novidade da v8.1 (pedido do Juan, a mesma revisão feita no Godot):** as
+entradas dos estabelecimentos **não são mais desenhadas sobre o local** —
+o símbolo antigo (casa escura de maçaneta dourada por cima do interior)
+saiu, e o interior e a faixa do nome de cada local ficam completamente
+limpos. Cada porta passa a ser indicada por uma **seta dupla dourada**
+(entra ⇄ sai) desenhada na **casa de rua vizinha à porta**, encostada na
+borda do estabelecimento e orientada na direção da porta (horizontal ou
+vertical, conforme o lado). São 24 portas e 20 setas: quatro casas de rua
+são partilhadas por duas portas frente a frente (corredores entre locais
+vizinhos) e recebem um marcador só, centrado, que serve às duas. Só muda
+a representação: a lógica de movimento e de entrada é a mesma, e ao rolar
+o dado a casa da porta continua acendendo como alcançável (o destaque
+`hldoor`), sem o símbolo antigo por cima. As passagens secretas não
+mudaram.
+
 ## Como rodar
 
 ```bash
@@ -218,7 +233,8 @@ Abra `http://localhost:8734` no navegador.
 - **Visual (v4):** sob a grade vai a arte aérea fotorrealista de um bairro
   carioca fictício inspirado em Bangu/Campo Grande (`public/img/mapa.webp`,
   339 KB); por cima, o SVG desenha a grade discreta das casas, os locais
-  com nome, ícone e portas douradas, as passagens e os destaques. Os peões
+  com nome e interior visível (v7), as setas duplas das entradas na rua
+  (v8.1), as passagens e os destaques. Os peões
   deslizam sobre o conjunto. **Pinça/roda/botões ampliam até 3,5×** e o
   arrastar navega pelo mapa ampliado.
 - **Movimento (v4):** o cliente calcula as casas alcançáveis (BFS) e monta
