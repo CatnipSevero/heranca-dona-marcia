@@ -1,4 +1,25 @@
-# Créditos das imagens — A Herança de Dona Márcia (v4)
+# Créditos das imagens — A Herança de Dona Márcia (v5)
+
+## Artes de carta (v5) — `card-<tipo>-<id>.webp` (27 arquivos)
+
+Coleção única criada em dez/2026 com moldura noir sépia/dourado comum
+(fundo escuro texturizado, dupla borda dourada, vinheta, grão e losango na
+cor do tipo: vermelho = Pessoa, verde-azulado = Objeto, dourado = Lugar),
+composta localmente pelo script `build_cards_v5.py` (masters PNG em
+`~/workspace/detetive/img/v5-raw/`):
+
+- **Pessoas (8)** — `card-pessoa-juan/caio/camila/izaias/lorena/duth/adriana/maria-claudia.webp`:
+  o RETRATO ORIGINAL de cada um (os mesmos arquivos do elenco, ver abaixo),
+  apenas emoldurado e com um grade quente leve e uniforme. Nenhum rosto foi
+  gerado, redesenhado ou substituído — a pessoa continua reconhecível.
+- **Objetos (8)** — `card-objeto-*.webp`: as artes `obj-*.webp` da V4
+  (geradas por IA), re-graduadas e emolduradas no padrão da coleção.
+- **Lugares (11)** — `card-lugar-*.webp`: as artes `loc-*.webp` da V4
+  (geradas por IA), re-graduadas e emolduradas no padrão da coleção.
+
+---
+
+# Créditos das imagens (v4)
 
 Registro de origem das imagens do jogo, para o dia em que o projeto pensar
 em ser comercial. Todas as imagens abaixo foram **geradas por IA** com a
