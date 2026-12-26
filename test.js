@@ -715,6 +715,36 @@ async function leaveSuite() {
     assert(html.includes('.bpawn.inloc'), 'v8 peões: o CSS reduz o peão de ocupante');
   }
 
+  // V8.1: as entradas dos locais viram SETAS DUPLAS douradas na rua vizinha
+  // à porta (fora do estabelecimento) — o símbolo antigo de porta sobre o
+  // local (casa escura de maçaneta) não existe mais, e o interior/faixa do
+  // nome ficam limpos. A casa da porta continua acendendo como alcançável.
+  {
+    const fs = require('fs'), path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    assert(!html.includes('#2e2119'), 'v8.1: o símbolo antigo da porta (casa escura sobre o local) foi removido do cliente');
+    assert(!html.includes('maçaneta'), 'v8.1: nada da maçaneta dourada antiga resta no cliente');
+    assert(html.includes('drawnDoors'), 'v8.1: o cliente desenha os marcadores de entrada com deduplicação por casa+orientação');
+    assert(html.includes('setas duplas douradas na rua'), 'v8.1: a ajuda do tabuleiro explica as entradas como setas duplas na rua');
+    assert(html.includes('hldoor'), 'v8.1: a casa da porta continua acendendo como alcançável ao rolar o dado');
+    // geometria: cada porta tem exatamente uma casa de rua vizinha, e os
+    // marcadores únicos (casa+orientação) cobrem as 24 portas com 20 setas
+    const B = A.state.catalog.board;
+    const locAt = (x, y) => { for (const [id, r] of Object.entries(B.locs)) if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id; return null; };
+    const marks = new Set(); let nDoors = 0;
+    for (const r of Object.values(B.locs)) for (const [dx, dy] of r.doors) {
+      nDoors++;
+      const outs = [];
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const sx = dx + ox, sy = dy + oy;
+        if (sx >= 0 && sy >= 0 && sx < B.w && sy < B.h && !locAt(sx, sy)) outs.push([sx, sy, oy === 0 ? 'h' : 'v']);
+      }
+      assert(outs.length === 1, 'v8.1: a porta ' + dx + ',' + dy + ' tem exatamente uma casa de rua vizinha');
+      for (const [sx, sy, o] of outs) marks.add(sx + ',' + sy + ',' + o);
+    }
+    assert(nDoors === 24 && marks.size === 20, 'v8.1: 24 portas cobertas por 20 setas únicas (4 casas de rua partilhadas por portas frente a frente)');
+  }
+
   // Envelope deduzido (só no teste)
   const ALL = [];
   A.state.catalog.suspects.forEach(s => ALL.push('S:' + s.id));
