@@ -1,4 +1,34 @@
-# Créditos das imagens — A Herança de Dona Márcia (v5.1)
+# Créditos das imagens — A Herança de Dona Márcia (v7)
+
+## Interiores dos locais no tabuleiro (v7) — `board-loc-<id>.webp` (11 arquivos)
+
+Imagens novas geradas por IA com a ferramenta de imagem do Muse
+(dez/2026), uma por local, no espírito dos cômodos do jogo clássico de
+dedução: vista de cima/levemente inclinada do INTERIOR do estabelecimento,
+clima noir quente e dourado, **sem texto embutido e sem pessoas** (os nomes
+continuam sendo camada do cliente). Brutos em
+`~/workspace/detetive/img/v7-raw/`; processadas com PIL para 1024×768
+(recorte central 4:3) em WebP qualidade 82 (~130–230 KB cada).
+
+| Arquivo | Conteúdo |
+|---|---|
+| `board-loc-casarao.webp` | Casarão das Marés — sala de estar com sofás, lareira e o baú de marinheiro ao centro |
+| `board-loc-colegio.webp` | Colégio Farol do Saber — sala de aula com carteiras, lousa vazia e globo |
+| `board-loc-clinica.webp` | Clínica Boa Maré — sala de exame com maca e armário de remédios |
+| `board-loc-cartorio.webp` | Cartório de Notas — escrivaninhas e prateleiras de livros de registro |
+| `board-loc-churrascaria.webp` | Churrascaria Brasa do Porto — grelha com espetos sobre a brasa e mesas rústicas |
+| `board-loc-sede.webp` | Sede das Empresas — escritório anos 1950 com máquinas de escrever |
+| `board-loc-alfandega.webp` | Alfândega do Porto — balcões, caixas, barris e balança de latão |
+| `board-loc-consultorio.webp` | Consultório Serena — divã, poltronas e estante de livros |
+| `board-loc-escritorio.webp` | Escritório do Casarão — escrivaninha, estante e globo terrestre |
+| `board-loc-restaurante.webp` | Restaurante Sabor do Porto — mesas postas e balcão de serviço |
+| `board-loc-trapiche.webp` | Trapiche do Porto — deque de madeira, barris, redes e o barco atracado |
+
+O véu branco sobre `mapa.webp` não é uma imagem: é uma camada CSS
+(`#board-veil`, gradiente branco de ~68% a ~60% de opacidade) aplicada no
+cliente sobre a arte aérea.
+
+---
 
 ## Artes de carta (v5.1) — `card-<tipo>-<id>.webp` (27 arquivos)
 
