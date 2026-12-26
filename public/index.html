@@ -153,6 +153,26 @@
   .seatrow img{width:40px; height:53px; object-fit:cover; border-radius:3px; border:1px solid var(--gold); flex:none}
   .seatrow .grow{flex:1; min-width:0}
   .seatrow button{width:auto; margin:0; padding:8px 10px; font-size:13px}
+  /* ----- v8: Coleções (galeria + leitura) ----- */
+  .col-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+  .col-grid.people{grid-template-columns:1fr 1fr; gap:12px}
+  .col-item{position:relative; display:block; width:100%; padding:0; margin:0; background:#241a10;
+       border:2px solid var(--gold); border-radius:8px; overflow:hidden; cursor:pointer;
+       box-shadow:0 4px 12px rgba(20,12,4,.4)}
+  .col-item img{width:100%; aspect-ratio:3/4; object-fit:cover; display:block}
+  .col-read-art{width:min(64vw,250px); aspect-ratio:3/4; object-fit:cover; display:block; margin:2px auto 10px;
+       border:2px solid var(--gold); border-radius:8px; box-shadow:0 8px 26px rgba(0,0,0,.45)}
+  .col-story{font-size:16.5px; line-height:1.62; text-align:left}
+  .col-story p{margin:0 0 12px}
+  /* ----- v8: botão Sair (discreto nas telas cobertas; confirmação sempre) ----- */
+  .exit-zone{margin-top:18px; text-align:center}
+  button.exit-btn{width:auto; padding:9px 22px; font-size:14px}
+  .exit-link{display:inline-block; margin-top:16px; background:none; border:none; color:#9a8a68;
+       font-size:13.5px; text-decoration:underline; cursor:pointer; width:auto; padding:6px 10px; letter-spacing:.3px}
+  .cov .exit-link{color:#8a7a5c}
+  #modal-exit{z-index:120}
+  /* ----- v8: peões de ocupantes enfileirados no canto do local ----- */
+  .bpawn.inloc{width:2.9%; border-width:2px; box-shadow:0 1px 4px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -175,6 +195,9 @@
     <h2 style="text-align:left">Um celular só 📱</h2>
     <p class="sec-d">A partida inteira acontece neste aparelho, que roda de mão em mão. Uma tela de transição cobre tudo a cada troca: ninguém vê as cartas de ninguém.</p>
     <button id="btn-create-local">Criar partida neste celular</button>
+    <h2 style="text-align:left">O arquivo do caso</h2>
+    <p class="sec-d">Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Porto Sereno. Cada peça guarda uma história.</p>
+    <button id="btn-collections" class="sec">📚 Coleções</button>
   </section>
 
   <!-- LOBBY -->
@@ -194,6 +217,7 @@
     <div class="plist" id="lob-players"></div>
     <button id="btn-start" class="hidden">Iniciar o caso</button>
     <p class="small" id="lob-hint"></p>
+    <div class="exit-zone"><button id="btn-exit-lobby" class="sec exit-btn">Sair da sala</button></div>
   </section>
 
   <!-- CADASTRO — MODO DE UM CELULAR SÓ (v6) -->
@@ -212,6 +236,7 @@
     <div id="setup-err" class="err"></div>
     <button id="btn-start-local">Iniciar o caso</button>
     <p class="small" id="setup-hint"></p>
+    <div class="exit-zone"><button id="btn-exit-setup" class="sec exit-btn">Sair</button></div>
     <p class="small">Durante a partida, o celular roda de mão em mão: a cada troca, uma tela de transição cobre tudo e só abre para quem deve jogar.</p>
   </section>
 
@@ -273,6 +298,26 @@
     </div>
 
     <button id="btn-lobby-again" class="sec hidden">Voltar ao saguão (anfitrião)</button>
+    <div class="exit-zone"><button id="btn-exit-game" class="sec exit-btn">Sair da partida</button></div>
+  </section>
+
+  <!-- COLEÇÕES (v8): o arquivo do caso — galeria e leitura, sem entrar em sala -->
+  <section id="scr-collections" class="sheet hidden">
+    <div id="col-gallery">
+      <div class="center"><span class="stamp">ARQUIVO DO CASO</span></div>
+      <h1>Coleções</h1>
+      <p class="sub">As pessoas, os objetos e os lugares de Porto Sereno — toque numa peça para ler a história dela.</p>
+      <div id="col-groups"></div>
+      <button id="btn-collections-back" class="sec">← Voltar ao menu</button>
+    </div>
+    <div id="col-read" class="hidden">
+      <div class="center"><span class="stamp" id="col-read-stamp">COLEÇÕES</span></div>
+      <img class="col-read-art" id="col-read-img" src="" alt="">
+      <h1 style="font-size:21px" id="col-read-name"></h1>
+      <p class="sub" id="col-read-sub"></p>
+      <div class="col-story" id="col-read-story"></div>
+      <button id="btn-col-read-back" class="sec">← Voltar à coleção</button>
+    </div>
   </section>
 </div>
 
@@ -287,6 +332,7 @@
     <p class="ctx" id="ho-ctx"></p>
     <button class="big" id="btn-handoff"></button>
     <p class="lock">🔒 A tela anterior está escondida — ninguém vê as cartas de ninguém.</p>
+    <button type="button" class="exit-link" id="btn-exit-handoff">Sair da partida</button>
   </div>
 </div>
 
@@ -300,6 +346,7 @@
       <div class="trip" id="ck-trip"></div>
       <div id="ck-body"></div>
       <p class="small">Só toque quando o aparelho estiver com você — e com ninguém olhando.</p>
+      <div class="center"><button type="button" class="exit-link" id="btn-exit-check">Sair da partida</button></div>
     </div>
   </div>
 </div>
@@ -312,6 +359,7 @@
       <h1 style="font-size:19px" id="sh-title"></h1>
       <div class="shown" id="sh-body"></div>
       <button id="btn-shown-continue">Continuar minha vez</button>
+      <div class="center"><button type="button" class="exit-link" id="btn-exit-shown">Sair da partida</button></div>
     </div>
   </div>
 </div>
@@ -324,6 +372,7 @@
     <p id="disprove-txt"></p>
     <p class="small">Escolha UMA carta para mostrar — só quem sugeriu vai vê-la.</p>
     <div id="disprove-opts"></div>
+    <div class="center"><button type="button" class="exit-link" id="btn-exit-disprove">Sair da partida</button></div>
   </div>
 </div>
 
@@ -345,6 +394,17 @@
     <img class="bigart" id="bc-art" src="" alt="">
     <p class="small bc-pawn hidden" id="bc-pawn"></p>
     <button id="btn-card-close">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL SAIR (v8): confirmação antes de abandonar sala/partida -->
+<div id="modal-exit" class="modal hidden">
+  <div class="sheet">
+    <div class="center"><span class="stamp">SAIR</span></div>
+    <h1 style="font-size:19px">Tem certeza?</h1>
+    <p id="exit-txt"></p>
+    <button id="btn-exit-confirm" class="danger">Sair</button>
+    <button id="btn-exit-cancel" class="sec">Ficar</button>
   </div>
 </div>
 
@@ -383,6 +443,9 @@ function send(o) {
 
 function onMsg(m) {
   if (m.type === 'error') { showErr(m.message); return; }
+  /* v8: depois de Sair, myToken é nulo — qualquer mensagem tardia da sala
+   * antiga é ignorada, para a sessão encerrada não ressuscitar na tela. */
+  if (!myToken && m.type !== 'joined') return;
   if (m.type === 'joined') {
     myToken = m.token; myCode = m.code;
     MODE = m.mode === 'local' ? 'local' : 'online';
@@ -452,6 +515,282 @@ function showErr(msg) {
   setTimeout(() => e.style.display = 'none', 5000);
 }
 
+/* ---------- v8: Coleções — o arquivo do caso ----------
+ * As 27 histórias vivem no bloco COLECOES abaixo, gerado por
+ * ~/workspace/detetive/build_colecoes.js a partir das fontes
+ * colecoes-fonte-*.json (o mesmo texto está em colecoes-historias.md).
+ * A galeria abre do menu inicial, sem entrar em sala nenhuma. */
+const COLECOES = {
+ "personagens": {
+  "titulo": "Personagens",
+  "frase": "Os oito suspeitos do caso — quem são, o que os liga a Dona Márcia e o que cada um guarda.",
+  "itens": [
+   {
+    "card": "S:juan",
+    "nome": "Juan",
+    "sub": "o Professor",
+    "arte": "img/card-pessoa-juan.webp",
+    "historia": "Juan aprendeu a ler no colo da avó, entre o baú de marinheiro e a janela que dá para o porto. Foi o primeiro da família a transformar giz em salário: professor do Colégio Farol do Saber, conhece Porto Sereno pelas carteiras — cada aluno é filho de alguém que ele já viu chorar ou dever. Quando a herança de Antenor finalmente desembarcou, Dona Márcia prometeu-lhe a biblioteca e o curso com que ele sonha há dez anos. Mas promessa de matriarca é como maré: enche e vaza conforme a lua dela. No jantar, entre o prato principal e a sobremesa, ela ameaçou rever tudo. Juan sorriu, serviu o vinho e fez as contas em silêncio.\n\nDias antes, sobre a escrivaninha do escritório, um rascunho de testamento ficara esquecido ao alcance dos olhos de quem sabe ler depressa. Ele leu. Nunca contou a ninguém o que leu — nem naquela noite, quando a avó foi encontrada sem vida a poucos passos dali."
+   },
+   {
+    "card": "S:caio",
+    "nome": "Caio",
+    "sub": "o Enfermeiro",
+    "arte": "img/card-pessoa-caio.webp",
+    "historia": "Caio mede a pressão de Porto Sereno inteira, mas era a de Dona Márcia que ele media com as próprias mãos, três vezes por semana, no Casarão. Conhecia o coração da matriarca como quem conhece um relógio antigo: sabia o compasso, a falha, o remédio exato — e o que, naquele corpo frágil, poderia parar sem deixar marca. A Clínica Boa Maré lhe deu ofício e nome; o Casarão, o salário que sustentava a casa dele e de Juan. Na noite do jantar, a paciente anunciou diante de todos que trocaria de enfermeiro — e que contaria à família o porquê. Caio ajeitou o guardanapo e não disse nada.\n\nNa gaveta trancada da clínica, fora de qualquer registro, dormia uma seringa que não devia existir. Na manhã seguinte ao jantar, ele abriu a gaveta duas vezes antes de acreditar: o lugar estava vazio. Até hoje, Caio não sabe se teme mais a pergunta dos outros — ou a resposta."
+   },
+   {
+    "card": "S:camila",
+    "nome": "Camila",
+    "sub": "a Administradora",
+    "arte": "img/card-pessoa-camila.webp",
+    "historia": "Camila aprendeu cedo que, naquela família, amor se mede em confiança — e confiança, em quem segura os números. Criada sob a guarda de Juan e Caio, foi ela quem montou, planilha por planilha, a papelada da herança de Antenor quando a fortuna finalmente desembarcou na Sede das Empresas. Dona Márcia elogiava sua cabeça para os números na frente de qualquer visita. Mas atrás da porta da cozinha, certa tarde, Camila ouviu a frase que não era para os seus ouvidos: a herança devia ficar “entre os de sangue”. Ela não é de sangue. É de trabalho, de criação, de uma vida inteira de somas conferidas.\n\nCom a caneta-tinteiro de ouro da própria matriarca, “corrigiu” um número nos papéis antes de seguirem para o cartório — um número pequeno, quase nada, que ninguém conferiu. Na noite do jantar, sentou-se à mesa com a postura de sempre. Só as mãos, debaixo da toalha, não paravam de fazer contas."
+   },
+   {
+    "card": "S:izaias",
+    "nome": "Izaías",
+    "sub": "o Trainee de Comex",
+    "arte": "img/card-pessoa-izaias.webp",
+    "historia": "Izaías é o homem que carrega as cadeiras de toda festa da família — e o sorriso que desarma qualquer briga antes do café. Na Alfândega do Porto, porém, ele é só o trainee: o rapaz dos carimbos, que confere papel por papel a carga que entra e sai de Porto Sereno. Foi pela mesa dele que passou, documento por documento, a liberação da herança de Antenor. Dona Márcia gostava dele; prometera-lhe, com parte da fortuna, o capital para abrir a própria trading — mas adiou a promessa “para depois do testamento”, como quem adia uma visita. Trainee para sempre: era esse o futuro que a assinatura de segunda-feira podia selar.\n\nNa papelada que processou, Izaías viu o que não devia: uma segunda conta de Antenor, aberta sabe-se lá em que porto, que não aparece em inventário nenhum. Ele viu, entendeu — e não contou nem à Camila. Na noite do jantar, riu de todas as piadas. Quem olhasse de perto veria que o riso chegava um segundo atrasado."
+   },
+   {
+    "card": "S:lorena",
+    "nome": "Lorena",
+    "sub": "a Psicóloga",
+    "arte": "img/card-pessoa-lorena.webp",
+    "historia": "No Consultório Serena, Lorena escuta o que Porto Sereno não diz em voz alta. A paciente mais antiga era a própria Dona Márcia: toda semana, a matriarca fechava a porta, sentava-se no divã e falava como quem confessa — medos, arrependimentos, e as mudanças que fazia e desfazia na cabeça sobre o testamento. A parte da herança de Lorena viria com uma condição, anunciou a avó: abandonar as sessões, deixar de “mexer na cabeça dos outros”, cuidar da família em tempo integral. Na noite do jantar, as duas discutiram no jardim, longe da mesa — vozes baixas, daquelas que doem mais.\n\nLorena sabe, de sessão, que a matriarca já tinha mudado de ideia sobre metade do testamento, e que o rascunho novo não dizia o que todos imaginam. É a única pessoa da casa que talvez saiba o que Dona Márcia realmente queria. E é a única que nunca poderá contar: o sigilo profissional a protege de tudo, menos da própria consciência."
+   },
+   {
+    "card": "S:duth",
+    "nome": "Duth",
+    "sub": "o Churrasqueiro",
+    "arte": "img/card-pessoa-duth.webp",
+    "historia": "A Brasa do Porto alimenta a cidade em todo feriado há trinta anos, e o churrasco de domingo da família é religião de Duth: ele chega com as mãos cheirando a fumaça e a certeza de que mesa farta resolve metade das mágoas. O que pouca gente lembra é que o prédio da churrascaria não é dele — pertence ao patrimônio de Dona Márcia, como quase tudo naquela família. Se o testamento novo pusesse o prédio na partilha e os herdeiros decidissem vender, Duth perderia, numa assinatura, o restaurante e o ofício de uma vida inteira. Na noite do jantar, ele veio direto do trabalho, espeto ainda quente na memória, e comeu pouco para um churrasqueiro.\n\nSemanas antes, no balcão da Brasa, o tabelião deixara escapar — entre uma cerveja e outra — que a herança de Antenor enfim seria liberada. Duth soube antes de todos. Guardou silêncio, porque ela pediu. Um homem que vive de fogo aprende cedo: há coisas que, uma vez acesas, ninguém apaga."
+   },
+   {
+    "card": "S:adriana",
+    "nome": "Adriana",
+    "sub": "a Governanta",
+    "arte": "img/card-pessoa-adriana.webp",
+    "historia": "Adriana comanda o Casarão das Marés por dentro há décadas: sabe qual tábua range, qual criada mente, qual taça é a de cristal bom. Mãe de Juan, foi ela quem serviu cada prato do jantar sob a cloche de prata e recolheu cada taça — invisível, como sempre, no centro de tudo. Esperava, com a justiça silenciosa de quem serviu a vida inteira, ser ela a administrar a herança e cuidar da partilha. No jantar, diante de todos, Dona Márcia anunciou que um advogado de fora cuidaria de tudo. Adriana pousou a cloche na mesa com um cuidado que só quem estava olhando entendeu.\n\nPara manter a casa de pé nos meses magros, ela vinha “adiantando” pequenas quantias das contas do Casarão — sempre com a intenção de repor, sempre quase repondo. O testamento novo viria com auditoria. E é das mãos dela, não se esqueça, que pende a chave reserva do escritório onde a matriarca foi encontrada."
+   },
+   {
+    "card": "S:maria-claudia",
+    "nome": "Maria Cláudia",
+    "sub": "a Cozinheira · a Dinda",
+    "arte": "img/card-pessoa-maria-claudia.webp",
+    "historia": "O Sabor do Porto serve o almoço de Porto Sereno há quarenta anos, e Maria Cláudia — a Dinda — tempera cada panela como quem escreve uma carta: sem pressa e sem perdão para ingrediente ruim. Foi ela quem cozinhou o jantar daquela noite no Casarão; cada prato passou pelas mãos dela antes de chegar à mesa, e a sobremesa, ela fez questão de levar pessoalmente ao escritório. Considerava-se a confidente e o braço-direito de Dona Márcia — até descobrir que nem ela veria o testamento antes da assinatura, como uma estranha qualquer.\n\nAo pousar a sobremesa sobre a escrivaninha, leu por cima do ombro o rascunho que ali estava. E descobriu que a parte da filha, Lorena, viria amarrada a uma condição cruel: abandonar o consultório, a profissão, a vida que construíra. Maria Cláudia voltou para a cozinha com o prato vazio e uma decisão cheia. Mãe, quando resolve impedir uma injustiça, não pede licença ao destino. Saiu do escritório decidida a impedir aquela assinatura. Do jeito dela."
+   }
+  ]
+ },
+ "objetos": {
+  "titulo": "Objetos",
+  "frase": "Os oito objetos-assinatura: cada um carrega o ofício — e a sombra — do dono.",
+  "itens": [
+   {
+    "card": "O:apagador",
+    "nome": "Apagador de madeira",
+    "sub": "o objeto do Professor",
+    "arte": "img/card-objeto-apagador.webp",
+    "historia": "O apagador do Colégio Farol do Saber é de madeira escura, gasto de um lado só — o lado da mão de Juan. Tem o feltro manchado de giz de vinte anos de aulas e o peso exato de uma sentença: serve para fazer sumir o que foi escrito. Cada professor tem o seu instrumento de apagar; o dele herdou da primeira sala que assumiu, quando ainda era menino e a avó ia buscá-lo no portão. No quadro, Juan escreve o futuro dos filhos de Porto Sereno; com o apagador, decide o que fica e o que se apaga.\n\nNa semana do jantar, ele apagou a lousa três vezes antes de escrever a mesma frase — a cabeça longe, numa escrivaninha do Casarão, onde um rascunho de testamento esperava para ser lido ou esquecido. Um apagador não faz barulho, não deixa marca, não guarda memória: passa sobre as palavras e as palavras deixam de ter existido. Há quem diga que é o objeto mais honesto da casa de ensino. Há quem tema exatamente isso."
+   },
+   {
+    "card": "O:seringa",
+    "nome": "Seringa com ácido",
+    "sub": "o objeto do Enfermeiro",
+    "arte": "img/card-objeto-seringa.webp",
+    "historia": "A seringa é de vidro grosso e metal antigo, do tempo em que instrumento médico se fervia e se guardava como joia. Não consta em nenhum inventário da Clínica Boa Maré: Caio a mantinha numa gaveta trancada, fora de registro, com um frasco de ácido que a clínica não usa em paciente nenhum — resíduo de um procedimento antigo, guardado “para descartar depois”, como se descarta tudo aquilo que não se quer explicar. Na clínica, todos sabiam da gaveta; ninguém perguntava da chave.\n\nNa noite do jantar, enquanto a família brindava no Casarão, a seringa estava — Caio jura — no lugar de sempre. Na manhã seguinte, a gaveta abriu fácil demais, e o veludo onde ela dormia guardava só o contorno do pó. Um instrumento feito para entrar no corpo sem pedir licença tinha saído pelo mundo sem deixar recibo. Caio fechou a gaveta devagar, como quem fecha a porta de um quarto onde algo respira."
+   },
+   {
+    "card": "O:caneta",
+    "nome": "Caneta-tinteiro de ouro",
+    "sub": "o objeto da Administradora",
+    "arte": "img/card-objeto-caneta.webp",
+    "historia": "A caneta-tinteiro de ouro foi presente de Antenor para Dona Márcia no dia em que ela assinou a escritura do Casarão — a primeira assinatura grande da vida dela. Desde então, só escreve o que importa: contratos, cartas de demissão, o nome dos netos nos envelopes de Natal. A pena é de ouro macio, que se molda à mão de quem escreve; a tinta, de um azul quase preto, demora a secar e mancha os dedos de quem tem pressa. Foi com ela que Camila preparou os papéis da herança — e foi com ela, numa tarde de números, que um algarismo nos documentos foi “corrigido”: um traço a mais, um zero a menos, quem conferiria?\n\nA caneta voltou à gaveta da matriarca sem um ruído, mais leve que a consciência de ninguém. Na segunda-feira, era com ela que o testamento novo seria assinado no cartório. A caneta ainda espera, cheia de tinta, a mão que não voltou."
+   },
+   {
+    "card": "O:papelada",
+    "nome": "Papelada alfandegária",
+    "sub": "o objeto do Trainee de Comex",
+    "arte": "img/card-objeto-papelada.webp",
+    "historia": "Não é um papel: é um maço. Quarenta e tantas folhas carimbadas, grampeadas em ordem de desespero crescente, amarradas com o barbante vermelho que a Alfândega do Porto usa desde antes de Izaías nascer. São os formulários que libertaram a fortuna de Antenor: conhecimento de embarque, declaração de valores, termos de soldos acumulados em três décadas de mar. Cada folha passou pela mesa do trainee, que conferiu, carimbou e viu o que ninguém mais viu — porque ninguém lê papelada inteira, exceto quem é pago pouco para isso.\n\nEntre a folha trinta e a folha trinta e uma, dorme o registro de uma segunda conta, aberta em nome de Antenor num porto de outra bandeira, que não aparece em inventário nenhum. A papelada oficial diz que a herança é uma só. A papelada inteira diz outra coisa. Na noite do jantar, o maço ficou na alfândega, sob o peso de uma caneca vazia. Papel não morre, não mente e não esquece: só espera alguém folhear de novo."
+   },
+   {
+    "card": "O:carimbo",
+    "nome": "Carimbo de receita controlada",
+    "sub": "o objeto da Psicóloga",
+    "arte": "img/card-objeto-carimbo.webp",
+    "historia": "O carimbo do Consultório Serena é pesado, de madeira torneada e base de borracha gasta, e só existe um: o de Lorena. Com ele, uma receita comum vira receita controlada — o papel que abre, nas farmácias de Porto Sereno, as gavetas dos remédios que acalmam, apagam e, na dose errada, calam de vez. O carimbo nunca sai do consultório. É regra dela, escrita à mão na primeira página do livro de registro: instrumento de receita controlada não passeia.\n\nNa semana do jantar, porém, o livro registra uma saída sem volta anotada — ou uma volta sem saída, conforme a página que se lê. Lorena confere o carimbo na gaveta duas vezes por dia desde então, como quem confere um pulso. Ele está lá. Sempre esteve, ela repete. Mas carimbo é um objeto traiçoeiro: basta uma pressão de segundos sobre um papel em branco para que nasçam receitas que ninguém escreveu — com a assinatura dela em todas."
+   },
+   {
+    "card": "O:espeto",
+    "nome": "Espeto de churrasco",
+    "sub": "o objeto do Churrasqueiro",
+    "arte": "img/card-objeto-espeto.webp",
+    "historia": "O espeto de Duth é de aço comprido, cabo de madeira queimada nas pontas, e já girou sobre a brasa em todos os domingos da família por trinta anos. Não é o mais bonito da Brasa do Porto — é o da casa: o que ele leva pessoalmente ao Casarão quando o churrasco é em família, porque carne de domingo não se confia a espeto estranho. Tem o fio gasto de um lado, de tanto apoiar na mesma pedra, e o peso de quem já alimentou três gerações da mesma mesa.\n\nNa noite do jantar, Duth chegou direto do restaurante, ainda com cheiro de fumaça na roupa, e o espeto veio com ele, enrolado no pano de prato de sempre — hábito de churrasqueiro, que não separa o homem da ferramenta. Depois do jantar, foi lavado, enxuto e guardado. Por quem, a que horas, é o tipo de pergunta que ninguém pensou em fazer enquanto havia sobremesa. Um espeto não tem pressa: espera o fogo, a carne e a mão certa."
+   },
+   {
+    "card": "O:cloche",
+    "nome": "Cloche de prata",
+    "sub": "o objeto da Governanta",
+    "arte": "img/card-objeto-cloche.webp",
+    "historia": "A cloche de prata do Casarão das Marés é mais velha que a maioria dos herdeiros: veio no enxoval de Dona Márcia, com o monograma da família gravado na alça, e só sai da copa em jantar de cerimônia. Serve para uma única coisa — esconder o prato até o instante exato de revelá-lo, quente e fumegante, diante do convidado. Adriana a carrega com as duas mãos e a pousa sem um tilintar: trinta anos de prática.\n\nSob aquela cúpula já viajaram, da cozinha à mesa, todos os pratos da noite do jantar — cada um coberto, cada um invisível pelo caminho dos corredores. Uma cloche é o contrário de uma testemunha: foi feita para não ver e não ser vista, e a prata polida devolve o rosto de quem a levanta como um espelho torto. Depois do jantar, foi lavada e guardada na copa, brilhando. Prata bem cuidada não guarda manchas. É exatamente por isso que as governantas a polhem depois de cada uso."
+   },
+   {
+    "card": "O:rolo",
+    "nome": "Rolo de macarrão",
+    "sub": "o objeto da Cozinheira",
+    "arte": "img/card-objeto-rolo.webp",
+    "historia": "O rolo de macarrão de Maria Cláudia é de madeira clara, lisa de farinha e anos, mais pesado do que parece — quem já o segurou sabe que aquilo não é utensílio, é argumento. Com ele, a Dinda abriu todas as massas do Sabor do Porto por quarenta anos e, na noite do jantar, a massa da sobremesa servida no Casarão. Não tem cabo giratório, não tem marca de fábrica: tem as iniciais dela entalhadas a faca numa das pontas, costume antigo de cozinheira que não empresta ferramenta.\n\nNa cozinha do Casarão, o rolo trabalhou até tarde, entre a farinha e o vapor, enquanto na sala a família discutia o futuro em voz educada. Depois, foi lavado, seco e pendurado no gancho de sempre. Ou quase de sempre: há quem jure que, naquela noite, o gancho amanheceu vazio e o rolo só voltou ao lugar quando a casa já tinha acordado. Cozinha é o lugar onde todo mundo entra e ninguém é visto. O rolo, sábio, não diz nada."
+   }
+  ]
+ },
+ "lugares": {
+  "titulo": "Lugares",
+  "frase": "Os onze cenários de Porto Sereno — o que as paredes de cada um já viram.",
+  "itens": [
+   {
+    "card": "L:casarao",
+    "nome": "Casarão das Marés",
+    "sub": "a casa de Dona Márcia · a cena do crime",
+    "arte": "img/card-lugar-casarao.webp",
+    "historia": "O Casarão das Marés foi comprado com os primeiros soldos de Antenor e pago, prestação a prestação, com ausências: cada telha é um mês de mar. Da varanda, Dona Márcia governou a família por meio século, vendo os navios entrarem e os netos crescerem na mesma maré. É uma casa de corredores compridos e portas que só abrem para quem conhece o jeito — e de um escritório nos fundos, onde a matriarca guardava os papéis da herança dentro do baú de marinheiro do marido.\n\nNa noite do jantar, o Casarão vestiu a sua melhor louça: oito lugares à mesa, a cloche de prata em cerimônia, o jardim aceso para a conversa depois do prato principal. Antes da meia-noite, o escritório devolveu o que a casa nunca tinha produzido: um silêncio errado, uma porta entreaberta, a dona da casa caída ao lado do baú. Uma passagem secreta liga o Casarão ao Trapiche, do tempo em que mercadoria miúda não gostava de ser vista entrando. As paredes, discretas, não comentam."
+   },
+   {
+    "card": "L:colegio",
+    "nome": "Colégio Farol do Saber",
+    "sub": "o local do Professor",
+    "arte": "img/card-lugar-colegio.webp",
+    "historia": "O Colégio Farol do Saber ensina os filhos de Porto Sereno desde que a cidade era pouco mais que o porto e a igreja. Tem carteiras riscadas por quatro gerações, um globo que ainda mostra fronteiras antigas e uma lousa que já ouviu todas as perguntas — menos as que importam. É o local de trabalho de Juan, e foi com parte da herança que Dona Márcia prometeu reformar a biblioteca e abrir o curso que o neto sonha em dar: promessa feita em voz alta, diante de testemunhas, como as promessas dela sempre foram.\n\nNo pátio, uma mangueira plantada no ano da escritura do Casarão dá a sombra onde os professores tomam café e onde, dizem os alunos mais velhos, a matriarca um dia esperou o neto sair da aula para lhe dizer que estudar era a única herança que ninguém assinava por ele. Na noite do jantar, o colégio dormia de janelas fechadas, com a lousa apagada pela última vez na semana. O que se escreveu e se apagou nela, só o apagador sabe."
+   },
+   {
+    "card": "L:clinica",
+    "nome": "Clínica Boa Maré",
+    "sub": "o local do Enfermeiro",
+    "arte": "img/card-lugar-clinica.webp",
+    "historia": "A Clínica Boa Maré é a única da cidade: uma casa adaptada na rua do porto, com maca de ferro, armário de vidro cheio de frascos âmbar e o cheiro limpo de álcool que Porto Sereno associa a boas notícias — e às outras também. Ali, Caio mede pressões, aplica injeções e conhece, de prontuário e de conversa, o corpo de quase todos os moradores. Foi ali que o coração de Dona Márcia foi ouvido pela última vez com estetoscópio, dias antes do jantar: frágil, teimoso, no compasso de sempre.\n\nA clínica tem uma gaveta trancada que não aparece em inventário nenhum do material — dessas gavetas que toda instituição antiga guarda e ninguém audita, porque auditar é uma forma de desconfiança e a Boa Maré vive de confiança. Na noite do jantar, a clínica ficou vazia e acesa, com a luz da sala de exame esquecida sobre a maca. Quem passou pela rua tarde da noite viu a claridade na janela. Luz acesa, em clínica de cidade pequena, nunca quer dizer nada. Quase nunca."
+   },
+   {
+    "card": "L:sede",
+    "nome": "Sede das Empresas",
+    "sub": "o local da Administradora",
+    "arte": "img/card-lugar-sede.webp",
+    "historia": "A Sede das Empresas ocupa o sobrado mais respeitável da avenida: três salas de máquinas de escrever, uma mesa de reunião oval e a vista da varanda para os navios que fizeram a fortuna da família. Dali, Camila administra os contratos, os fretes e os números de tudo o que flutua com o nome dos herdeiros de Antenor. Foi numa daquelas salas, entre planilhas e café frio, que a herança foi montada peça por peça quando finalmente desembarcou — e onde uma frase ouvida atrás da porta da cozinha do Casarão encontrou, dias depois, um algarismo para morar.\n\nA Sede guarda os arquivos da família em armários de aço verde: quarenta anos de papel que só duas pessoas sabem folhear, e uma delas morreu. Uma passagem antiga liga a Sede à Alfândega, do tempo em que documento urgente não podia esperar a rua. Na noite do jantar, as máquinas dormiam cobertas com as capas de pano. Máquina de escrever tem uma virtude rara: só escreve o que a mão manda. A mão é que é o problema."
+   },
+   {
+    "card": "L:alfandega",
+    "nome": "Alfândega do Porto",
+    "sub": "o local do Trainee de Comex",
+    "arte": "img/card-lugar-alfandega.webp",
+    "historia": "A Alfândega do Porto é onde a cidade confere o que o mar traz: balcão comprido, balança de latão, pilhas de caixas que esperam carimbo como quem espera sentença. Tudo o que entra e sai de Porto Sereno passa por aquelas mesas — inclusive, um dia, a papelada que libertou a fortuna de Antenor, conferida folha por folha pelo trainee mais sorridente da repartição. A alfândega tem cheiro de madeira molhada, tinta de carimbo e café de repartição; tem também, nos fundos, o arquivo onde os processos dormem por décadas sem que ninguém os acorde.\n\nUma passagem antiga a liga à Sede das Empresas, aberta quando documento urgente não podia esperar a rua — e nunca foi fechada de verdade. Na noite do jantar, o prédio ficou às escuras, com a balança equilibrada em zero. Quem trabalha com peso aprende a lição mais triste do ofício: o que não é declarado não aparece na balança — mas continua pesando no navio."
+   },
+   {
+    "card": "L:consultorio",
+    "nome": "Consultório Serena",
+    "sub": "o local da Psicóloga",
+    "arte": "img/card-lugar-consultorio.webp",
+    "historia": "O Consultório Serena fica numa casa discreta de esquina, com uma placa pequena e uma sala onde o relógio faz mais barulho que as pessoas. É o consultório de Lorena: um divã verde, duas poltronas, uma estante de livros que os pacientes fingem não ler enquanto esperam. Ali, Porto Sereno deita as suas mágoas em sessões de cinquenta minutos — e ali, toda semana, a própria Dona Márcia se sentava para falar do que não dizia à mesa: do testamento que fazia e desfazia na cabeça, dos filhos e netos que pesava como quem pesa cartas.\n\nO consultório guarda um livro de registro e um carimbo que não sai da gaveta; guarda, sobretudo, a regra que sustenta o lugar: o que é dito ali, morre ali. Na noite do jantar, a sala ficou vazia, com a manta dobrada sobre o divã e duas xícaras na pia — uma era da sessão da tarde. A outra, ninguém lembra de quem era. Nem a psicóloga."
+   },
+   {
+    "card": "L:churrascaria",
+    "nome": "Churrascaria Brasa do Porto",
+    "sub": "o local do Churrasqueiro",
+    "arte": "img/card-lugar-churrascaria.webp",
+    "historia": "A Brasa do Porto é o templo de domingo de Porto Sereno: brasa acesa desde cedo, mesas de madeira grossa e o churrasco de Duth, que alimenta a cidade em todo feriado e a família em toda reunião há trinta anos. O prédio, porém, tem dona — pertence ao patrimônio de Dona Márcia, alugado à família por um valor que nunca foi bem um aluguel: era um arranjo, daqueles que uma assinatura nova pode desfazer sem pedir licença. Foi no balcão da Brasa, entre uma cerveja e outra, que o tabelião deixou escapar a notícia da herança semanas antes de ela ser anunciada — e foi Duth quem ouviu primeiro, e calou, porque ela pediu.\n\nA churrascaria guarda as brasas em segredo profissional: sabe-se acender, sabe-se esperar, sabe-se que fogo apressado estraga a carne e a conversa. Na noite do jantar, a Brasa fechou mais cedo, coisa rara. O cheiro de fumaça, esse ficou — na roupa do dono, no ar da rua, e na memória de quem abraçou o churrasqueiro ao chegar."
+   },
+   {
+    "card": "L:escritorio",
+    "nome": "Escritório do Casarão",
+    "sub": "o local da Governanta · onde ela foi encontrada",
+    "arte": "img/card-lugar-escritorio.webp",
+    "historia": "O escritório é o coração fechado do Casarão das Marés: estante de livros de marinharia, a escrivaninha de Dona Márcia e, ao lado dela, o baú de marinheiro de Antenor, onde a matriarca guardava os papéis da herança como quem guarda cartas de amor — que, de certo modo, eram. Era ali que ela recebia o tabelião, lia os documentos sem pressa e decidia, sozinha, o destino de todos. A chave da porta tem duas cópias: uma na argola dela, outra nas mãos de quem governa a casa.\n\nSobre a escrivaninha, na noite do jantar, ficou o rascunho do testamento novo — lido por mais olhos do que a dona imaginava, cada um entendendo dele o que o medo mandou. Foi ali, antes da meia-noite, que a encontraram: caída ao lado do baú, com os papéis em ordem e a caneta-tinteiro de ouro pousada sobre a mesa. O escritório voltou a ser o que sempre foi: o cômodo mais silencioso da casa. Só que agora o silêncio dele interroga todo mundo."
+   },
+   {
+    "card": "L:restaurante",
+    "nome": "Restaurante Sabor do Porto",
+    "sub": "o local da Cozinheira",
+    "arte": "img/card-lugar-restaurante.webp",
+    "historia": "O Sabor do Porto serve almoço há quarenta anos no mesmo ponto, com as mesmas mesas de toalha xadrez e o prato do dia que Maria Cláudia decide ao amanhecer, olhando o que o mar trouxe. É restaurante de família — da dela e de todas as outras: meio Porto Sereno já comemorou aniversário ali, entre o balcão e a cozinha aberta de onde a Dinda comanda sem levantar a voz. Foi ela quem cozinhou o jantar da noite do crime, na cozinha do Casarão, com as próprias mãos e o próprio rolo — porque refeição de família não se terceiriza, dizia, nem para a criadagem da casa grande.\n\nO Sabor guarda uma mesa do canto, a de sempre, onde Dona Márcia almoçava às sextas e despachava a semana com a cozinheira como quem despacha com um ministro. Na noite do jantar, o restaurante fechou com as cadeiras já sobre as mesas. A mesa do canto, na sexta seguinte, ficou posta por engano. Ninguém teve coragem de desmanchar."
+   },
+   {
+    "card": "L:trapiche",
+    "nome": "Trapiche do Porto",
+    "sub": "onde aportavam os navios de Antenor",
+    "arte": "img/card-lugar-trapiche.webp",
+    "historia": "O Trapiche do Porto é a porta de entrada da fortuna: foi naquele deque de madeira que os navios de Antenor atracaram por trinta anos, e era ali que Dona Márcia, jovem, esperava o marido descer com o baú de marinheiro e o cheiro de todos os portos do mundo. Hoje o trapiche recebe barcos de pesca, caixas de peixe e as conversas compridas dos homens que consertam redes sem pressa — e continua sendo o lugar onde a cidade vê, primeiro, o que o mar decidiu devolver.\n\nUma passagem antiga o liga ao Casarão das Marés, aberta no tempo em que certa mercadoria não gostava de passar pela rua: entra-se pelo cais e acorda-se dentro da casa grande, sem ter batido à porta. Na noite do jantar, o trapiche estava quieto, com as lamparinas acesas e um barco só, balançando. Se alguém cruzou o deque naquela noite, o único registro é o das tábuas — e tábua de trapiche, de tanto ranger para todo mundo, não denuncia ninguém."
+   },
+   {
+    "card": "L:cartorio",
+    "nome": "Cartório de Notas",
+    "sub": "onde o testamento novo seria assinado",
+    "arte": "img/card-lugar-cartorio.webp",
+    "historia": "O Cartório de Notas de Porto Sereno é uma sala de prateleiras até o teto, onde os livros de registro guardam, em letra de forma, tudo o que a cidade já decidiu: nascimentos, casamentos, escrituras — e testamentos. É o cartório onde Dona Márcia registraria, na segunda-feira, o testamento novo que anunciou no jantar. O tabelião é homem de balcão e de cerveja na Brasa do Porto; foi dele, semanas antes, a indiscrição que pôs a notícia da herança para circular antes da hora, na mesa errada.\n\nNo cartório, papel velho não se joga fora: arquiva-se. Por isso o rascunho que nunca virou escritura não existe ali — existe só nas memórias de quem o leu por cima de ombros e escrivaninhas, versões que nunca vão conferir entre si. Na manhã de segunda-feira, a agenda do tabelião amanheceu aberta na página certa, com o nome da matriarca escrito a lápis, na letra dela, com hora marcada. A tinta da caneta de ouro, aquela, secou esperando outra mão."
+   }
+  ]
+ }
+};
+function renderCollections() {
+  $('col-groups').innerHTML = Object.entries(COLECOES).map(([key, g]) => `
+    <h2>${esc(g.titulo)}</h2>
+    <p class="sec-d">${esc(g.frase)}</p>
+    <div class="col-grid ${key === 'personagens' ? 'people' : ''}">
+      ${g.itens.map(it => `<button type="button" class="col-item" data-col="${it.card}" aria-label="Ler a história: ${esc(it.nome)}"><img src="${it.arte}" alt="" loading="lazy"></button>`).join('')}
+    </div>`).join('');
+  document.querySelectorAll('[data-col]').forEach(el => { el.onclick = () => openCollectionItem(el.dataset.col); });
+  $('col-gallery').classList.remove('hidden');
+  $('col-read').classList.add('hidden');
+}
+function openCollectionItem(card) {
+  for (const [key, g] of Object.entries(COLECOES)) {
+    const it = g.itens.find(x => x.card === card);
+    if (!it) continue;
+    $('col-read-stamp').textContent = g.titulo.toUpperCase();
+    $('col-read-img').src = it.arte;
+    $('col-read-img').alt = it.nome;
+    $('col-read-name').textContent = it.nome;
+    $('col-read-sub').textContent = it.sub || '';
+    $('col-read-story').innerHTML = it.historia.split(/\n\n+/).map(p => '<p>' + esc(p) + '</p>').join('');
+    $('col-gallery').classList.add('hidden');
+    $('col-read').classList.remove('hidden');
+    window.scrollTo(0, 0);
+    return;
+  }
+}
+
+/* ---------- v8: Sair — sempre com confirmação, sempre limpo ----------
+ * O servidor recebe 'leave' e resolve a mesa (a vez passa, a consulta
+ * pendente se resolve como a de um desconectado, sala vazia se dissolve;
+ * no modo local, a partida inteira se encerra). Aqui, o aparelho apaga a
+ * sessão salva: recarregar a página NÃO ressuscita a partida antiga. */
+function exitContextText() {
+  if (MODE === 'local') return (LS && LS.phase === 'playing')
+    ? 'Encerrar a partida neste celular? O progresso desta partida se perde.'
+    : 'Sair e voltar ao menu? O cadastro desta mesa se perde.';
+  if (S && S.phase === 'lobby') return 'Sair da sala? Você deixa a mesa e precisa do código para entrar de novo.';
+  if (S && S.phase === 'ended') return 'Voltar ao menu inicial? A partida já terminou.';
+  return 'Sair da partida? O progresso desta partida se perde — a mesa continua sem você.';
+}
+function requestExit() {
+  $('exit-txt').textContent = exitContextText();
+  $('modal-exit').classList.remove('hidden');
+}
+function doExit() {
+  const code = myCode;
+  try { send({ type: 'leave' }); } catch {}
+  try {
+    localStorage.removeItem('dm_session');
+    localStorage.removeItem('dm_local_flow');
+    if (code) for (const k of Object.keys(localStorage)) if (k.indexOf('dm_marks_' + code) === 0) localStorage.removeItem(k);
+  } catch {}
+  S = null; LS = null; myToken = null; myCode = null; MODE = 'online';
+  LM.state = 'setup'; LM.viewSeat = null; LM.flow = null; LM.handoffFor = null; LM.handoffCtx = null;
+  setupChar = null; marks = {};
+  hideModals(); hideOverlays();
+  $('modal-exit').classList.add('hidden');
+  document.body.classList.remove('locked');
+  show('scr-home');
+}
+
 /* ---------- marcas do dossiê ---------- */
 /* v6: no modo local o dossiê é POR ASSENTO — a chave leva o token do assento
  * dono da sessão, não o do aparelho; cada jogador guarda as suas marcas. */
@@ -468,11 +807,15 @@ function setMark(cardId, v) {
 
 /* ---------- telas ---------- */
 function show(id) {
-  ['scr-home','scr-lobby','scr-setup','scr-game'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  ['scr-home','scr-lobby','scr-setup','scr-game','scr-collections'].forEach(x => $(x).classList.toggle('hidden', x !== id));
 }
 function render() {
   if (MODE === 'local') return; // no modo local quem manda é o syncLocal()
   if (!S) return;
+  /* v8: se a consulta morreu (ex.: quem sugeriu saiu da mesa), o modal de
+   * desmentido não fica aberto sobre uma pergunta que já não existe */
+  if (S.phase !== 'playing' || S.turnPhase !== 'disproof' || !S.you || S.pendingFor !== S.you.token)
+    $('modal-disprove').classList.add('hidden');
   if (!myCode && S.code) { myCode = S.code; localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken })); }
   loadMarks();
   if (S.phase === 'lobby') { show('scr-lobby'); renderLobby(); }
@@ -719,17 +1062,22 @@ function renderPawns() {
       const pt = anim.pts[Math.min(anim.i, anim.pts.length - 1)];
       cx = pt[0]; cy = pt[1];
     } else if (pos.loc) {
+      /* v8: ocupantes enfileirados no canto superior interno do local —
+       * fileira ordenada a partir do canto, peões menores (classe inloc),
+       * sem pisar na mobília nem cobrir a faixa do nome (que fica na base):
+       * o interior fica limpo e observável, com os personagens dentro. */
       const r = B.locs[pos.loc];
-      cx = r.x + r.w / 2 + (n > 1 ? (idx % 3 - (Math.min(n, 3) - 1) / 2) * 0.95 : 0);
-      cy = r.y + r.h / 2 + (n > 1 ? (Math.floor(idx / 3) - (Math.ceil(n / 3) - 1) / 2) * 0.95 : 0);
-      // empurra os peões um pouco para baixo do nome do local
-      cy += 0.55;
+      const perRow = Math.max(2, Math.floor((r.w - 0.45) / 0.72));
+      const col = idx % perRow, row = Math.floor(idx / perRow);
+      cx = r.x + 0.55 + col * 0.72;
+      cy = r.y + 0.55 + row * 0.72;
     } else {
       cx = pos.x + 0.5 + (n > 1 ? (idx - (n - 1) / 2) * 0.34 : 0);
       cy = pos.y + 0.5 + (n > 1 ? (Math.floor(idx / 2) - 0.25) * 0.34 : 0);
     }
     const mine = S.you && S.you.charId === s.id;
-    html += `<div class="bpawn ${mine ? 'me' : ''}" title="${esc(s.name)} — ${esc(s.role)}" style="left:${(cx / B.w) * 100}%;top:${(cy / B.h) * 100}%;border-color:${s.color}"><img src="img/${s.img}" alt="${esc(s.name)}"></div>`;
+    const inloc = pos.loc && !anim ? ' inloc' : '';
+    html += `<div class="bpawn${inloc} ${mine ? 'me' : ''}" title="${esc(s.name)} — ${esc(s.role)}" style="left:${(cx / B.w) * 100}%;top:${(cy / B.h) * 100}%;border-color:${s.color}"><img src="img/${s.img}" alt="${esc(s.name)}"></div>`;
   }
   layer.innerHTML = html;
 }
@@ -1177,6 +1525,14 @@ $('btn-card-close').onclick = () => $('modal-card').classList.add('hidden');
 $('modal-card').addEventListener('click', e => { if (e.target === $('modal-card')) $('modal-card').classList.add('hidden'); });
 $('btn-clear-marks').onclick = () => { marks = {}; localStorage.setItem(marksKey(), '{}'); renderDossier(); };
 $('btn-lobby-again').onclick = () => send({ type: 'back_to_lobby' });
+/* v8: Coleções e Sair */
+$('btn-collections').onclick = () => { renderCollections(); show('scr-collections'); window.scrollTo(0, 0); };
+$('btn-collections-back').onclick = () => show('scr-home');
+$('btn-col-read-back').onclick = () => { $('col-read').classList.add('hidden'); $('col-gallery').classList.remove('hidden'); window.scrollTo(0, 0); };
+['btn-exit-lobby','btn-exit-setup','btn-exit-game','btn-exit-handoff','btn-exit-check','btn-exit-shown','btn-exit-disprove']
+  .forEach(id => { $(id).onclick = requestExit; });
+$('btn-exit-confirm').onclick = doExit;
+$('btn-exit-cancel').onclick = () => $('modal-exit').classList.add('hidden');
 
 /* retomar sessão salva */
 (function () {
