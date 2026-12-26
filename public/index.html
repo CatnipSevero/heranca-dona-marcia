@@ -49,12 +49,33 @@
   #pawn-layer{position:absolute; inset:0; pointer-events:none}
   .bpawn{position:absolute; width:4.6%; aspect-ratio:1; border-radius:50%; overflow:hidden;
          transform:translate(-50%,-50%); border:2.5px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.65);
-         transition:left .45s ease, top .45s ease; background:#111}
+         transition:left .22s ease, top .22s ease; background:#111}
   .bpawn img{width:100%; height:100%; object-fit:cover; display:block}
   .bpawn.me{box-shadow:0 0 0 3px var(--gold2), 0 1px 6px rgba(0,0,0,.7)}
   #board .hl{cursor:pointer; animation:hlpulse 1s ease-in-out infinite}
   @keyframes hlpulse{0%,100%{opacity:.45}50%{opacity:.85}}
   #board .hloc{cursor:pointer; animation:hlpulse 1s ease-in-out infinite}
+  /* ----- v4: arte do mapa, zoom/pinça, cartão do local, miniaturas ----- */
+  #board-wrap{touch-action:none}
+  #board-zoom{position:relative; width:100%; transform-origin:0 0; will-change:transform}
+  #board-art{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; user-select:none; -webkit-user-drag:none}
+  #board{position:relative; z-index:1}
+  #pawn-layer{z-index:2}
+  #zoom-ctl{position:absolute; right:8px; top:8px; z-index:6; display:flex; flex-direction:column; gap:6px}
+  #zoom-ctl button{width:42px; height:42px; margin:0; padding:0; font-size:21px; line-height:1; border-radius:50%;
+        background:rgba(28,23,18,.88); color:var(--gold2); border:1px solid var(--gold); box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  #board .hldoor{cursor:pointer; animation:hlpulse 1s ease-in-out infinite}
+  .hero{width:100%; height:150px; object-fit:cover; border-radius:4px; border:2px solid var(--gold); display:block; margin:0 auto 12px}
+  .loccard{display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--gold);
+        border-radius:4px; padding:8px; margin:10px 0 2px; box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  .loccard img{width:118px; height:79px; object-fit:cover; border-radius:3px; border:1px solid var(--gold); flex:none}
+  .lc-cap{font-size:11.5px; letter-spacing:1.5px; color:var(--teal); font-weight:bold; text-transform:uppercase}
+  .lc-name{font-size:17.5px; font-weight:bold; line-height:1.2}
+  .lc-sub{font-size:12.5px; font-style:italic; color:#5c4a2e}
+  table.doss td img.thumb{width:46px; height:31px; object-fit:cover; border-radius:3px; vertical-align:middle; margin-right:8px; border:1px solid var(--gold)}
+  table.doss td img.thumb.obj, table.doss td img.thumb.sus{width:32px; height:32px}
+  .mcard img.objt{width:30px; height:30px; object-fit:cover; border-radius:2px}
+  .mcard img.loct{width:40px; height:27px; object-fit:cover; border-radius:2px}
   .dicebox{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--gold);
            border-radius:4px; padding:8px 12px; margin:8px 0}
   .die{font-size:44px; line-height:1; color:var(--teal)}
@@ -90,6 +111,7 @@
     <div class="center"><span class="stamp">CONFIDENCIAL</span></div>
     <h1>A Herança de Dona Márcia</h1>
     <p class="sub">Porto Sereno · o caso da matriarca · protótipo da família</p>
+    <img class="hero" src="img/ambiente.webp" alt="Porto Sereno à noite">
     <img src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
     <p class="small">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Cada investigador no seu celular.</p>
     <div id="home-err" class="err"></div>
@@ -129,10 +151,19 @@
 
     <h2>Porto Sereno — o tabuleiro</h2>
     <div id="board-wrap">
-      <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de Porto Sereno"></svg>
-      <div id="pawn-layer"></div>
+      <div id="board-zoom">
+        <img id="board-art" src="img/mapa.webp" alt="" draggable="false">
+        <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de Porto Sereno"></svg>
+        <div id="pawn-layer"></div>
+      </div>
+      <div id="zoom-ctl">
+        <button id="z-in" type="button" title="Ampliar">+</button>
+        <button id="z-out" type="button" title="Reduzir">−</button>
+        <button id="z-reset" type="button" title="Recentrar">⌂</button>
+      </div>
     </div>
-    <p class="small">Role o dado e toque nas casas brilhantes para andar. Entrar num local encerra o movimento e libera a sugestão. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
+    <div id="loc-card" class="hidden"></div>
+    <p class="small">Role o dado e toque numa casa brilhante: o peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele (a casa dourada). Errou a rota? Use “Desfazer último passo”. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
 
     <div id="action-panel"></div>
 
@@ -194,6 +225,7 @@ function onMsg(m) {
     localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken }));
     return;
   }
+  if (m.type === 'pawn_path') { startPawnAnim(m.charId, m.cells); return; }
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
     const c = cardName(m.card);
@@ -291,26 +323,70 @@ function bCellLoc(x, y) {
   return null;
 }
 function bIsStreet(x, y) { const B = S.catalog.board; return x >= 0 && y >= 0 && x < B.w && y < B.h && !bCellLoc(x, y); }
-// espelho das regras do servidor, só para destacar as casas (o servidor valida de verdade)
-function legalTargets() {
-  const out = { cells: [], enters: [] };
+/* Espelho das regras do servidor (v4): BFS de TODAS as casas alcançáveis
+ * com os pontos restantes — ruas e, como último passo, as casas de PORTA
+ * dos locais. O servidor revalida tudo; aqui é só destacar e montar a rota
+ * que o jogador tocou (o cliente só propõe, o servidor decide). */
+function reachableMap() {
+  const out = { cells: new Map(), doors: [], prev: new Map() };
   if (!S || S.phase !== 'playing' || !S.you || S.turnToken !== S.you.token) return out;
   if (S.turnPhase !== 'move' || S.moveLeft <= 0 || !S.you.charId) return out;
   const B = S.catalog.board, pos = S.pawnPos[S.you.charId];
   if (!pos) return out;
+  const key = (x, y) => x + ',' + y;
+  const dist = out.cells, prev = out.prev;
+  const q = [];
+  const seed = (x, y, d) => { const k = key(x, y); if (!dist.has(k)) { dist.set(k, d); prev.set(k, null); q.push([x, y]); } };
   if (pos.loc) {
-    const seen = new Set();
     for (const [dx, dy] of B.locs[pos.loc].doors) for (const [ox, oy] of DIRS4) {
-      const x = dx + ox, y = dy + oy, k = x + ',' + y;
-      if (bIsStreet(x, y) && !seen.has(k)) { seen.add(k); out.cells.push([x, y]); }
+      const x = dx + ox, y = dy + oy;
+      if (bIsStreet(x, y)) seed(x, y, 1);
     }
-  } else {
-    for (const [ox, oy] of DIRS4) { const x = pos.x + ox, y = pos.y + oy; if (bIsStreet(x, y)) out.cells.push([x, y]); }
-    for (const id of Object.keys(B.locs)) {
-      if (B.locs[id].doors.some(([dx, dy]) => Math.abs(dx - pos.x) + Math.abs(dy - pos.y) === 1)) out.enters.push(id);
+  } else { dist.set(key(pos.x, pos.y), 0); prev.set(key(pos.x, pos.y), null); q.push([pos.x, pos.y]); }
+  while (q.length) {
+    const [x, y] = q.shift();
+    const d = dist.get(key(x, y));
+    if (d >= S.moveLeft) continue;
+    for (const [ox, oy] of DIRS4) {
+      const nx = x + ox, ny = y + oy, k = key(nx, ny);
+      if (bIsStreet(nx, ny) && !dist.has(k)) { dist.set(k, d + 1); prev.set(k, [x, y]); q.push([nx, ny]); }
+    }
+  }
+  for (const [id, r] of Object.entries(B.locs)) {
+    if (pos.loc === id) continue;
+    for (const [dx, dy] of r.doors) {
+      let best = null;
+      for (const [ox, oy] of DIRS4) {
+        const sx = dx + ox, sy = dy + oy, k = key(sx, sy);
+        if (dist.has(k) && dist.get(k) + 1 <= S.moveLeft && (best === null || dist.get(k) < dist.get(best))) best = k;
+      }
+      if (best !== null) out.doors.push({ loc: id, door: [dx, dy], via: best.split(',').map(Number), cost: dist.get(best) + 1 });
     }
   }
   return out;
+}
+function pathFromPrev(prev, tx, ty) {
+  const cells = [];
+  let cur = [tx, ty];
+  while (cur) { cells.unshift(cur); cur = prev.get(cur[0] + ',' + cur[1]); }
+  const pos = S.pawnPos[S.you.charId];
+  if (pos && !pos.loc && cells.length && cells[0][0] === pos.x && cells[0][1] === pos.y) cells.shift();
+  return cells;
+}
+let suppressTapUntil = 0;
+function onCellTap(x, y) {
+  if (Date.now() < suppressTapUntil) return;
+  const reach = reachableMap();
+  const door = reach.doors.find(d => d.door[0] === x && d.door[1] === y);
+  if (door) {
+    const cells = pathFromPrev(reach.prev, door.via[0], door.via[1]);
+    cells.push([x, y]);
+    if (cells.length) send({ type: 'path', cells });
+    return;
+  }
+  if (!reach.cells.has(x + ',' + y)) return;
+  const cells = pathFromPrev(reach.prev, x, y);
+  if (cells.length) send({ type: 'path', cells });
 }
 function passageDestClient(locId) {
   for (const [a, b] of S.catalog.passages) { if (a === locId) return b; if (b === locId) return a; }
@@ -333,23 +409,12 @@ function buildBoard() {
   const svg = $('board');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let g = '';
-  // fundo: papel do mapa sobre a mesa escura
-  g += `<rect x="0" y="0" width="${W}" height="${H}" fill="#dcc9a3"/>`;
-  // ruas (grade de casas caminháveis) + praça central
+  // v4: o fundo é a arte fotorrealista (img#board-art, inspirada em Bangu e
+  // Campo Grande); o SVG desenha só a grade discreta das casas de rua, os
+  // locais com nome/portas e os destaques — um mapa só, em duas camadas.
   for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
     if (bCellLoc(x, y)) continue;
-    const plaza = x >= 6 && x <= 14 && y >= 4 && y <= 7;
-    const cais = y === B.h - 1;
-    const fill = cais ? '#9a7648' : (plaza ? '#cdb384' : '#d9c69c');
-    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="${fill}" stroke="#b89b5e" stroke-width="0.5"/>`;
-    if (cais) g += `<line x1="${x * CELL}" y1="${y * CELL + CELL / 2}" x2="${(x + 1) * CELL}" y2="${y * CELL + CELL / 2}" stroke="#7d5c30" stroke-width="1" opacity="0.6"/>`;
-  }
-  // fonte da praça
-  g += `<circle cx="${11 * CELL}" cy="${6 * CELL}" r="${CELL * 0.85}" fill="#7d94a6" stroke="#a07d2c" stroke-width="2"/>`;
-  g += `<circle cx="${11 * CELL}" cy="${6 * CELL}" r="${CELL * 0.4}" fill="#a8bfd0" stroke="#a07d2c" stroke-width="1.5"/>`;
-  // arvoredos decorativos em esquinas de rua
-  for (const [tx, ty] of [[6, 2], [14, 2], [15, 6], [5, 10], [10, 15], [3, 15]]) {
-    g += `<g fill="#5f7d4a" opacity="0.75"><circle cx="${tx * CELL + 11}" cy="${ty * CELL + 13}" r="8"/><circle cx="${tx * CELL + 22}" cy="${ty * CELL + 20}" r="10"/><circle cx="${tx * CELL + 13}" cy="${ty * CELL + 24}" r="7"/></g>`;
+    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="rgba(255,244,214,0.04)" stroke="rgba(43,32,18,0.20)" stroke-width="0.5"/>`;
   }
   // passagens secretas (traço dourado tracejado entre os pares)
   for (const [a, b] of S.catalog.passages) {
@@ -365,7 +430,7 @@ function buildBoard() {
     const art = LOC_ART[id] || { fill: '#77694f', icon: '🏛️', lines: [locById(id).name] };
     const px = r.x * CELL, py = r.y * CELL, pw = r.w * CELL, ph = r.h * CELL;
     const cx = px + pw / 2, cy = py + ph / 2;
-    g += `<rect x="${px + 1.5}" y="${py + 1.5}" width="${pw - 3}" height="${ph - 3}" fill="${art.fill}" stroke="#2b2118" stroke-width="2.5" rx="3"/>`;
+    g += `<rect x="${px + 1.5}" y="${py + 1.5}" width="${pw - 3}" height="${ph - 3}" fill="${art.fill}" fill-opacity="0.88" stroke="#2b2118" stroke-width="2.5" rx="3"/>`;
     g += `<rect x="${px + 5}" y="${py + 5}" width="${pw - 10}" height="${ph - 10}" fill="none" stroke="#e9dcc0" stroke-width="1" opacity="0.45" rx="2"/>`;
     g += `<text x="${cx}" y="${cy - 16}" text-anchor="middle" font-size="16">${art.icon}</text>`;
     g += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="12.5" fill="#f3ead2" style="paint-order:stroke" stroke="rgba(20,14,8,.55)" stroke-width="2.5">${esc(art.lines[0])}</text>`;
@@ -376,25 +441,43 @@ function buildBoard() {
       g += `<circle cx="${dx * CELL + CELL - 9}" cy="${dy * CELL + CELL / 2}" r="1.8" fill="#c9a44a"/>`;
     }
   }
-  // destaques de movimento (por cima de tudo)
-  const t = legalTargets();
-  for (const [x, y] of t.cells) {
-    g += `<rect class="hl" data-step="${x},${y}" x="${x * CELL + 2}" y="${y * CELL + 2}" width="${CELL - 4}" height="${CELL - 4}" fill="#ffd75e" stroke="#a07d2c" stroke-width="1.5" rx="3"/>`;
+  // destaques de movimento (por cima de tudo): TODAS as casas alcançáveis
+  // com os pontos restantes + as portas dos locais alcançáveis
+  const reach = reachableMap();
+  const myPosNow = S.you && S.you.charId ? S.pawnPos[S.you.charId] : null;
+  for (const k of reach.cells.keys()) {
+    const [x, y] = k.split(',').map(Number);
+    if (myPosNow && !myPosNow.loc && myPosNow.x === x && myPosNow.y === y) continue;
+    g += `<rect class="hl" data-goto="${x},${y}" x="${x * CELL + 2}" y="${y * CELL + 2}" width="${CELL - 4}" height="${CELL - 4}" fill="rgba(255,215,94,.55)" stroke="#a07d2c" stroke-width="1.5" rx="3"/>`;
   }
-  for (const id of t.enters) {
-    const r = B.locs[id];
-    g += `<rect class="hloc" data-enter="${id}" x="${r.x * CELL + 2}" y="${r.y * CELL + 2}" width="${r.w * CELL - 4}" height="${r.h * CELL - 4}" fill="rgba(255,215,94,.28)" stroke="#ffd75e" stroke-width="4" rx="4"/>`;
+  for (const d of reach.doors) {
+    const [x, y] = d.door;
+    g += `<rect class="hldoor" data-goto="${x},${y}" x="${x * CELL + 1}" y="${y * CELL + 1}" width="${CELL - 2}" height="${CELL - 2}" fill="rgba(255,215,94,.75)" stroke="#fff2b0" stroke-width="2.5" rx="3"/>`;
   }
   // rosa dos ventos decorativa
   g += `<g transform="translate(${W - 26},${H - 26})" opacity="0.8"><circle r="11" fill="#e9dcc0" stroke="#a07d2c"/><text y="4" text-anchor="middle" font-size="11" fill="#7d5c30">✦</text></g>`;
   svg.innerHTML = g;
-  svg.querySelectorAll('[data-step]').forEach(el => {
-    el.addEventListener('click', () => { const [x, y] = el.dataset.step.split(',').map(Number); send({ type: 'step', x, y }); });
-  });
-  svg.querySelectorAll('[data-enter]').forEach(el => {
-    el.addEventListener('click', () => send({ type: 'enter', loc: el.dataset.enter }));
+  svg.querySelectorAll('[data-goto]').forEach(el => {
+    el.addEventListener('click', () => { const [x, y] = el.dataset.goto.split(',').map(Number); onCellTap(x, y); });
   });
   renderPawns();
+}
+
+/* ---------- animação do caminho percorrido (v4) ---------- */
+let pawnAnim = {};
+function startPawnAnim(charId, cells) {
+  if (!cells || !cells.length || !S) return;
+  const pts = cells.map(([x, y]) => [x + 0.5, y + 0.5]);
+  const old = pawnAnim[charId];
+  if (old) clearInterval(old.timer);
+  const anim = { pts, i: 0, timer: null };
+  pawnAnim[charId] = anim;
+  renderPawns();
+  anim.timer = setInterval(() => {
+    anim.i++;
+    if (anim.i >= anim.pts.length) { clearInterval(anim.timer); delete pawnAnim[charId]; }
+    renderPawns();
+  }, 200);
 }
 
 function renderPawns() {
@@ -414,7 +497,11 @@ function renderPawns() {
     const key = pos.loc ? 'L:' + pos.loc : 'C:' + pos.x + ',' + pos.y;
     const grp = groups[key], idx = grp.indexOf(s.id), n = grp.length;
     let cx, cy;
-    if (pos.loc) {
+    const anim = pawnAnim[s.id];
+    if (anim && anim.pts.length) {
+      const pt = anim.pts[Math.min(anim.i, anim.pts.length - 1)];
+      cx = pt[0]; cy = pt[1];
+    } else if (pos.loc) {
       const r = B.locs[pos.loc];
       cx = r.x + r.w / 2 + (n > 1 ? (idx % 3 - (Math.min(n, 3) - 1) / 2) * 0.95 : 0);
       cy = r.y + r.h / 2 + (n > 1 ? (Math.floor(idx / 3) - (Math.ceil(n / 3) - 1) / 2) * 0.95 : 0);
@@ -428,6 +515,96 @@ function renderPawns() {
     html += `<div class="bpawn ${mine ? 'me' : ''}" title="${esc(s.name)} — ${esc(s.role)}" style="left:${(cx / B.w) * 100}%;top:${(cy / B.h) * 100}%;border-color:${s.color}"><img src="img/${s.img}" alt="${esc(s.name)}"></div>`;
   }
   layer.innerHTML = html;
+}
+
+/* ---------- zoom e pan do tabuleiro (v4): pinça, roda do mouse, botões ---------- */
+const zoom = { s: 1, tx: 0, ty: 0 };
+function applyZoom() { $('board-zoom').style.transform = `translate(${zoom.tx}px,${zoom.ty}px) scale(${zoom.s})`; }
+function clampZoom() {
+  const wrap = $('board-wrap');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  zoom.s = Math.min(3.5, Math.max(1, zoom.s));
+  zoom.tx = Math.min(0, Math.max(W - W * zoom.s, zoom.tx));
+  zoom.ty = Math.min(0, Math.max(H - H * zoom.s, zoom.ty));
+}
+function zoomAt(cx, cy, factor) {
+  const ns = Math.min(3.5, Math.max(1, zoom.s * factor));
+  const k = ns / zoom.s;
+  zoom.tx = cx - (cx - zoom.tx) * k;
+  zoom.ty = cy - (cy - zoom.ty) * k;
+  zoom.s = ns;
+  clampZoom(); applyZoom();
+}
+(function initZoom() {
+  const wrap = $('board-wrap');
+  const pointers = new Map();
+  let pinchD = 0, downPos = null, moved = false;
+  wrap.addEventListener('pointerdown', e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    downPos = { x: e.clientX, y: e.clientY };
+    moved = false;
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchD = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  window.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchD > 0 && d > 0) {
+        const r = wrap.getBoundingClientRect();
+        zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, d / pinchD);
+      }
+      pinchD = d;
+      moved = true;
+    } else if (pointers.size === 1 && zoom.s > 1.02) {
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 7) moved = true;
+      if (moved) { zoom.tx += dx; zoom.ty += dy; clampZoom(); applyZoom(); }
+    }
+  });
+  const endPointer = e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchD = 0;
+    if (moved) suppressTapUntil = Date.now() + 350;
+    if (pointers.size === 0) moved = false;
+  };
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = wrap.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 0.89);
+  }, { passive: false });
+  const btn = (id, fn) => {
+    const b = $(id);
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+  };
+  btn('z-in', () => { const r = wrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.4); });
+  btn('z-out', () => { const r = wrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.4); });
+  btn('z-reset', () => { zoom.s = 1; zoom.tx = 0; zoom.ty = 0; applyZoom(); });
+})();
+
+/* ---------- cartão do local (v4): a foto do lugar onde o peão está ---------- */
+function renderLocCard() {
+  const el = $('loc-card');
+  if (!el || !S) return;
+  let locId = null, cap = '';
+  const myPos = S.you && S.you.charId ? S.pawnPos[S.you.charId] : null;
+  const turnP = S.players.find(p => p.token === S.turnToken);
+  const turnPos = turnP && turnP.charId ? S.pawnPos[turnP.charId] : null;
+  if (S.phase === 'playing' && myPos && myPos.loc) { locId = myPos.loc; cap = 'Você está aqui'; }
+  else if (S.phase === 'playing' && turnPos && turnPos.loc) { locId = turnPos.loc; cap = turnP.name + ' está aqui'; }
+  if (!locId) { el.className = 'hidden'; el.innerHTML = ''; return; }
+  const l = locById(locId);
+  el.className = 'loccard';
+  el.innerHTML = `<img src="img/loc-${locId}.webp" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">Porto Sereno</div></div>`;
 }
 
 /* ================= JOGO ================= */
@@ -457,16 +634,23 @@ function renderGame() {
   $('my-cards').innerHTML = (me && me.hand.length)
     ? me.hand.map(id => {
         const [t, ref] = id.split(':');
-        const img = t === 'S' ? `<img src="img/${suspectById(ref).img}">` : '';
+        const img = t === 'S' ? `<img src="img/${suspectById(ref).img}">`
+                  : t === 'O' ? `<img class="objt" src="img/obj-${ref}.webp">`
+                  : `<img class="loct" src="img/loc-${ref}.webp">`;
         return `<span class="mcard">${img}${esc(cardName(id))}</span>`;
       }).join('')
     : '<span class="small">Você está assistindo como espectador.</span>';
 
   // pistas públicas
   $('pub-cards-wrap').style.display = S.publicCards.length ? '' : 'none';
-  $('pub-cards').innerHTML = S.publicCards.map(id => `<span class="mcard">${esc(cardName(id))}</span>`).join('');
+  $('pub-cards').innerHTML = S.publicCards.map(id => {
+    const [t, ref] = id.split(':');
+    const img = t === 'S' ? `<img src="img/${suspectById(ref).img}">` : t === 'O' ? `<img class="objt" src="img/obj-${ref}.webp">` : `<img class="loct" src="img/loc-${ref}.webp">`;
+    return `<span class="mcard">${img}${esc(cardName(id))}</span>`;
+  }).join('');
 
   buildBoard();
+  renderLocCard();
   renderActions(isMyTurn);
   renderDossier();
   $('logbox').innerHTML = S.log.map(e => `<div>${esc(e.text)}</div>`).join('');
@@ -500,12 +684,14 @@ function renderActions(isMyTurn) {
     p.innerHTML = `
       <div class="dicebox"><span class="die">${S.dice ? DIE[S.dice - 1] : ''}</span>
         <div><b>${S.dice}</b> no dado · <b>${S.moveLeft}</b> passo(s) restante(s)<br>
-        <span class="small">${myLoc ? 'Você está dentro de ' + esc(locById(myLoc).name) + ': saia por uma porta, pelas casas brilhantes.' : 'Toque nas casas brilhantes para andar; toque num local brilhante para entrar.'}</span></div></div>
+        <span class="small">${myLoc ? 'Você está dentro de ' + esc(locById(myLoc).name) + ': o caminho sai por uma porta, pelas casas brilhantes.' : 'Toque numa casa brilhante e o peão percorre o caminho até ela; a porta dourada de um local é o último passo para entrar.'}</span></div></div>
       ${myLoc && S.stepsTaken === 0 ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
       ${passBtn}
+      ${S.stepsTaken > 0 ? `<button id="btn-undo" class="sec">↩ Desfazer último passo</button>` : ''}
       <button id="btn-end" class="sec">Passar a vez</button>`;
     const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
     const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
+    const un = $('btn-undo'); if (un) un.onclick = () => send({ type: 'undo_step' });
     $('btn-end').onclick = () => send({ type: 'end_turn' });
     return;
   }
@@ -547,8 +733,12 @@ function renderDossier() {
     const rows = ids.map(id => {
       const out = marks[id] || mine.has(id) || pub.has(id);
       const tags = (mine.has(id) ? ' <span class="tag">minha</span>' : '') + (pub.has(id) ? ' <span class="tag pub">pública</span>' : '');
+      const [tp, ref] = id.split(':');
+      const thumb = tp === 'S' ? `<img class="thumb sus" src="img/${suspectById(ref).img}" alt="">`
+                  : tp === 'O' ? `<img class="thumb obj" src="img/obj-${ref}.webp" alt="">`
+                  : `<img class="thumb" src="img/loc-${ref}.webp" alt="">`;
       return `<tr class="${out ? 'out' : ''} ${mine.has(id) ? 'mine' : ''}" data-card="${id}">
-        <td>${esc(cardName(id))}${tags}</td><td class="mark">${out ? '✕' : ''}</td></tr>`;
+        <td>${thumb}${esc(cardName(id))}${tags}</td><td class="mark">${out ? '✕' : ''}</td></tr>`;
     }).join('');
     return `<h2>${title}</h2><table class="doss">${rows}</table>`;
   };
