@@ -1,9 +1,12 @@
 'use strict';
 /*
- * A Herança de Dona Márcia — protótipo v2
+ * A Herança de Dona Márcia — protótipo v3
  * Servidor autoritativo, zero dependências (HTTP + WebSocket implementados à mão).
  * v2: TABULEIRO visível de Porto Sereno (grade 21×17), DADO de 6 lados e
  * LOCOMOÇÃO casa a casa validada no servidor, com passagens secretas funcionais.
+ * v3: profissões e objetos-assinatura redefinidos pelo Juan — cada suspeito tem
+ * o seu objeto, os 11 locais ganharam os nomes novos e a passagem secreta nova
+ * liga a Sede das Empresas à Alfândega do Porto.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -18,67 +21,67 @@ const PUBLIC = path.join(__dirname, 'public');
 
 const SUSPECTS = [
   { id: 'juan',         name: 'Juan',         role: 'o Professor',    color: '#333333', colorName: 'preto',    origin: 'colegio',      img: 'juan.webp' },
-  { id: 'caio',         name: 'Caio',         role: 'o DJ',           color: '#7a4a21', colorName: 'marrom',   origin: 'clube',        img: 'caio.webp' },
-  { id: 'camila',       name: 'Camila',       role: 'a Fotógrafa',    color: '#e77fa2', colorName: 'rosa',     origin: 'estudio',      img: 'camila.webp' },
-  { id: 'izaias',       name: 'Izaías',       role: 'o Treinador',    color: '#e8e8e8', colorName: 'branco',   origin: 'academia',     img: 'izaias.webp' },
-  { id: 'lorena',       name: 'Lorena',       role: 'a Cantora',      color: '#c1272d', colorName: 'vermelho', origin: 'teatro',       img: 'lorena.webp' },
+  { id: 'caio',         name: 'Caio',         role: 'o Enfermeiro',   color: '#7a4a21', colorName: 'marrom',   origin: 'clinica',      img: 'caio.webp' },
+  { id: 'camila',       name: 'Camila',       role: 'a Administradora', color: '#e77fa2', colorName: 'rosa',    origin: 'sede',         img: 'camila.webp' },
+  { id: 'izaias',       name: 'Izaías',       role: 'o Trainee de Comex', color: '#e8e8e8', colorName: 'branco', origin: 'alfandega',    img: 'izaias.webp' },
+  { id: 'lorena',       name: 'Lorena',       role: 'a Psicóloga',    color: '#c1272d', colorName: 'vermelho', origin: 'consultorio',  img: 'lorena.webp' },
   { id: 'duth',         name: 'Duth',         role: 'o Churrasqueiro',color: '#2e7d32', colorName: 'verde',    origin: 'churrascaria', img: 'pai.webp' },
-  { id: 'adriana',      name: 'Adriana',      role: 'a Artesã',       color: '#d9a400', colorName: 'amarelo',  origin: 'atelie',       img: 'adriana.webp' },
-  { id: 'maria-claudia',name: 'Maria Cláudia',role: 'a Florista',     color: '#2456a6', colorName: 'azul',     origin: 'floricultura', img: 'maria-claudia.webp' },
+  { id: 'adriana',      name: 'Adriana',      role: 'a Governanta',   color: '#d9a400', colorName: 'amarelo',  origin: 'escritorio',   img: 'adriana.webp' },
+  { id: 'maria-claudia',name: 'Maria Cláudia',role: 'a Cozinheira',   color: '#2456a6', colorName: 'azul',     origin: 'restaurante',  img: 'maria-claudia.webp' },
 ];
 
-// 8 objetos — adaptados da lista do documento de conceito ao cenário de Porto Sereno.
+// 8 objetos — os objetos-assinatura de cada suspeito (v3, decisão do Juan).
 const OBJECTS = [
-  { id: 'peso',       name: 'Peso de papel de mármore' },
-  { id: 'candelabro', name: 'Candelabro de latão' },
-  { id: 'garrafa',    name: 'Garrafa de rum do porto' },
-  { id: 'corda',      name: 'Corda de piano' },
-  { id: 'chave',      name: 'Chave de boca do chefe de máquinas' },
-  { id: 'tesoura',    name: 'Tesoura de poda' },
-  { id: 'sino',       name: 'Sino de bordo de bronze' },
-  { id: 'tinta',      name: 'Frasco de tinta do cartório' },
+  { id: 'apagador', name: 'Apagador de madeira' },
+  { id: 'seringa',  name: 'Seringa com ácido' },
+  { id: 'caneta',   name: 'Caneta-tinteiro de ouro' },
+  { id: 'papelada', name: 'Papelada alfandegária' },
+  { id: 'carimbo',  name: 'Carimbo de receita controlada' },
+  { id: 'espeto',   name: 'Espeto de churrasco' },
+  { id: 'cloche',   name: 'Cloche de prata' },
+  { id: 'rolo',     name: 'Rolo de macarrão' },
 ];
 
 const LOCATIONS = [
   { id: 'casarao',      name: 'Casarão das Marés' },
   { id: 'colegio',      name: 'Colégio Farol do Saber' },
-  { id: 'clube',        name: 'Clube Noturno Maré Cheia' },
-  { id: 'estudio',      name: 'Estúdio Lume' },
-  { id: 'academia',     name: 'Academia Porto Forte' },
-  { id: 'teatro',       name: 'Teatro-Cabaré Ondina' },
+  { id: 'clinica',      name: 'Clínica Boa Maré' },
+  { id: 'sede',         name: 'Sede das Empresas' },
+  { id: 'alfandega',    name: 'Alfândega do Porto' },
+  { id: 'consultorio',  name: 'Consultório Serena' },
   { id: 'churrascaria', name: 'Churrascaria Brasa do Porto' },
-  { id: 'atelie',       name: 'Ateliê Mãos de Ouro' },
-  { id: 'floricultura', name: 'Floricultura Sempre-Viva' },
+  { id: 'escritorio',   name: 'Escritório do Casarão' },
+  { id: 'restaurante',  name: 'Restaurante Sabor do Porto' },
   { id: 'trapiche',     name: 'Trapiche do Porto' },
   { id: 'cartorio',     name: 'Cartório de Notas' },
 ];
 
 // Passagens secretas de Porto Sereno (pares).
-const PASSAGES = [ ['casarao', 'trapiche'], ['teatro', 'clube'] ];
+const PASSAGES = [ ['casarao', 'trapiche'], ['sede', 'alfandega'] ];
 
 /* ---------------- O TABULEIRO ----------------
  * Grade 21×17. Cada local ocupa um retângulo (x, y, w, h em células).
  * Toda célula fora dos retângulos é rua caminhável.
  * "doors" = células do próprio local por onde se entra/sai (encostam numa rua).
- * Disposição (mapa mental):
- *   topo:    Colégio | Casarão das Marés | Teatro-Cabaré Ondina
- *   meio:    Estúdio Lume | (praça central) | Cartório de Notas
- *   baixo:   Academia | Clube Noturno
- *   base:    Churrascaria | Ateliê | Floricultura | Trapiche do Porto (no cais)
+ * Disposição (mapa mental, v3 — mesmas posições da v2, nomes novos):
+ *   topo:    Colégio | Casarão das Marés | Consultório Serena
+ *   meio:    Sede das Empresas | (praça central) | Cartório de Notas
+ *   baixo:   Alfândega do Porto | Clínica Boa Maré
+ *   base:    Churrascaria | Escritório do Casarão | Restaurante | Trapiche (no cais)
  */
 const BOARD = {
   w: 21, h: 17,
   locs: {
     colegio:      { x: 0,  y: 0,  w: 5, h: 3, doors: [[4, 1], [2, 2]] },
     casarao:      { x: 8,  y: 0,  w: 5, h: 4, doors: [[8, 1], [10, 3]] },
-    teatro:       { x: 16, y: 0,  w: 5, h: 3, doors: [[16, 1], [18, 2]] },
-    estudio:      { x: 0,  y: 4,  w: 4, h: 3, doors: [[3, 5], [1, 4], [1, 6]] },
+    consultorio:  { x: 16, y: 0,  w: 5, h: 3, doors: [[16, 1], [18, 2]] },
+    sede:         { x: 0,  y: 4,  w: 4, h: 3, doors: [[3, 5], [1, 4], [1, 6]] },
     cartorio:     { x: 17, y: 4,  w: 4, h: 3, doors: [[17, 5], [19, 4]] },
-    academia:     { x: 0,  y: 8,  w: 5, h: 3, doors: [[4, 9], [2, 10]] },
-    clube:        { x: 16, y: 8,  w: 5, h: 3, doors: [[16, 9], [18, 10]] },
+    alfandega:    { x: 0,  y: 8,  w: 5, h: 3, doors: [[4, 9], [2, 10]] },
+    clinica:      { x: 16, y: 8,  w: 5, h: 3, doors: [[16, 9], [18, 10]] },
     churrascaria: { x: 0,  y: 12, w: 5, h: 3, doors: [[4, 13], [2, 12]] },
-    atelie:       { x: 6,  y: 12, w: 4, h: 3, doors: [[7, 12], [9, 13]] },
-    floricultura: { x: 11, y: 12, w: 4, h: 3, doors: [[12, 12], [11, 13], [14, 13]] },
+    escritorio:   { x: 6,  y: 12, w: 4, h: 3, doors: [[7, 12], [9, 13]] },
+    restaurante:  { x: 11, y: 12, w: 4, h: 3, doors: [[12, 12], [11, 13], [14, 13]] },
     trapiche:     { x: 16, y: 12, w: 5, h: 4, doors: [[16, 13], [18, 12]] },
   },
 };

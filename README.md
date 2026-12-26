@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v2
+# A Herança de Dona Márcia — Protótipo jogável v3
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -8,6 +8,17 @@ Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
 **tabuleiro visível, dado e locomoção de verdade** — nada de teleporte entre
 locais. O mapa de Porto Sereno é um SVG desenhado no cliente (grade 21×17),
 o dado é rolado no servidor e cada passo é validado por ele.
+
+**Novidade da v3 (redefinição do Juan):** profissões e objetos novos — Caio é
+o Enfermeiro, Camila a Administradora, Izaías o Trainee de Comex, Lorena a
+Psicóloga, Adriana a Governanta e Maria Cláudia a Cozinheira. Os **8 objetos
+do jogo são os objetos-assinatura** de cada suspeito (apagador de madeira,
+seringa com ácido, caneta-tinteiro de ouro, papelada alfandegária, carimbo de
+receita controlada, espeto de churrasco, cloche de prata, rolo de macarrão) e
+os locais ganharam os nomes novos: Clínica Boa Maré, Sede das Empresas,
+Alfândega do Porto, Consultório Serena, Escritório do Casarão e Restaurante
+Sabor do Porto. A passagem secreta nova liga a **Sede das Empresas à
+Alfândega do Porto**.
 
 ## Como rodar
 
@@ -24,18 +35,19 @@ Abra `http://localhost:8734` no navegador.
   toda casa fora deles é **rua caminhável** (194 casas de rua, tudo conectado).
 - Cada local tem **portas** (células do próprio local encostadas numa rua):
   é por elas que se entra e sai. Entrar num local **encerra o movimento**.
-- Disposição: no topo, Colégio, Casarão das Marés e Teatro-Cabaré Ondina;
-  no meio, Estúdio Lume, a praça central (com fonte) e o Cartório de Notas;
-  embaixo, Academia e Clube Noturno; na base, Churrascaria, Ateliê,
-  Floricultura e o Trapiche do Porto, no cais.
+- Disposição: no topo, Colégio, Casarão das Marés e Consultório Serena;
+  no meio, Sede das Empresas, a praça central (com fonte) e o Cartório de
+  Notas; embaixo, Alfândega do Porto e Clínica Boa Maré; na base,
+  Churrascaria, Escritório do Casarão, Restaurante Sabor do Porto e o
+  Trapiche do Porto, no cais.
 - Distâncias: o local vizinho mais perto fica a **2–4 passos** de qualquer
   local — com dados de 1–6, cruzar a cidade leva de um a três turnos.
 - **Passagens secretas funcionais** (traço dourado tracejado no mapa):
-  Casarão das Marés ⇄ Trapiche do Porto · Teatro-Cabaré Ondina ⇄ Clube
-  Noturno Maré Cheia.
-- Cada peão **começa no seu local de origem** (o Professor no Colégio, o DJ
-  no Clube etc.) e aparece sobre o mapa como retrato circular com a cor do
-  personagem, visível a todos, andando casa a casa.
+  Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega
+  do Porto.
+- Cada peão **começa no seu local de origem** (o Professor no Colégio, o
+  Enfermeiro na Clínica etc.) e aparece sobre o mapa como retrato circular
+  com a cor do personagem, visível a todos, andando casa a casa.
 
 ## Como jogar (passo a passo para a família)
 
@@ -96,10 +108,10 @@ sincronizados para o repositório que o Render reconstrói sozinho.
 
 - **Um dado só** (o conceito clássico usa um dado de 6; mantido) e movimento
   casa a casa ortogonal — sem diagonais.
-- **Objetos adaptados**: a lista de 8 objetos do documento de conceito era
-  temática de Vila Aurora; foi adaptada a Porto Sereno (ex.: "chave de boca da
-  ferrovia" → "chave de boca do chefe de máquinas"; "sino de mão" → "sino de
-  bordo de bronze"), mantendo a afinidade narrativa.
+- **Objetos-assinatura (v3)**: os objetos genéricos da v1/v2 (peso de papel,
+  candelabro, garrafa de rum, corda de piano, chave de boca, sino de bordo,
+  frasco de tinta, tesoura de poda) saíram; cada objeto agora pertence a um
+  suspeito e à sua profissão — o que também amarra cada objeto a um motivo.
 - **Acusação livre**: pode ser feita em qualquer fase do próprio turno
   (não precisa estar dentro do local acusado).
 - **Desmentido de jogador desconectado**: se quem deve desmentir estiver
