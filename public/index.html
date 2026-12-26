@@ -263,7 +263,7 @@
         </div>
       </div>
       <div id="loc-card" class="hidden"></div>
-      <p class="small">O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele (a casa dourada). Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
+      <p class="small">O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
     </div>
 
     <div class="gsec">
@@ -960,7 +960,7 @@ function buildBoard() {
   let g = '';
   // v4: o fundo é a arte fotorrealista (img#board-art, inspirada em Bangu e
   // Campo Grande); o SVG desenha só a grade discreta das casas de rua, os
-  // locais com nome/portas e os destaques — um mapa só, em duas camadas.
+  // locais com nome, as setas das entradas e os destaques — um mapa só, em duas camadas.
   // v7: sobre a arte vai o véu branco (div#board-veil, ~60–68% de branco):
   // o bairro vira fundo claro apenas sugerido, e a grade ganha um traço
   // um pouco mais firme para continuar legível sobre o claro.
@@ -995,10 +995,36 @@ function buildBoard() {
     // moldura fina e elegante (dupla: dourada por fora, clara por dentro)
     g += `<rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" fill="none" stroke="#8a6d2f" stroke-width="2.5" rx="4"/>`;
     g += `<rect x="${px + 5.5}" y="${py + 5.5}" width="${pw - 11}" height="${ph - 11}" fill="none" stroke="rgba(243,234,210,0.55)" stroke-width="1" rx="3"/>`;
-    // portas (as de sempre: casa escura de maçaneta dourada)
-    for (const [dx, dy] of r.doors) {
-      g += `<rect x="${dx * CELL + 3}" y="${dy * CELL + 3}" width="${CELL - 6}" height="${CELL - 6}" fill="#2e2119" stroke="#c9a44a" stroke-width="1.5" rx="2"/>`;
-      g += `<circle cx="${dx * CELL + CELL - 9}" cy="${dy * CELL + CELL / 2}" r="1.8" fill="#c9a44a"/>`;
+  }
+  // v8.1: as entradas NÃO se desenham mais sobre o local — o interior e a
+  // faixa do nome ficam completamente limpos. Cada porta vira uma SETA
+  // DUPLA dourada (entra ⇄ sai) desenhada na casa de RUA vizinha à porta,
+  // encostada na borda do estabelecimento e orientada na direção da porta
+  // (horizontal ou vertical, conforme o lado por onde se entra). Quando
+  // duas portas frente a frente partilham a mesma casa de rua (os
+  // corredores entre locais vizinhos), um marcador só, centrado na casa,
+  // serve às duas — daí a deduplicação por casa+orientação.
+  {
+    const drawnDoors = new Set();
+    for (const r of Object.values(B.locs)) {
+      for (const [dx, dy] of r.doors) {
+        for (const [ox, oy] of DIRS4) {
+          const sx = dx + ox, sy = dy + oy;
+          if (!bIsStreet(sx, sy)) continue;
+          const horiz = oy === 0;
+          const mk = sx + ',' + sy + ',' + (horiz ? 'h' : 'v');
+          if (drawnDoors.has(mk)) continue;
+          drawnDoors.add(mk);
+          const cxp = (sx + 0.5) * CELL, cyp = (sy + 0.5) * CELL;
+          const half = CELL * 0.30, ah = 4.6, aw = ah * 0.62;
+          const d = horiz
+            ? `M ${cxp - half} ${cyp} L ${cxp + half} ${cyp} M ${cxp - half} ${cyp} l ${ah} ${-aw} M ${cxp - half} ${cyp} l ${ah} ${aw} M ${cxp + half} ${cyp} l ${-ah} ${-aw} M ${cxp + half} ${cyp} l ${-ah} ${aw}`
+            : `M ${cxp} ${cyp - half} L ${cxp} ${cyp + half} M ${cxp} ${cyp - half} l ${-aw} ${ah} M ${cxp} ${cyp - half} l ${aw} ${ah} M ${cxp} ${cyp + half} l ${-aw} ${-ah} M ${cxp} ${cyp + half} l ${aw} ${-ah}`;
+          // halo claro por baixo e o traço dourado por cima: lê-se sobre o véu
+          g += `<path d="${d}" fill="none" stroke="#fdf6dd" stroke-width="4.8" stroke-linecap="round" opacity="0.95"/>`;
+          g += `<path d="${d}" fill="none" stroke="#96742a" stroke-width="2.4" stroke-linecap="round"/>`;
+        }
+      }
     }
   }
   // destaques de movimento (por cima de tudo): TODAS as casas alcançáveis
@@ -1242,7 +1268,7 @@ function renderActions(isMyTurn) {
     p.innerHTML = `
       <div class="dicebox"><span class="die">${S.dice ? DIE[S.dice - 1] : ''}</span>
         <div><b>${S.dice}</b> no dado · <b>${S.moveLeft}</b> passo(s) restante(s)<br>
-        <span class="small">${myLoc ? 'Você está dentro de ' + esc(locById(myLoc).name) + ': o caminho sai por uma porta, pelas casas brilhantes.' : 'Toque numa casa brilhante e o peão percorre o caminho até ela; a porta dourada de um local é o último passo para entrar.'}</span></div></div>
+        <span class="small">${myLoc ? 'Você está dentro de ' + esc(locById(myLoc).name) + ': o caminho sai por uma porta, pelas casas brilhantes.' : 'Toque numa casa brilhante e o peão percorre o caminho até ela; a entrada de um local — onde está a seta dupla dourada na rua, encostada nele — é o último passo para entrar.'}</span></div></div>
       ${myLoc && S.stepsTaken === 0 ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
       ${passBtn}
       ${S.stepsTaken > 0 ? `<button id="btn-undo" class="sec">↩ Desfazer último passo</button>` : ''}
