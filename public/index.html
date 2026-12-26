@@ -100,17 +100,11 @@
   .pcard.mini .pc-name{font-size:12.5px}
   .pcard.mini .pc-sub{display:none}
   .pcard.mini .pc-body{padding:5px 7px 7px}
-  .badge{display:inline-block; font-size:10.5px; font-weight:bold; letter-spacing:1.2px; text-transform:uppercase;
-         padding:2px 8px; border-radius:9px; color:#fdf6e0; margin-bottom:4px}
-  .badge.pessoa{background:#8e2323}
-  .badge.objeto{background:#14424a}
-  .badge.lugar{background:#a07d2c; color:#241a05}
   /* modal da carta ampliada */
   #modal-card .bigart{width:min(74vw,300px); aspect-ratio:3/4; object-fit:cover; display:block; margin:0 auto;
          border:2px solid var(--gold); border-radius:8px; box-shadow:0 8px 26px rgba(0,0,0,.5)}
   #modal-card .bc-name{font-size:21px; font-weight:bold; text-align:center; margin-top:10px; line-height:1.2}
   #modal-card .bc-sub{text-align:center; margin-top:2px}
-  #modal-card .bc-badge{text-align:center; margin-top:8px}
   .shown img.shown-art{width:150px; aspect-ratio:3/4; object-fit:cover; border-radius:6px; border:1px solid var(--gold); display:block; margin:0 auto 8px}
   #disprove-opts button{display:flex; align-items:center; gap:10px; text-align:left}
   #disprove-opts button img{width:40px; height:53px; object-fit:cover; border-radius:3px; border:1px solid #6d5518}
@@ -258,7 +252,6 @@
   <div class="sheet">
     <div class="center"><span class="stamp">CARTA</span></div>
     <img class="bigart" id="bc-art" src="" alt="">
-    <div class="bc-badge"><span class="badge" id="bc-badge"></span></div>
     <div class="bc-name" id="bc-name"></div>
     <p class="small bc-sub" id="bc-sub"></p>
     <button id="btn-card-close">Fechar</button>
@@ -312,25 +305,23 @@ function cardName(id) {
 function suspectById(id) { return S.catalog.suspects.find(x => x.id === id); }
 function locById(id) { return S.catalog.locations.find(x => x.id === id); }
 
-/* ---------- v5: artes de carta e tipos ---------- */
-const CARD_TYPE = {
-  S: { key: 'pessoa', label: 'Pessoa', art: ref => 'img/card-pessoa-' + ref + '.webp' },
-  O: { key: 'objeto', label: 'Objeto', art: ref => 'img/card-objeto-' + ref + '.webp' },
-  L: { key: 'lugar',  label: 'Lugar',  art: ref => 'img/card-lugar-' + ref + '.webp' },
+/* ---------- v5.1: artes de carta (sem selo de tipo — o tipo é óbvio pelo desenho) ---------- */
+const CARD_ART = {
+  S: ref => 'img/card-pessoa-' + ref + '.webp',
+  O: ref => 'img/card-objeto-' + ref + '.webp',
+  L: ref => 'img/card-lugar-' + ref + '.webp',
 };
 function cardParts(id) {
   const [t, ref] = id.split(':');
-  const meta = CARD_TYPE[t];
   let sub = '';
   if (t === 'S') { const s = suspectById(ref); sub = s ? s.role + ' · peão ' + s.colorName : ''; }
-  return { type: t, ref, label: meta.label, key: meta.key, art: meta.art(ref), name: cardName(id), sub };
+  return { type: t, ref, art: CARD_ART[t](ref), name: cardName(id), sub };
 }
 function pcardHTML(id, mini) {
   const c = cardParts(id);
   return `<button type="button" class="pcard ${mini ? 'mini' : ''}" data-view-card="${id}">
     <img src="${c.art}" alt="${esc(c.name)}" loading="lazy">
-    <span class="pc-body"><span class="badge ${c.key}">${c.label}</span>
-    <span class="pc-name" style="display:block">${esc(c.name)}</span>
+    <span class="pc-body"><span class="pc-name" style="display:block">${esc(c.name)}</span>
     ${c.sub ? `<span class="pc-sub" style="display:block">${esc(c.sub)}</span>` : ''}</span></button>`;
 }
 function bindCardViews(root) {
@@ -341,7 +332,6 @@ function bindCardViews(root) {
 function openCard(id) {
   const c = cardParts(id);
   $('bc-art').src = c.art;
-  const b = $('bc-badge'); b.textContent = c.label; b.className = 'badge ' + c.key;
   $('bc-name').textContent = c.name;
   $('bc-sub').textContent = c.sub || (c.type === 'L' ? 'Um dos lugares de Porto Sereno.' : c.type === 'O' ? 'Um dos objetos do caso.' : '');
   $('modal-card').classList.remove('hidden');
@@ -730,7 +720,7 @@ function renderGame() {
     b.textContent = 'Vez de ' + (turnP ? turnP.name : '…') + (S.turnPhase === 'disproof' ? ' — conferindo o desmentido…' : '');
   }
 
-  // minhas cartas — v5: cartas GRANDES, com arte, nome e tipo; toque amplia
+  // minhas cartas — v5: cartas GRANDES, com arte e nome; toque amplia (v5.1: sem selo de tipo)
   $('my-cards').innerHTML = (me && me.hand.length)
     ? me.hand.map(id => pcardHTML(id, false)).join('')
     : '<span class="small">Você está assistindo como espectador.</span>';
@@ -826,7 +816,7 @@ function renderDossier() {
       const out = marks[id] || mine.has(id) || pub.has(id);
       const tags = (mine.has(id) ? ' <span class="tag">minha</span>' : '') + (pub.has(id) ? ' <span class="tag pub">pública</span>' : '');
       const [tp, ref] = id.split(':');
-      const thumb = `<img class="thumb ${tp === 'L' ? '' : tp === 'O' ? 'obj' : 'sus'}" src="${CARD_TYPE[tp].art(ref)}" alt="">`;
+      const thumb = `<img class="thumb ${tp === 'L' ? '' : tp === 'O' ? 'obj' : 'sus'}" src="${CARD_ART[tp](ref)}" alt="">`;
       return `<tr class="${out ? 'out' : ''} ${mine.has(id) ? 'mine' : ''}" data-card="${id}">
         <td>${thumb}${esc(cardName(id))}${tags}</td><td class="mark">${out ? '✕' : ''}</td></tr>`;
     }).join('');
