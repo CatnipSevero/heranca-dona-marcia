@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v6
+# A Herança de Dona Márcia — Protótipo jogável v7
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -132,6 +132,31 @@ inteira acontece num aparelho só, que roda de mão em mão.
   página conseguiria ver os dados dos outros assentos; contra espiada
   casual — que é a ameaça real na mesa — a transição protege tudo. No
   modo online, ao contrário, cada aparelho só recebe os próprios dados.
+
+**Novidade da v7 (pedidos do Juan sobre o visual do tabuleiro):**
+1. **Véu branco sobre o mapa** — sobre a arte aérea vai uma camada branca
+   bem transparente (div `#board-veil`, gradiente de ~68% a ~60% de branco):
+   o bairro vira um fundo claro e discreto, com ruas e quadras apenas
+   sugeridas, e os locais saltam aos olhos. A grade de casas ganhou traço
+   um pouco mais firme e as passagens secretas um dourado mais escuro,
+   para continuarem legíveis sobre o fundo claro.
+2. **Locais com interiores visíveis** — os 11 locais deixaram de ser um
+   retângulo colorido com ícone: cada um agora mostra o seu **interior**
+   (`board-loc-<id>.webp`, gerado por IA no clima noir quente do jogo),
+   como os cômodos do jogo clássico de dedução — o Casarão com a sala de
+   estar e o baú de marinheiro, o Colégio com carteiras e lousa, a Clínica
+   com maca e armário de remédios, o Trapiche com deque, barris e barco. A
+   imagem ocupa a área inteira do estabelecimento, com moldura dourada
+   fina, o nome numa faixa elegante na base e a porta dourada no lugar de
+   sempre. A mesma imagem aparece no cartão "Você está aqui"/"X está aqui".
+   As cartas (`card-*.webp`) e as artes `loc-*.webp` de outros lugares da
+   interface não mudaram. Origem das imagens em `public/img/CREDITOS.md`.
+3. **Correção das cartas duplicadas (a do print da família)** — a caixa da
+   carta (mão, públicas, ampliada e carta mostrada no desmentido) mostra
+   **só a arte da carta**, que já traz nome e profissão gravados: acabou o
+   painel de legenda embaixo repetindo o nome. A única informação que a
+   arte não mostra — a cor do peão de um suspeito — virou um ponto discreto
+   no canto superior da carta (e uma linha curta no modal ampliado).
 
 ## Como rodar
 
