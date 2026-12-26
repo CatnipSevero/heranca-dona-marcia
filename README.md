@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v5
+# A Herança de Dona Márcia — Protótipo jogável v5.1
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -57,6 +57,20 @@ Alfândega do Porto**.
    **Suas cartas** (só você vê), **Pistas públicas** (todos veem),
    **Seu dossiê** (suas anotações) e **Registro da partida** (o que já
    aconteceu, sem revelar cartas). O saguão ganhou as mesmas explicações.
+
+**Novidade da v5.1 (correção do Juan sobre as cartas da v5):** as 27 cartas
+foram redesenhadas num **molde único e rígido** — mesma geometria em todas
+(margens, janela de arte e faixa inferior idênticas) e ornamentos
+**espelhados por construção**, acabando com a assimetria da v5. A faixa
+inferior agora traz o **nome da carta gravado** em serifada dourada (nas
+pessoas, o ofício vai numa segunda linha menor). As fotos das pessoas
+ganharam grade quente, vinheta escura nas bordas e fusão da base com o
+fundo da carta, casando com o clima noir de objetos e lugares — **sem
+tocar em nenhum rosto**. E os **selos de tipo sumiram** da arte e da
+interface: nada de tag "Pessoa"/"Objeto"/"Lugar" em nenhuma exibição de
+carta — o tipo é óbvio pelo desenho. Script do molde:
+`~/workspace/detetive/build_cards_v51.py`; detalhes em
+`public/img/CREDITOS.md`.
 
 ## Como rodar
 
