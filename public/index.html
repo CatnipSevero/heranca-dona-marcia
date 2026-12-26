@@ -82,6 +82,38 @@
   .mycards{display:flex; flex-wrap:wrap; gap:6px}
   .mcard{background:var(--card); border:1px solid var(--gold); border-radius:4px; padding:5px 7px; font-size:13px; display:flex; align-items:center; gap:6px}
   .mcard img{width:26px; height:34px; object-fit:cover; border-radius:2px}
+  /* ----- v5: seções da partida, cada uma com título + explicação ----- */
+  .gsec{margin-top:20px; padding:12px 12px 14px; background:rgba(255,250,235,.34);
+       border:1px solid #b89b5e88; border-top:3px solid var(--gold); border-radius:4px}
+  .gsec > h2{margin:0 0 2px; border-bottom:none; padding-bottom:0}
+  .sec-d{margin:0 0 10px; font-size:13.5px; font-style:italic; color:#5c4a2e; line-height:1.35}
+  .gsec .logbox{margin:0}
+  /* ----- v5: cartas grandes (minhas) e médias (públicas) ----- */
+  .hand{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .hand.pub{grid-template-columns:repeat(3,1fr); gap:9px}
+  .pcard{background:#241a10; border:2px solid var(--gold); border-radius:8px; overflow:hidden;
+         cursor:pointer; box-shadow:0 5px 16px rgba(20,12,4,.45); text-align:left; padding:0; margin:0; width:100%}
+  .pcard img{width:100%; aspect-ratio:3/4; object-fit:cover; display:block}
+  .pcard .pc-body{background:linear-gradient(180deg,#f7efdb,var(--card)); padding:7px 9px 9px}
+  .pcard .pc-name{font-weight:bold; font-size:15.5px; line-height:1.2; color:var(--ink)}
+  .pcard .pc-sub{font-size:12.5px; font-style:italic; color:#5c4a2e; line-height:1.25}
+  .pcard.mini .pc-name{font-size:12.5px}
+  .pcard.mini .pc-sub{display:none}
+  .pcard.mini .pc-body{padding:5px 7px 7px}
+  .badge{display:inline-block; font-size:10.5px; font-weight:bold; letter-spacing:1.2px; text-transform:uppercase;
+         padding:2px 8px; border-radius:9px; color:#fdf6e0; margin-bottom:4px}
+  .badge.pessoa{background:#8e2323}
+  .badge.objeto{background:#14424a}
+  .badge.lugar{background:#a07d2c; color:#241a05}
+  /* modal da carta ampliada */
+  #modal-card .bigart{width:min(74vw,300px); aspect-ratio:3/4; object-fit:cover; display:block; margin:0 auto;
+         border:2px solid var(--gold); border-radius:8px; box-shadow:0 8px 26px rgba(0,0,0,.5)}
+  #modal-card .bc-name{font-size:21px; font-weight:bold; text-align:center; margin-top:10px; line-height:1.2}
+  #modal-card .bc-sub{text-align:center; margin-top:2px}
+  #modal-card .bc-badge{text-align:center; margin-top:8px}
+  .shown img.shown-art{width:150px; aspect-ratio:3/4; object-fit:cover; border-radius:6px; border:1px solid var(--gold); display:block; margin:0 auto 8px}
+  #disprove-opts button{display:flex; align-items:center; gap:10px; text-align:left}
+  #disprove-opts button img{width:40px; height:53px; object-fit:cover; border-radius:3px; border:1px solid #6d5518}
   table.doss{width:100%; border-collapse:collapse; font-size:15px}
   table.doss td{padding:6px 4px; border-bottom:1px solid #b89b5e66; cursor:pointer}
   table.doss td.mark{text-align:center; width:34px; font-weight:bold; color:var(--red); font-size:17px}
@@ -127,10 +159,13 @@
     <p class="sub">Compartilhe o código com a família:</p>
     <div class="code" id="lob-code"></div>
     <h2>Quem é você?</h2>
+    <p class="sec-d">O nome que a família vai ver na mesa.</p>
     <input type="text" id="my-name" placeholder="Seu nome (ex.: Tia, Primo, Pai…)" maxlength="24">
     <h2>Escolha seu personagem</h2>
+    <p class="sec-d">O suspeito que você vai representar — e defender — nesta partida.</p>
     <div class="chars" id="char-grid"></div>
     <h2>Na sala</h2>
+    <p class="sec-d">Quem já entrou e qual personagem cada um pegou.</p>
     <div class="plist" id="lob-players"></div>
     <button id="btn-start" class="hidden">Iniciar o caso</button>
     <p class="small" id="lob-hint"></p>
@@ -142,37 +177,55 @@
     <h1 style="font-size:20px">A Herança de Dona Márcia</h1>
     <div id="game-banner" class="banner"></div>
 
-    <h2>Minhas cartas <span class="small">(só você vê)</span></h2>
-    <div class="mycards" id="my-cards"></div>
-    <div id="pub-cards-wrap">
-      <h2>Pistas públicas</h2>
-      <div class="mycards" id="pub-cards"></div>
+    <div class="gsec">
+      <h2>🗺️ O tabuleiro</h2>
+      <p class="sec-d">É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.</p>
+      <div id="board-wrap">
+        <div id="board-zoom">
+          <img id="board-art" src="img/mapa.webp" alt="" draggable="false">
+          <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de Porto Sereno"></svg>
+          <div id="pawn-layer"></div>
+        </div>
+        <div id="zoom-ctl">
+          <button id="z-in" type="button" title="Ampliar">+</button>
+          <button id="z-out" type="button" title="Reduzir">−</button>
+          <button id="z-reset" type="button" title="Recentrar">⌂</button>
+        </div>
+      </div>
+      <div id="loc-card" class="hidden"></div>
+      <p class="small">O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele (a casa dourada). Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
     </div>
 
-    <h2>Porto Sereno — o tabuleiro</h2>
-    <div id="board-wrap">
-      <div id="board-zoom">
-        <img id="board-art" src="img/mapa.webp" alt="" draggable="false">
-        <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de Porto Sereno"></svg>
-        <div id="pawn-layer"></div>
-      </div>
-      <div id="zoom-ctl">
-        <button id="z-in" type="button" title="Ampliar">+</button>
-        <button id="z-out" type="button" title="Reduzir">−</button>
-        <button id="z-reset" type="button" title="Recentrar">⌂</button>
-      </div>
+    <div class="gsec">
+      <h2>🎲 Ações</h2>
+      <p class="sec-d">Os botões do seu turno ficam aqui: rolar o dado, andar, sugerir, acusar ou passar a vez. O aviso no topo da tela diz de quem é a vez.</p>
+      <div id="action-panel"></div>
     </div>
-    <div id="loc-card" class="hidden"></div>
-    <p class="small">Role o dado e toque numa casa brilhante: o peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele (a casa dourada). Errou a rota? Use “Desfazer último passo”. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
 
-    <div id="action-panel"></div>
+    <div class="gsec">
+      <h2>🃏 Suas cartas</h2>
+      <p class="sec-d">As cartas que você recebeu no início da partida — só você vê esta área. Toque numa carta para vê-la ampliada.</p>
+      <div class="hand" id="my-cards"></div>
+    </div>
 
-    <h2>Meu dossiê <span class="small">(toque para riscar)</span></h2>
-    <div id="dossier"></div>
-    <button class="sec" id="btn-clear-marks">Limpar minhas marcas</button>
+    <div class="gsec" id="pub-cards-wrap">
+      <h2>👀 Pistas públicas</h2>
+      <p class="sec-d">Cartas que sobraram na distribuição: todo mundo pode ver — elas não estão na mão de ninguém nem no envelope.</p>
+      <div class="hand pub" id="pub-cards"></div>
+    </div>
 
-    <h2>Registro da mesa</h2>
-    <div class="logbox" id="logbox"></div>
+    <div class="gsec">
+      <h2>📋 Seu dossiê</h2>
+      <p class="sec-d">Sua folha de investigação: toque numa linha para riscar o que você já descartou. Suas cartas e as pistas públicas já vêm riscadas.</p>
+      <div id="dossier"></div>
+      <button class="sec" id="btn-clear-marks">Limpar minhas marcas</button>
+    </div>
+
+    <div class="gsec">
+      <h2>🕰️ Registro da partida</h2>
+      <p class="sec-d">O que já aconteceu na mesa: quem andou, quem sugeriu e quem desmentiu quem — sem nunca revelar as cartas.</p>
+      <div class="logbox" id="logbox"></div>
+    </div>
 
     <button id="btn-lobby-again" class="sec hidden">Voltar ao saguão (anfitrião)</button>
   </section>
@@ -197,6 +250,18 @@
     <div class="shown" id="shown-txt"></div>
     <p class="small">Ela já foi riscada no seu dossiê (você pode desmarcar se quiser).</p>
     <button id="btn-shown-ok">Anotado</button>
+  </div>
+</div>
+
+<!-- MODAL CARTA AMPLIADA (v5) -->
+<div id="modal-card" class="modal hidden">
+  <div class="sheet">
+    <div class="center"><span class="stamp">CARTA</span></div>
+    <img class="bigart" id="bc-art" src="" alt="">
+    <div class="bc-badge"><span class="badge" id="bc-badge"></span></div>
+    <div class="bc-name" id="bc-name"></div>
+    <p class="small bc-sub" id="bc-sub"></p>
+    <button id="btn-card-close">Fechar</button>
   </div>
 </div>
 
@@ -228,8 +293,8 @@ function onMsg(m) {
   if (m.type === 'pawn_path') { startPawnAnim(m.charId, m.cells); return; }
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
-    const c = cardName(m.card);
-    $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><b>' + esc(c) + '</b>';
+    const c = cardParts(m.card);
+    $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt=""><b>' + esc(c.name) + '</b>';
     $('modal-shown').classList.remove('hidden');
     setMark(m.card, true);
     return;
@@ -246,6 +311,41 @@ function cardName(id) {
 }
 function suspectById(id) { return S.catalog.suspects.find(x => x.id === id); }
 function locById(id) { return S.catalog.locations.find(x => x.id === id); }
+
+/* ---------- v5: artes de carta e tipos ---------- */
+const CARD_TYPE = {
+  S: { key: 'pessoa', label: 'Pessoa', art: ref => 'img/card-pessoa-' + ref + '.webp' },
+  O: { key: 'objeto', label: 'Objeto', art: ref => 'img/card-objeto-' + ref + '.webp' },
+  L: { key: 'lugar',  label: 'Lugar',  art: ref => 'img/card-lugar-' + ref + '.webp' },
+};
+function cardParts(id) {
+  const [t, ref] = id.split(':');
+  const meta = CARD_TYPE[t];
+  let sub = '';
+  if (t === 'S') { const s = suspectById(ref); sub = s ? s.role + ' · peão ' + s.colorName : ''; }
+  return { type: t, ref, label: meta.label, key: meta.key, art: meta.art(ref), name: cardName(id), sub };
+}
+function pcardHTML(id, mini) {
+  const c = cardParts(id);
+  return `<button type="button" class="pcard ${mini ? 'mini' : ''}" data-view-card="${id}">
+    <img src="${c.art}" alt="${esc(c.name)}" loading="lazy">
+    <span class="pc-body"><span class="badge ${c.key}">${c.label}</span>
+    <span class="pc-name" style="display:block">${esc(c.name)}</span>
+    ${c.sub ? `<span class="pc-sub" style="display:block">${esc(c.sub)}</span>` : ''}</span></button>`;
+}
+function bindCardViews(root) {
+  root.querySelectorAll('[data-view-card]').forEach(el => {
+    el.onclick = () => openCard(el.dataset.viewCard);
+  });
+}
+function openCard(id) {
+  const c = cardParts(id);
+  $('bc-art').src = c.art;
+  const b = $('bc-badge'); b.textContent = c.label; b.className = 'badge ' + c.key;
+  $('bc-name').textContent = c.name;
+  $('bc-sub').textContent = c.sub || (c.type === 'L' ? 'Um dos lugares de Porto Sereno.' : c.type === 'O' ? 'Um dos objetos do caso.' : '');
+  $('modal-card').classList.remove('hidden');
+}
 
 function showErr(msg) {
   const e = $('home-err'); e.textContent = msg; e.style.display = 'block';
@@ -630,24 +730,16 @@ function renderGame() {
     b.textContent = 'Vez de ' + (turnP ? turnP.name : '…') + (S.turnPhase === 'disproof' ? ' — conferindo o desmentido…' : '');
   }
 
-  // minhas cartas
+  // minhas cartas — v5: cartas GRANDES, com arte, nome e tipo; toque amplia
   $('my-cards').innerHTML = (me && me.hand.length)
-    ? me.hand.map(id => {
-        const [t, ref] = id.split(':');
-        const img = t === 'S' ? `<img src="img/${suspectById(ref).img}">`
-                  : t === 'O' ? `<img class="objt" src="img/obj-${ref}.webp">`
-                  : `<img class="loct" src="img/loc-${ref}.webp">`;
-        return `<span class="mcard">${img}${esc(cardName(id))}</span>`;
-      }).join('')
+    ? me.hand.map(id => pcardHTML(id, false)).join('')
     : '<span class="small">Você está assistindo como espectador.</span>';
+  bindCardViews($('my-cards'));
 
-  // pistas públicas
+  // pistas públicas — mesmo tratamento, um pouco menores
   $('pub-cards-wrap').style.display = S.publicCards.length ? '' : 'none';
-  $('pub-cards').innerHTML = S.publicCards.map(id => {
-    const [t, ref] = id.split(':');
-    const img = t === 'S' ? `<img src="img/${suspectById(ref).img}">` : t === 'O' ? `<img class="objt" src="img/obj-${ref}.webp">` : `<img class="loct" src="img/loc-${ref}.webp">`;
-    return `<span class="mcard">${img}${esc(cardName(id))}</span>`;
-  }).join('');
+  $('pub-cards').innerHTML = S.publicCards.map(id => pcardHTML(id, true)).join('');
+  bindCardViews($('pub-cards'));
 
   buildBoard();
   renderLocCard();
@@ -734,9 +826,7 @@ function renderDossier() {
       const out = marks[id] || mine.has(id) || pub.has(id);
       const tags = (mine.has(id) ? ' <span class="tag">minha</span>' : '') + (pub.has(id) ? ' <span class="tag pub">pública</span>' : '');
       const [tp, ref] = id.split(':');
-      const thumb = tp === 'S' ? `<img class="thumb sus" src="img/${suspectById(ref).img}" alt="">`
-                  : tp === 'O' ? `<img class="thumb obj" src="img/obj-${ref}.webp" alt="">`
-                  : `<img class="thumb" src="img/loc-${ref}.webp" alt="">`;
+      const thumb = `<img class="thumb ${tp === 'L' ? '' : tp === 'O' ? 'obj' : 'sus'}" src="${CARD_TYPE[tp].art(ref)}" alt="">`;
       return `<tr class="${out ? 'out' : ''} ${mine.has(id) ? 'mine' : ''}" data-card="${id}">
         <td>${thumb}${esc(cardName(id))}${tags}</td><td class="mark">${out ? '✕' : ''}</td></tr>`;
     }).join('');
@@ -758,7 +848,7 @@ function renderDossier() {
 function showDisprove(m) {
   $('disprove-txt').textContent = m.suggesterName + ' sugeriu uma combinação e você tem uma das cartas.';
   $('disprove-opts').innerHTML = m.matches.map(id =>
-    `<button data-card="${id}">${esc(cardName(id))}</button>`).join('');
+    `<button data-card="${id}"><img src="${cardParts(id).art}" alt="">${esc(cardName(id))}</button>`).join('');
   document.querySelectorAll('#disprove-opts button').forEach(b => {
     b.onclick = () => { $('modal-disprove').classList.add('hidden'); send({ type: 'disprove', card: b.dataset.card }); };
   });
@@ -776,6 +866,8 @@ $('btn-join').onclick = () => {
 $('my-name').addEventListener('change', () => { if (S && S.you) send({ type: 'set_profile', name: $('my-name').value, charId: S.you.charId }); });
 $('btn-start').onclick = () => send({ type: 'start' });
 $('btn-shown-ok').onclick = () => $('modal-shown').classList.add('hidden');
+$('btn-card-close').onclick = () => $('modal-card').classList.add('hidden');
+$('modal-card').addEventListener('click', e => { if (e.target === $('modal-card')) $('modal-card').classList.add('hidden'); });
 $('btn-clear-marks').onclick = () => { marks = {}; localStorage.setItem(marksKey(), '{}'); renderDossier(); };
 $('btn-lobby-again').onclick = () => send({ type: 'back_to_lobby' });
 
