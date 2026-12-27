@@ -173,6 +173,47 @@
   #modal-exit{z-index:120}
   /* ----- v8: peões de ocupantes enfileirados no canto do local ----- */
   .bpawn.inloc{width:2.9%; border-width:2px; box-shadow:0 1px 4px rgba(0,0,0,.6)}
+  /* ----- v8.2: seletor de visual (peles) na tela inicial ----- */
+  .skin-pick{display:flex; gap:8px}
+  .skin-pick button{flex:1; margin:0}
+  .skin-btn.sel{border-color:var(--teal); background:#fff8e6; color:var(--ink); box-shadow:0 0 0 2px var(--gold)}
+  /* ----- v8.2: pele LUXO NOTURNO — TODAS as regras daqui levam
+     body.skin-luxo: sem a classe, nenhuma se aplica e o Clássico fica
+     exatamente como sempre foi. As artes (cartas, retratos) não mudam —
+     muda a moldura: painéis preto/chumbo com filetes dourados, títulos
+     dourados, texto claro, botões escuros de borda dourada. ----- */
+  body.skin-luxo{background:#0a0806; color:#ece1c4;
+        background-image:radial-gradient(ellipse at 50% 0%, #2a1f0e 0%, #0a0806 62%)}
+  body.skin-luxo .sheet{background:linear-gradient(180deg,#1c1712,#110d08); border-color:#c9a44a; color:#ece1c4;
+        box-shadow:0 10px 40px rgba(0,0,0,.8), inset 0 0 60px rgba(201,164,74,.06)}
+  body.skin-luxo h1{color:#eccf7d}
+  body.skin-luxo h2{border-bottom-color:#c9a44a; color:#e8c877}
+  body.skin-luxo .sub{color:#b3a077}
+  body.skin-luxo .small{color:#a08c5f}
+  body.skin-luxo .sec-d{color:#b3a077}
+  body.skin-luxo input[type=text]{background:#0e0b07; border-color:#8a6d2f; color:#f3ead2}
+  body.skin-luxo select{background:#0e0b07; border-color:#8a6d2f; color:#f3ead2}
+  body.skin-luxo button.sec{background:#231b0f; color:#ecd9a0; border-color:#a07d2c}
+  body.skin-luxo .skin-btn.sel{border-color:#e8c877; background:#2e2410; color:#f0d488; box-shadow:0 0 0 2px #a07d2c}
+  body.skin-luxo .code{background:#0e0b07; color:#e8c877; border-color:#a07d2c}
+  body.skin-luxo .char{background:rgba(236,217,160,.07)}
+  body.skin-luxo .char .rl{color:#a08c5f}
+  body.skin-luxo .char.sel{border-color:#e8c877; background:#2a2110; box-shadow:0 0 0 2px #a07d2c}
+  body.skin-luxo .plist .off{color:#77683f}
+  body.skin-luxo #board-wrap{background:#0d0a05; border-color:#c9a44a}
+  /* no lugar do véu branco, a névoa escura: o bairro noturno apenas sugerido */
+  body.skin-luxo #board-veil{background:linear-gradient(180deg, rgba(8,6,3,.58), rgba(8,6,3,.44))}
+  body.skin-luxo #zoom-ctl button{background:rgba(10,8,4,.92); color:#e8c877; border-color:#c9a44a}
+  body.skin-luxo .loccard, body.skin-luxo .dicebox, body.skin-luxo .mcard, body.skin-luxo .seatrow{background:#1e1810; border-color:#8a6d2f; color:#ece1c4}
+  body.skin-luxo .lc-cap{color:#c9a44a}
+  body.skin-luxo .lc-sub{color:#a08c5f}
+  body.skin-luxo .die{color:#e8c877}
+  body.skin-luxo .gsec{background:rgba(22,17,10,.78); border-color:#6d551866; border-top-color:#c9a44a}
+  body.skin-luxo table.doss td{border-bottom-color:#6d551866}
+  body.skin-luxo tr.out td:first-child{color:#8a7a52}
+  body.skin-luxo .logbox{border:1px solid #6d551866}
+  body.skin-luxo .shown{background:#1e1810; color:#ece1c4; border-color:#c9a44a}
+  body.skin-luxo .exit-link{color:#a08c5f}
 </style>
 </head>
 <body>
@@ -187,6 +228,12 @@
     <img src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
     <p class="small">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.</p>
     <div id="home-err" class="err"></div>
+    <h2 style="text-align:left">Visual</h2>
+    <p class="sec-d">A pele deste aparelho: o tabuleiro e todas as telas vestem a sua escolha, que fica guardada aqui e vale na hora. Cada jogador vê a sua — dá para estar na mesma sala com tabuleiros diferentes.</p>
+    <div class="skin-pick">
+      <button type="button" class="sec skin-btn" data-skin="classico">Clássico</button>
+      <button type="button" class="sec skin-btn" data-skin="luxo">Luxo Noturno</button>
+    </div>
     <h2 style="text-align:left">Cada um no seu celular</h2>
     <p class="sec-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
     <button id="btn-create">Criar sala</button>
@@ -851,6 +898,38 @@ function renderLobby() {
 }
 
 /* ================= TABULEIRO ================= */
+/* ---------- v8.2: PELES — Clássico / Luxo Noturno ----------
+ * A mesma pele do porte Godot: o mapa noturno e os 11 interiores de
+ * img/luxo/ (convertidos dos PNG do Godot — ver img/CREDITOS.md). A
+ * escolha é DESTE aparelho (localStorage 'dm_skin'), aplicada na hora,
+ * sem recarregar — e o servidor nem fica sabendo: geometria, portas,
+ * passagens e lógica são IDÊNTICAS nas duas peles. O que muda é só a
+ * paleta que o SVG do tabuleiro usa (BOARD_THEMES), as imagens do mapa
+ * e dos interiores, e a moldura da interface (body.skin-luxo no CSS). */
+let SKIN = 'classico';
+try { if (localStorage.getItem('dm_skin') === 'luxo') SKIN = 'luxo'; } catch {}
+const BOARD_THEMES = {
+  classico: {
+    gridFill: 'rgba(255,255,255,0.05)', gridStroke: 'rgba(74,56,28,0.34)',
+    pass: '#96742a', passDot: '#fdf6dd',
+    band: 'rgba(24,17,10,0.80)', bandMain: '#f3ead2', bandSub: '#e9dcc0',
+    frame: '#8a6d2f', frameIn: 'rgba(243,234,210,0.55)',
+    halo: '#fdf6dd', arrow: '#96742a',
+    hlFill: 'rgba(255,215,94,.55)', hlStroke: '#a07d2c',
+    doorFill: 'rgba(255,215,94,.75)', doorStroke: '#fff2b0',
+    rose: '#e9dcc0', roseRing: '#a07d2c', roseInk: '#7d5c30',
+  },
+  luxo: {
+    gridFill: 'rgba(255,214,110,0.04)', gridStroke: 'rgba(232,200,119,0.40)',
+    pass: '#d9b45c', passDot: '#171106',
+    band: 'rgba(5,4,2,0.88)', bandMain: '#f0d488', bandSub: '#c9a44a',
+    frame: '#c9a44a', frameIn: 'rgba(201,164,74,0.45)',
+    halo: 'rgba(6,4,2,0.88)', arrow: '#e8c877',
+    hlFill: 'rgba(255,215,94,.50)', hlStroke: '#e8c877',
+    doorFill: 'rgba(255,215,94,.80)', doorStroke: '#ffe9a8',
+    rose: '#171106', roseRing: '#c9a44a', roseInk: '#e8c877',
+  },
+};
 const CELL = 34;
 const LOC_ART = {
   casarao:      { fill: '#8a6844', icon: '🏠', lines: ['Casarão', 'das Marés'] },
@@ -955,6 +1034,7 @@ function canPassage() {
 
 function buildBoard() {
   const B = S.catalog.board, W = B.w * CELL, H = B.h * CELL;
+  const BT = BOARD_THEMES[SKIN];
   const svg = $('board');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let g = '';
@@ -966,7 +1046,7 @@ function buildBoard() {
   // um pouco mais firme para continuar legível sobre o claro.
   for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
     if (bCellLoc(x, y)) continue;
-    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="rgba(255,255,255,0.05)" stroke="rgba(74,56,28,0.34)" stroke-width="0.5"/>`;
+    g += `<rect x="${x * CELL}" y="${y * CELL}" width="${CELL}" height="${CELL}" fill="${BT.gridFill}" stroke="${BT.gridStroke}" stroke-width="0.5"/>`;
   }
   // passagens secretas (traço dourado tracejado entre os pares)
   for (const [a, b] of S.catalog.passages) {
@@ -974,8 +1054,8 @@ function buildBoard() {
     const ax = (ra.x + ra.w / 2) * CELL, ay = (ra.y + ra.h / 2) * CELL;
     const bx = (rb.x + rb.w / 2) * CELL, by = (rb.y + rb.h / 2) * CELL;
     const mx = (ax + bx) / 2 + (by - ay) * 0.18, my = (ay + by) / 2 - (bx - ax) * 0.18;
-    g += `<path d="M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}" fill="none" stroke="#96742a" stroke-width="2.5" stroke-dasharray="7 6" opacity="0.95"/>`;
-    g += `<circle cx="${ax}" cy="${ay}" r="5" fill="#fdf6dd" stroke="#96742a" stroke-width="2"/><circle cx="${bx}" cy="${by}" r="5" fill="#fdf6dd" stroke="#96742a" stroke-width="2"/>`;
+    g += `<path d="M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}" fill="none" stroke="${BT.pass}" stroke-width="2.5" stroke-dasharray="7 6" opacity="0.95"/>`;
+    g += `<circle cx="${ax}" cy="${ay}" r="5" fill="${BT.passDot}" stroke="${BT.pass}" stroke-width="2"/><circle cx="${bx}" cy="${by}" r="5" fill="${BT.passDot}" stroke="${BT.pass}" stroke-width="2"/>`;
   }
   // locais — v7: cada local é o seu INTERIOR visível (board-loc-<id>.webp),
   // como os cômodos do jogo clássico: a imagem ocupa a área inteira do
@@ -987,14 +1067,15 @@ function buildBoard() {
     const cx = px + pw / 2;
     const bandH = 28, bandY = py + ph - 2 - bandH;
     g += `<clipPath id="clip-loc-${id}"><rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" rx="4"/></clipPath>`;
-    g += `<image href="img/board-loc-${id}.webp" x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-loc-${id})"/>`;
-    // faixa do nome, na base do local
-    g += `<rect x="${px + 2}" y="${bandY}" width="${pw - 4}" height="${bandH}" fill="rgba(24,17,10,0.80)" clip-path="url(#clip-loc-${id})"/>`;
-    g += `<text x="${cx}" y="${bandY + 13.5}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="12" fill="#f3ead2">${esc(art.lines[0])}</text>`;
-    g += `<text x="${cx}" y="${bandY + 24.5}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#e9dcc0">${esc(art.lines[1] || '')}</text>`;
+    const locImg = SKIN === 'luxo' ? `img/luxo/board-loc-${id}.webp` : `img/board-loc-${id}.webp`;
+    g += `<image href="${locImg}" x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-loc-${id})"/>`;
+    // faixa do nome, na base do local (escura nas duas peles; no Luxo, letras douradas)
+    g += `<rect x="${px + 2}" y="${bandY}" width="${pw - 4}" height="${bandH}" fill="${BT.band}" clip-path="url(#clip-loc-${id})"/>`;
+    g += `<text x="${cx}" y="${bandY + 13.5}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="12" fill="${BT.bandMain}">${esc(art.lines[0])}</text>`;
+    g += `<text x="${cx}" y="${bandY + 24.5}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="${BT.bandSub}">${esc(art.lines[1] || '')}</text>`;
     // moldura fina e elegante (dupla: dourada por fora, clara por dentro)
-    g += `<rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" fill="none" stroke="#8a6d2f" stroke-width="2.5" rx="4"/>`;
-    g += `<rect x="${px + 5.5}" y="${py + 5.5}" width="${pw - 11}" height="${ph - 11}" fill="none" stroke="rgba(243,234,210,0.55)" stroke-width="1" rx="3"/>`;
+    g += `<rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" fill="none" stroke="${BT.frame}" stroke-width="2.5" rx="4"/>`;
+    g += `<rect x="${px + 5.5}" y="${py + 5.5}" width="${pw - 11}" height="${ph - 11}" fill="none" stroke="${BT.frameIn}" stroke-width="1" rx="3"/>`;
   }
   // v8.1: as entradas NÃO se desenham mais sobre o local — o interior e a
   // faixa do nome ficam completamente limpos. Cada porta vira uma SETA
@@ -1020,9 +1101,11 @@ function buildBoard() {
           const d = horiz
             ? `M ${cxp - half} ${cyp} L ${cxp + half} ${cyp} M ${cxp - half} ${cyp} l ${ah} ${-aw} M ${cxp - half} ${cyp} l ${ah} ${aw} M ${cxp + half} ${cyp} l ${-ah} ${-aw} M ${cxp + half} ${cyp} l ${-ah} ${aw}`
             : `M ${cxp} ${cyp - half} L ${cxp} ${cyp + half} M ${cxp} ${cyp - half} l ${-aw} ${ah} M ${cxp} ${cyp - half} l ${aw} ${ah} M ${cxp} ${cyp + half} l ${-aw} ${-ah} M ${cxp} ${cyp + half} l ${aw} ${-ah}`;
-          // halo claro por baixo e o traço dourado por cima: lê-se sobre o véu
-          g += `<path d="${d}" fill="none" stroke="#fdf6dd" stroke-width="4.8" stroke-linecap="round" opacity="0.95"/>`;
-          g += `<path d="${d}" fill="none" stroke="#96742a" stroke-width="2.4" stroke-linecap="round"/>`;
+          // halo por baixo e o traço dourado por cima: o halo é o que
+          // contrasta com o fundo de cada pele (claro sobre o véu branco
+          // do Clássico; escuro sobre o mapa noturno do Luxo)
+          g += `<path d="${d}" fill="none" stroke="${BT.halo}" stroke-width="4.8" stroke-linecap="round" opacity="0.95"/>`;
+          g += `<path d="${d}" fill="none" stroke="${BT.arrow}" stroke-width="2.4" stroke-linecap="round"/>`;
         }
       }
     }
@@ -1034,14 +1117,14 @@ function buildBoard() {
   for (const k of reach.cells.keys()) {
     const [x, y] = k.split(',').map(Number);
     if (myPosNow && !myPosNow.loc && myPosNow.x === x && myPosNow.y === y) continue;
-    g += `<rect class="hl" data-goto="${x},${y}" x="${x * CELL + 2}" y="${y * CELL + 2}" width="${CELL - 4}" height="${CELL - 4}" fill="rgba(255,215,94,.55)" stroke="#a07d2c" stroke-width="1.5" rx="3"/>`;
+    g += `<rect class="hl" data-goto="${x},${y}" x="${x * CELL + 2}" y="${y * CELL + 2}" width="${CELL - 4}" height="${CELL - 4}" fill="${BT.hlFill}" stroke="${BT.hlStroke}" stroke-width="1.5" rx="3"/>`;
   }
   for (const d of reach.doors) {
     const [x, y] = d.door;
-    g += `<rect class="hldoor" data-goto="${x},${y}" x="${x * CELL + 1}" y="${y * CELL + 1}" width="${CELL - 2}" height="${CELL - 2}" fill="rgba(255,215,94,.75)" stroke="#fff2b0" stroke-width="2.5" rx="3"/>`;
+    g += `<rect class="hldoor" data-goto="${x},${y}" x="${x * CELL + 1}" y="${y * CELL + 1}" width="${CELL - 2}" height="${CELL - 2}" fill="${BT.doorFill}" stroke="${BT.doorStroke}" stroke-width="2.5" rx="3"/>`;
   }
   // rosa dos ventos decorativa
-  g += `<g transform="translate(${W - 26},${H - 26})" opacity="0.8"><circle r="11" fill="#e9dcc0" stroke="#a07d2c"/><text y="4" text-anchor="middle" font-size="11" fill="#7d5c30">✦</text></g>`;
+  g += `<g transform="translate(${W - 26},${H - 26})" opacity="0.8"><circle r="11" fill="${BT.rose}" stroke="${BT.roseRing}"/><text y="4" text-anchor="middle" font-size="11" fill="${BT.roseInk}">✦</text></g>`;
   svg.innerHTML = g;
   svg.querySelectorAll('[data-goto]').forEach(el => {
     el.addEventListener('click', () => { const [x, y] = el.dataset.goto.split(',').map(Number); onCellTap(x, y); });
@@ -1194,8 +1277,9 @@ function renderLocCard() {
   else if (S.phase === 'playing' && turnPos && turnPos.loc) { locId = turnPos.loc; cap = turnP.name + ' está aqui'; }
   if (!locId) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const l = locById(locId);
+  const locImg = SKIN === 'luxo' ? `img/luxo/board-loc-${locId}.webp` : `img/board-loc-${locId}.webp`;
   el.className = 'loccard';
-  el.innerHTML = `<img src="img/board-loc-${locId}.webp" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">Porto Sereno</div></div>`;
+  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">Porto Sereno</div></div>`;
 }
 
 /* ================= JOGO ================= */
@@ -1559,6 +1643,21 @@ $('btn-col-read-back').onclick = () => { $('col-read').classList.add('hidden'); 
   .forEach(id => { $(id).onclick = requestExit; });
 $('btn-exit-confirm').onclick = doExit;
 $('btn-exit-cancel').onclick = () => $('modal-exit').classList.add('hidden');
+
+/* ---------- v8.2: aplicar e trocar a pele (na hora, sem recarregar) ---------- */
+function applySkin() {
+  document.body.classList.toggle('skin-luxo', SKIN === 'luxo');
+  $('board-art').src = SKIN === 'luxo' ? 'img/luxo/mapa.webp' : 'img/mapa.webp';
+  document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === SKIN));
+  if (S && S.catalog) { buildBoard(); renderLocCard(); }
+}
+function setSkin(s) {
+  SKIN = s === 'luxo' ? 'luxo' : 'classico';
+  try { localStorage.setItem('dm_skin', SKIN); } catch {}
+  applySkin();
+}
+document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => setSkin(b.dataset.skin); });
+applySkin();
 
 /* retomar sessão salva */
 (function () {
