@@ -253,6 +253,50 @@
   body.ed-ametista .shown{background:#241239; color:#f1e7cf; border-color:#c9a44a}
   body.ed-ametista .exit-link{color:#b49cc9}
   body.ed-ametista .cov{background:#0d0518 radial-gradient(ellipse at 50% 0%, #33204f 0%, #0d0518 65%)}
+  /* ----- Fase B: o visual da edição HOGWARTS (pedra, velas e verde-prata
+     da noite) — veste tabuleiro e interface quando a SALA é dessa edição
+     (body.ed-hogwarts). Edição de fã, só para uso em família. ----- */
+  body.ed-hogwarts{background:#0b100c; color:#e7eedd;
+    background-image:radial-gradient(ellipse at 50% 0%, #24382a 0%, #0b100c 65%)}
+  body.ed-hogwarts .sheet{background:linear-gradient(180deg,#26362b,#17231a); border-color:#9cb49c; color:#e7eedd;
+    box-shadow:0 10px 40px rgba(0,0,0,.65), inset 0 0 60px rgba(90,130,95,.14)}
+  body.ed-hogwarts h1{color:#d9ecc9}
+  body.ed-hogwarts h2{border-bottom-color:#9cb49c; color:#d9ecc9}
+  body.ed-hogwarts .sub{color:#b3c9ae}
+  body.ed-hogwarts .small{color:#9db894}
+  body.ed-hogwarts .sec-d{color:#b3c9ae}
+  body.ed-hogwarts .stamp{border-color:#b3543f; color:#e0a294}
+  body.ed-hogwarts input[type=text]{background:#101a12; border-color:#6d8a6d; color:#eef4e2}
+  body.ed-hogwarts select{background:#101a12; border-color:#6d8a6d; color:#eef4e2}
+  body.ed-hogwarts button{background:linear-gradient(180deg,#7d9b74,#55703f); color:#0e1509; border-color:#3c522e}
+  body.ed-hogwarts button.sec{background:#1d2b20; color:#dcebc9; border-color:#7d9b74}
+  body.ed-hogwarts button.danger{background:linear-gradient(180deg,#a83a3a,#7c1f1f); color:#f7e8e8; border-color:#5e1414}
+  body.ed-hogwarts .skin-btn.sel{border-color:#d9ecc9; background:#2e4634; color:#eef4d2; box-shadow:0 0 0 2px #7d9b74}
+  body.ed-hogwarts .code{background:#101a12; color:#d9ecc9; border-color:#7d9b74}
+  body.ed-hogwarts .char{background:rgba(220,238,200,.07)}
+  body.ed-hogwarts .char .rl{color:#9db894}
+  body.ed-hogwarts .char.sel{border-color:#d9ecc9; background:#2e4634; box-shadow:0 0 0 2px #7d9b74}
+  body.ed-hogwarts .plist .off{color:#7f9a78}
+  body.ed-hogwarts #board-wrap{background:#101a12; border-color:#9cb49c}
+  body.ed-hogwarts #board-veil{background:linear-gradient(180deg, rgba(14,24,17,.50), rgba(14,24,17,.36))}
+  body.ed-hogwarts #zoom-ctl button{background:rgba(11,16,12,.92); color:#d9ecc9; border-color:#9cb49c}
+  body.ed-hogwarts .loccard, body.ed-hogwarts .dicebox, body.ed-hogwarts .mcard, body.ed-hogwarts .seatrow{background:#1d2b20; border-color:#6d8a6d; color:#e7eedd}
+  body.ed-hogwarts .lc-cap{color:#9cb49c}
+  body.ed-hogwarts .lc-sub{color:#9db894}
+  body.ed-hogwarts .die{color:#d9ecc9}
+  body.ed-hogwarts .gsec{background:rgba(24,38,27,.72); border-color:#6d8a6d66; border-top-color:#9cb49c}
+  body.ed-hogwarts table.doss td{border-bottom-color:#6d8a6d66}
+  body.ed-hogwarts tr.out td:first-child{color:#7f9a78}
+  body.ed-hogwarts .logbox{border:1px solid #6d8a6d66}
+  body.ed-hogwarts .shown{background:#1d2b20; color:#e7eedd; border-color:#9cb49c}
+  body.ed-hogwarts .exit-link{color:#9db894}
+  body.ed-hogwarts .cov{background:#070b08 radial-gradient(ellipse at 50% 0%, #24382a 0%, #070b08 65%)}
+  /* ----- Fase B: controles de som ----- */
+  .snd-row{display:flex; align-items:center; gap:10px; margin:6px 0}
+  .snd-row button{width:auto; padding:10px 14px; margin:0}
+  .snd-row input[type=range]{flex:1; accent-color:#a07d2c}
+  .snd-mini{display:flex; justify-content:flex-end; margin:2px 0 6px}
+  .snd-mini button{width:auto; padding:6px 12px; margin:0; font-size:13.5px}
 </style>
 </head>
 <body>
@@ -276,7 +320,14 @@
     <p class="sec-d" style="margin-top:10px">E há outro caso esperando: o <b>Expresso Ametista</b> é uma EDIÇÃO inteira nova — outro cenário (um trem de luxo parado na serra, 1958), outros suspeitos, outros objetos e lugares, e um sistema de bilhetes anônimos que sussurram dicas raras no ouvido de quem joga. Quem cria a sala escolhe a edição; quem entra, joga a edição da sala.</p>
     <div class="skin-pick">
       <button type="button" class="sec skin-btn" data-face="ametista">🚂 Expresso Ametista</button>
-      <button type="button" class="sec skin-btn" data-face="hogwarts" disabled title="Em breve — edição de fã, só para a família">🧙 Hogwarts · em breve</button>
+      <button type="button" class="sec skin-btn" data-face="hogwarts">🧙 Hogwarts</button>
+    </div>
+    <p class="sec-d" style="margin-top:10px">E o castelo também abriu as portas: <b>🧙 Hogwarts</b> é uma <b>edição de fã — só para uso em família</b>, sem qualquer fim comercial. Numa noite de lua cheia, Dumbledore foi achado ao pé da Torre de Astronomia, e oito pessoas tinham motivo, meio e oportunidade. Sem bilhetes anônimos nesta edição: os sussurros são só do Expresso.</p>
+    <h2 style="text-align:left">Som</h2>
+    <p class="sec-d">A narração da abertura, o ambiente de cada edição (o mar, o trem, o castelo) e os sons da mesa — dado, passos, cartas, portas. A escolha fica guardada neste aparelho; o som desperta no seu primeiro toque.</p>
+    <div class="snd-row">
+      <button type="button" class="sec" id="btn-snd-toggle">🔊 Som ligado</button>
+      <input type="range" id="snd-vol" min="0" max="100" value="80" aria-label="Volume">
     </div>
     <h2 style="text-align:left">Cada um no seu celular</h2>
     <p class="sec-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
@@ -335,6 +386,7 @@
   <section id="scr-game" class="sheet hidden">
     <div class="center"><span class="stamp" id="game-stamp">CASO Nº 27</span></div>
     <h1 style="font-size:20px" id="game-title">A Herança de Dona Márcia</h1>
+    <div class="snd-mini"><button type="button" class="sec" id="btn-snd-toggle-game">🔊 Som ligado</button></div>
     <div id="game-banner" class="banner"></div>
 
     <div class="gsec">
@@ -559,6 +611,7 @@ function onMsg(m) {
   if (m.type === 'pawn_path') { startPawnAnim(m.charId, m.cells); return; }
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
+    sndPlay('sfx/carta', 0.8);
     const c = cardParts(m.card);
     $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">';
     $('modal-shown').classList.remove('hidden');
@@ -581,7 +634,7 @@ function locById(id) { return S.catalog.locations.find(x => x.id === id); }
 /* ---------- v5.1: artes de carta (sem selo de tipo — o tipo é óbvio pelo desenho) ---------- */
 /* Fase A: a pasta das artes segue a EDIÇÃO DA SALA — numa sala Ametista,
  * as cartas vêm de img/ametista/ (mesmos nomes de arquivo, outra pasta). */
-function artDir() { return S && S.edition === 'expresso-ametista' ? 'img/ametista/' : 'img/'; }
+function artDir() { return S && S.edition === 'expresso-ametista' ? 'img/ametista/' : S && S.edition === 'hogwarts' ? 'img/hogwarts/' : 'img/'; }
 const CARD_ART = {
   S: ref => artDir() + 'card-pessoa-' + ref + '.webp',
   O: ref => artDir() + 'card-objeto-' + ref + '.webp',
@@ -634,6 +687,8 @@ function onHint(m) {
   showHint(m);
 }
 function showHint(m) {
+  sndPlay('sfx/papel', 0.85);
+  sndPlay('narracao/bilhete-sussurro', 0.95, 650);
   const c = cardParts(m.card);
   $('hint-txt').innerHTML = esc(m.text) + '<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '" style="margin-top:10px">';
   $('modal-hint').classList.remove('hidden');
@@ -941,12 +996,93 @@ const COLECOES_AMETISTA = {
   ]
  }
 };
-function activeCollections() { return HOME_EDITION === 'expresso-ametista' ? COLECOES_AMETISTA : COLECOES; }
+/* ---------- Fase B: Coleções de HOGWARTS (edição de fã) ----------
+ * Textos CURTOS de apresentação, escritos do canon da edição
+ * (personagens: o motivo; objetos: a singularidade; lugares: o papel
+ * naquela noite) — sem declarar culpado. Edição de fã, só para uso
+ * em família. */
+const COLECOES_HOGWARTS = {
+ "personagens": {
+  "titulo": "Personagens",
+  "frase": "Os oito suspeitos da noite de lua cheia — quem são, o que os liga a Dumbledore e o que cada um guarda.",
+  "itens": [
+   { "card": "S:umbridge", "nome": "Dolores Umbridge", "sub": "a Alta Inquisidora", "arte": "img/hogwarts/card-pessoa-umbridge.webp",
+     "historia": "Alta Inquisidora de Hogwarts, enviada pelo Ministério para vigiar — e, decreto a decreto, governar — o castelo. Dumbledore era o último obstáculo entre ela e o controle total: desautorizava-a em público, com aquela cortesia que fere mais que um grito. Naquela noite, ela sorria como quem já ensaia o discurso de posse do escritório do diretor." },
+   { "card": "S:snape", "nome": "Severo Snape", "sub": "o Professor de Poções", "arte": "img/hogwarts/card-pessoa-snape.webp",
+     "historia": "Professor de Poções, o homem em quem ninguém no castelo confia — exceto um. O único que confiava nele era Dumbledore… que também guardava todos os seus segredos: o passado, as marcas no braço e as razões de uma lealdade que ninguém mais entende. Se o diretor caísse, quem protegeria Severo Snape do mundo — e quem o protegeria de si mesmo?" },
+   { "card": "S:lupin", "nome": "Remo Lupin", "sub": "o Professor de Defesa", "arte": "img/hogwarts/card-pessoa-lupin.webp",
+     "historia": "Professor de Defesa Contra as Artes das Trevas, o melhor que os alunos já tiveram — e um lobisomem. Dumbledore o empregou quando ninguém empregaria alguém como ele, duas vezes na vida: como aluno e como professor. Naquela noite, porém, a lua estava cheia sobre o castelo, e nem toda a gratidão do mundo segura a fera quando ela chama." },
+   { "card": "S:voldemort", "nome": "Lord Voldemort", "sub": "o Lorde das Trevas", "arte": "img/hogwarts/card-pessoa-voldemort.webp",
+     "historia": "O Lorde das Trevas, aquele que o mundo bruxo nem nomeia. Dumbledore era o único bruxo que ele já temeu — o único entre ele e tudo o que deseja. Sem o diretor, o castelo fica desprotegido, e cada corredor de Hogwarts vira uma porta aberta. Dizem que ele nunca entra onde pode mandar outro entrar. Dizem." },
+   { "card": "S:bellatrix", "nome": "Bellatrix Lestrange", "sub": "a Comensal da Morte", "arte": "img/hogwarts/card-pessoa-bellatrix.webp",
+     "historia": "Comensal da Morte, fugida de Azkaban e devota até a loucura do Lorde das Trevas. Bellatrix faria qualquer coisa por ele — e matar o maior inimigo do seu mestre seria o maior troféu da sua devoção, a prova final de amor. A risada dela foi ouvida perto da Floresta Proibida mais de uma vez naquela semana. Ou foi o vento?" },
+   { "card": "S:harry", "nome": "Harry Potter", "sub": "o Eleito", "arte": "img/hogwarts/card-pessoa-harry.webp",
+     "historia": "O Eleito, o menino que sobreviveu. Naquela noite, Harry discutiu com o diretor — discutiu de verdade, com a voz alta e a porta batendo. Dumbledore escondia dele, há meses, a verdade sobre a profecia que governa a sua vida, e a paciência do garoto acabou. Quem o viu sair do escritório jura que ele chorava. Quem o viu depois, não jura nada." },
+   { "card": "S:ron", "nome": "Ronald Weasley", "sub": "o aluno da Grifinória", "arte": "img/hogwarts/card-pessoa-ron.webp",
+     "historia": "Aluno da Grifinória, o sexto Weasley a passar pelo castelo — sempre à sombra: dos irmãos, do amigo famoso, das cobranças de um diretor que parecia esperar dele mais do que ele tinha. Naquela noite, Ronald foi visto rondando o pé da Torre de Astronomia, sozinho, com as mãos nos bolsos e o olhar de quem ensaiava uma coragem. Ou uma confissão." },
+   { "card": "S:hermione", "nome": "Hermione Granger", "sub": "a aluna da Grifinória", "arte": "img/hogwarts/card-pessoa-hermione.webp",
+     "historia": "Aluna da Grifinória, a bruxa mais brilhante da sua idade — e a mais teimosa. Vasculhando a Seção Reservada, Hermione achou algo que Dumbledore mandou esconder, uma verdade que não era para olhos de aluna nenhuma. Naquela noite ela o confrontou, livro na mão e pergunta na ponta da língua. O diretor respondeu com enigmas. Ela saiu de lá decidida a voltar." }
+  ]
+ },
+ "objetos": {
+  "titulo": "Objetos",
+  "frase": "Os oito objetos-assinatura: cada um carrega o ofício — e a sombra — do dono.",
+  "itens": [
+   { "card": "O:pena", "nome": "Pena de sangue", "sub": "o objeto da Alta Inquisidora", "arte": "img/hogwarts/card-objeto-pena.webp",
+     "historia": "A pena de Dolores Umbridge não pede tinta: escreve com o sangue de quem a empunha, e grava a frase na pele ao mesmo tempo em que a risca no pergaminho. É o instrumento das suas detenções — e a assinatura do seu modo de governar: sorrindo, com regras, e deixando cicatriz. Naquela noite, a pena estava seca. Ou tinha sido lavada." },
+   { "card": "O:frasco", "nome": "Frasco de poção", "sub": "o objeto do Professor de Poções", "arte": "img/hogwarts/card-objeto-frasco.webp",
+     "historia": "Um frasco do laboratório de Snape: vidro grosso, rolha lacrada e um líquido verde que ferve sozinho, devagar. Nas masmorras, a diferença entre remédio e veneno é uma questão de dose — e de quem serve. O estoque da Sala de Poções é contado frasco a frasco. Na manhã seguinte, havia um lugar vazio na prateleira mais alta." },
+   { "card": "O:mapa", "nome": "Mapa do Maroto", "sub": "o objeto do Professor de Defesa", "arte": "img/hogwarts/card-objeto-mapa.webp",
+     "historia": "Um pergaminho velho que, tocado pela varinha certa, vira o mapa vivo de Hogwarts: cada corredor, cada passagem — e cada pessoa, nomeada, onde quer que esteja. Lupin ajudou a desenhá-lo nos tempos de aluno, quando era um dos Marotos. Com este mapa, ninguém no castelo está perdido. Nem escondido. Nem sozinho, se alguém estiver olhando." },
+   { "card": "O:varinha", "nome": "Varinha de teixo", "sub": "o objeto do Lorde das Trevas", "arte": "img/hogwarts/card-objeto-varinha.webp",
+     "historia": "Teixo, núcleo de pena de fênix, trinta e quatro centímetros: a varinha do Lorde das Trevas, irmã da varinha de Harry Potter — as duas nasceram da mesma ave. O teixo é a madeira dos cemitérios e das poções de vida e morte. Uma varinha assim não precisa de força: precisa de vontade. E vontade, ao seu dono, nunca faltou." },
+   { "card": "O:adaga", "nome": "Adaga de prata", "sub": "o objeto da Comensal", "arte": "img/hogwarts/card-objeto-adaga.webp",
+     "historia": "A adaga de Bellatrix Lestrange: prata trabalhada, cabo escuro de joias, lâmina curva que ela trata com mais carinho do que trata pessoas. Veio da família, como tudo o que ela tem — o nome, a fortuna e a loucura. Uma adaga destas não se perde nem se empresta: onde ela está, a dona passou. Ou mandou passar." },
+   { "card": "O:capa", "nome": "Capa da Invisibilidade", "sub": "o objeto do Eleito", "arte": "img/hogwarts/card-objeto-capa.webp",
+     "historia": "A capa de Harry Potter: um tecido prateado e fluido que torna invisível quem a veste — e que, diferente das capas comuns, não desbota com os anos nem falha com os feitiços. Foi do pai dele, e chegou às suas mãos por intermédio de Dumbledore, num Natal, sem assinatura. Com ela, qualquer corredor do castelo fica a um passo de distância. E ninguém vê você sair." },
+   { "card": "O:desiluminador", "nome": "Desiluminador", "sub": "o objeto de Ronald Weasley", "arte": "img/hogwarts/card-objeto-desiluminador.webp",
+     "historia": "Um aparelho de prata parecido com um isqueiro, inventado pelo próprio Dumbledore: ao clique, ele bebe a luz de um ambiente inteiro e a guarda, até devolvê-la. Naquela noite, alguém o viu nas mãos de Ronald Weasley — um presente que ainda não era para ter sido dado, ou um empréstimo que ninguém autorizou. Onde a luz some, ninguém vê quem passa." },
+   { "card": "O:viratempo", "nome": "Vira-Tempo", "sub": "o objeto de Hermione Granger", "arte": "img/hogwarts/card-objeto-viratempo.webp",
+     "historia": "Uma ampulheta minúscula de ouro, pendurada numa corrente: cada volta é uma hora para trás. O Ministério os controla um a um, porque mexer no tempo é a maneira mais elegante de estar em dois lugares — e de ninguém poder jurar onde você estava. O de Hermione devia ter sido devolvido. A corrente, porém, apareceu no pescoço dela naquela noite." }
+  ]
+ },
+ "lugares": {
+  "titulo": "Lugares",
+  "frase": "Os onze cenários de Hogwarts — o que as pedras de cada lugar viram na noite de lua cheia.",
+  "itens": [
+   { "card": "L:diretoria", "nome": "Escritório do Diretor", "sub": "o escritório de Dumbledore", "arte": "img/hogwarts/card-lugar-diretoria.webp",
+     "historia": "A sala circular no alto da torre: os retratos dos antigos diretores dormindo nas paredes, os instrumentos de prata zumbindo baixinho e a fênix no poleiro. Daqui, Dumbledore via o castelo inteiro sem sair da cadeira. Uma passagem que os marotos conheciam liga este escritório, sem tocar um corredor, à Floresta Proibida — segredo que o diretor guardava como guardava todos." },
+   { "card": "L:biblioteca", "nome": "Biblioteca", "sub": "onde mora a Seção Reservada", "arte": "img/hogwarts/card-lugar-biblioteca.webp",
+     "historia": "Quilômetros de estantes e o silêncio mais vigiado do castelo. No fundo, atrás da corda e do cadeado, a Seção Reservada guarda os livros que não são para alunos — foi lá que Hermione achou o que não devia. À noite, a biblioteca fecha. Mas quem tem uma capa, um mapa ou uma chave, entra em qualquer lugar fechado." },
+   { "card": "L:enfermaria", "nome": "Enfermaria", "sub": "o posto das camas brancas", "arte": "img/hogwarts/card-lugar-enfermaria.webp",
+     "historia": "As camas brancas enfileiradas sob as janelas altas, os frascos contados e as telas de madeira para a privacidade dos feridos. Quem se machucasse naquela noite seria trazido para cá — e quem quisesse um frasco sem perguntas também saberia o caminho. Na manhã seguinte, as camas estavam todas feitas. Nenhuma foi usada. Oficialmente." },
+   { "card": "L:salao", "nome": "Grande Salão", "sub": "onde o jantar terminou cedo", "arte": "img/hogwarts/card-lugar-salao.webp",
+     "historia": "As quatro mesas longas, as velas flutuantes e o teto que imita o céu: naquela noite, o teto mostrava a lua cheia entre nuvens apressadas. O jantar terminou cedo e em sussurros — o diretor comeu pouco e saiu antes da sobremesa. Atrás das tapeçarias, uma porta de serviço desce do Grande Salão direto à Sala de Poções, longe dos olhos das escadas." },
+   { "card": "L:pocoes", "nome": "Sala de Poções", "sub": "a masmorra de Snape", "arte": "img/hogwarts/card-lugar-pocoes.webp",
+     "historia": "A masmorra fria de teto baixo onde Snape reina entre caldeirões e potes de coisas em conserva. Tudo aqui é contado, rotulado e trancado — menos o que o dono decide não contar. Uma porta de serviço atrás das tapeçarias liga a sala ao Grande Salão: é por onde os ingredientes sobem e os segredos descem, sem passar pelas escadas principais." },
+   { "card": "L:precisa", "nome": "Sala Precisa", "sub": "a sala que aparece para quem precisa", "arte": "img/hogwarts/card-lugar-precisa.webp",
+     "historia": "A Sala Precisa só aparece para quem precisa dela de verdade, no sétimo andar, diante da tapeçaria dos trasgos bailarinos. Para uns, é esconderijo; para outros, o depósito de séculos de coisas escondidas — uma cidade de tronos de lixo onde tudo o que Hogwarts quis esquecer espera em silêncio. Se alguém precisou sumir naquela noite, esta sala sabia." },
+   { "card": "L:comunal", "nome": "Sala Comunal da Grifinória", "sub": "o coração da Grifinória", "arte": "img/hogwarts/card-lugar-comunal.webp",
+     "historia": "As poltronas gastas diante da lareira, as tapeçarias escarlates e o retrato da Mulher Gorda guardando a entrada. É o coração da Grifinória — e a última sala por onde Harry, Ron e Hermione passaram antes de a noite virar caso. Quem estava acordado junto ao fogo ouviu as discussões em sussurro. Gente da Grifinória sabe guardar segredo. Quase sempre." },
+   { "card": "L:cabana", "nome": "Cabana do Hagrid", "sub": "a casa à beira da floresta", "arte": "img/hogwarts/card-lugar-cabana.webp",
+     "historia": "A cabana de madeira à beira da Floresta Proibida: a chaleira de cobre, os presuntos no teto e a cama grande demais para qualquer visita. Da janela, vê-se a trilha que sobe ao castelo — e quem passou por ela naquela noite, a luz da cabana ainda estava acesa. O guarda-caça ouve tudo o que a floresta sussurra. Nem sempre entende o que ouviu." },
+   { "card": "L:astronomia", "nome": "Torre de Astronomia", "sub": "a cena do crime", "arte": "img/hogwarts/card-lugar-astronomia.webp",
+     "historia": "A torre mais alta do castelo, aberta para o céu: telescópios de latão, cartas estelares e o parapeito de pedra sobre o vazio. Foi ao pé dela, no gramado frio, que Alvo Dumbledore foi encontrado sob a lua cheia. As aulas de astronomia são à meia-noite — a hora exata em que a torre devia estar vazia, e em que alguém, afinal, não estava." },
+   { "card": "L:defesa", "nome": "Sala de Defesa Contra as Artes das Trevas", "sub": "a sala de Lupin", "arte": "img/hogwarts/card-lugar-defesa.webp",
+     "historia": "A sala de Lupin: o esqueleto de dragão pendurado no teto, as carteiras em fila e o armário onde um bicho-papão passou o ano batendo. É a sala onde os alunos aprendem a se defender do escuro — e onde o professor, uma vez por mês, tranca a porta mais cedo e não recebe ninguém. Naquela noite de lua cheia, a porta estava trancada desde o jantar." },
+   { "card": "L:floresta", "nome": "Floresta Proibida", "sub": "onde a noite se esconde", "arte": "img/hogwarts/card-lugar-floresta.webp",
+     "historia": "As árvores antigas e cerradas onde aluno nenhum pode entrar: centauros, unicórnios e coisas sem nome entre os troncos. É o esconderijo natural de quem serve às trevas — e o fim da passagem que os marotos conheciam, a que sai do Escritório do Diretor sem tocar um corredor. Naquela noite, os centauros leram guerra nos planetas. Eles sempre leem. Desta vez, acertaram." }
+  ]
+ }
+};
+function activeCollections() { return HOME_EDITION === 'expresso-ametista' ? COLECOES_AMETISTA : HOME_EDITION === 'hogwarts' ? COLECOES_HOGWARTS : COLECOES; }
 
 function renderCollections() {
   const COL = activeCollections();
   $('col-sub').textContent = HOME_EDITION === 'expresso-ametista'
     ? 'As pessoas, os objetos e os vagões do Expresso Ametista — toque numa peça para ler a história dela.'
+    : HOME_EDITION === 'hogwarts'
+    ? 'As pessoas, os objetos e os lugares de Hogwarts — toque numa peça para ler a história dela.'
     : 'As pessoas, os objetos e os lugares de Porto Sereno — toque numa peça para ler a história dela.';
   $('col-groups').innerHTML = Object.entries(COL).map(([key, g]) => `
     <h2>${esc(g.titulo)}</h2>
@@ -1026,6 +1162,7 @@ function setMark(cardId, v) {
 /* ---------- telas ---------- */
 function show(id) {
   ['scr-home','scr-lobby','scr-setup','scr-game','scr-collections'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id === 'scr-home') sndStopAll(); // Fase B: fora da partida, o som descansa
 }
 function render() {
   if (MODE === 'local') return; // no modo local quem manda é o syncLocal()
@@ -1038,6 +1175,7 @@ function render() {
   loadMarks();
   if (S.phase === 'lobby') { show('scr-lobby'); renderLobby(); }
   else { show('scr-game'); renderGame(); }
+  sndWatch(S.phase, S.edition, !!S.winner);
 }
 
 function renderLobby() {
@@ -1091,9 +1229,11 @@ let FACE = SKIN;
 let HOME_EDITION = 'porto-sereno';
 try {
   if (localStorage.getItem('dm_face') === 'ametista') { FACE = 'ametista'; HOME_EDITION = 'expresso-ametista'; }
+  if (localStorage.getItem('dm_face') === 'hogwarts') { FACE = 'hogwarts'; HOME_EDITION = 'hogwarts'; }
 } catch {}
 function effFace() {
   if (S && S.edition === 'expresso-ametista') return 'ametista';
+  if (S && S.edition === 'hogwarts') return 'hogwarts';
   return FACE;
 }
 const BOARD_THEMES = {
@@ -1127,6 +1267,16 @@ const BOARD_THEMES = {
     doorFill: 'rgba(232,200,119,.80)', doorStroke: '#ffe9a8',
     rose: '#2a1740', roseRing: '#c9a44a', roseInk: '#e8c877',
   },
+  hogwarts: {
+    gridFill: 'rgba(190,220,180,0.05)', gridStroke: 'rgba(190,220,180,0.30)',
+    pass: '#b9d97a', passDot: '#14240f',
+    band: 'rgba(10,18,12,0.88)', bandMain: '#eef4d2', bandSub: '#b9d97a',
+    frame: '#9cb49c', frameIn: 'rgba(219,236,201,0.50)',
+    halo: 'rgba(8,14,9,0.92)', arrow: '#cfe8a8',
+    hlFill: 'rgba(207,232,168,.50)', hlStroke: '#9cb49c',
+    doorFill: 'rgba(207,232,168,.80)', doorStroke: '#f2ffd8',
+    rose: '#14240f', roseRing: '#9cb49c', roseInk: '#cfe8a8',
+  },
 };
 const CELL = 34;
 const LOC_ART = {
@@ -1157,9 +1307,34 @@ const LOC_ART_AMETISTA = {
   bar:         { lines: ['Vagão-Bar', ''] },
   plataforma:  { lines: ['Plataforma', 'da Estação'] },
 };
+/* Fase B: as faixas de nome dos locais de Hogwarts (mesmos slots). */
+const LOC_ART_HOGWARTS = {
+  diretoria:  { lines: ['Escritório', 'do Diretor'] },
+  biblioteca: { lines: ['Biblioteca', ''] },
+  enfermaria: { lines: ['Enfermaria', ''] },
+  salao:      { lines: ['Grande', 'Salão'] },
+  pocoes:     { lines: ['Sala de', 'Poções'] },
+  precisa:    { lines: ['Sala', 'Precisa'] },
+  comunal:    { lines: ['Sala Comunal', 'da Grifinória'] },
+  cabana:     { lines: ['Cabana', 'do Hagrid'] },
+  astronomia: { lines: ['Torre de', 'Astronomia'] },
+  defesa:     { lines: ['Defesa contra', 'Artes das Trevas'] },
+  floresta:   { lines: ['Floresta', 'Proibida'] },
+};
 function locArt(id) {
   if (S && S.edition === 'expresso-ametista') return LOC_ART_AMETISTA[id] || { lines: [locById(id).name] };
+  if (S && S.edition === 'hogwarts') return LOC_ART_HOGWARTS[id] || { lines: [locById(id).name] };
   return LOC_ART[id] || { lines: [locById(id).name] };
+}
+/* Fase B: a arte do interior de um local segue a FACE efetiva — nas
+ * edições, os arquivos board-loc levam o id da edição (o servidor já
+ * manda o tabuleiro re-chaveado pelos ids da edição da sala). */
+function locImgFor(id) {
+  const f = effFace();
+  return f === 'luxo' ? `img/luxo/board-loc-${id}.webp`
+    : f === 'ametista' ? `img/ametista/board-loc-${id}.webp`
+    : f === 'hogwarts' ? `img/hogwarts/board-loc-${id}.webp`
+    : `img/board-loc-${id}.webp`;
 }
 const DIRS4 = [[1,0],[-1,0],[0,1],[0,-1]];
 function bCellLoc(x, y) {
@@ -1226,12 +1401,12 @@ function onCellTap(x, y) {
   if (door) {
     const cells = pathFromPrev(reach.prev, door.via[0], door.via[1]);
     cells.push([x, y]);
-    if (cells.length) send({ type: 'path', cells });
+    if (cells.length) { sndPlay('sfx/passos', 0.7); sndPlay('sfx/porta', 0.85, Math.min(cells.length, 8) * 190); send({ type: 'path', cells }); }
     return;
   }
   if (!reach.cells.has(x + ',' + y)) return;
   const cells = pathFromPrev(reach.prev, x, y);
-  if (cells.length) send({ type: 'path', cells });
+  if (cells.length) { sndPlay('sfx/passos', 0.7); send({ type: 'path', cells }); }
 }
 function passageDestClient(locId) {
   for (const [a, b] of S.catalog.passages) { if (a === locId) return b; if (b === locId) return a; }
@@ -1284,7 +1459,7 @@ function buildBoard() {
     const cx = px + pw / 2;
     const bandH = 28, bandY = py + ph - 2 - bandH;
     g += `<clipPath id="clip-loc-${id}"><rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" rx="4"/></clipPath>`;
-    const locImg = effFace() === 'luxo' ? `img/luxo/board-loc-${id}.webp` : effFace() === 'ametista' ? `img/ametista/board-loc-${id}.webp` : `img/board-loc-${id}.webp`;
+    const locImg = locImgFor(id);
     g += `<image href="${locImg}" x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-loc-${id})"/>`;
     // faixa do nome, na base do local (escura nas duas peles; no Luxo, letras douradas)
     g += `<rect x="${px + 2}" y="${bandY}" width="${pw - 4}" height="${bandH}" fill="${BT.band}" clip-path="url(#clip-loc-${id})"/>`;
@@ -1494,21 +1669,27 @@ function renderLocCard() {
   else if (S.phase === 'playing' && turnPos && turnPos.loc) { locId = turnPos.loc; cap = turnP.name + ' está aqui'; }
   if (!locId) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const l = locById(locId);
-  const locImg = effFace() === 'luxo' ? `img/luxo/board-loc-${locId}.webp` : effFace() === 'ametista' ? `img/ametista/board-loc-${locId}.webp` : `img/board-loc-${locId}.webp`;
+  const locImg = locImgFor(locId);
   el.className = 'loccard';
-  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">${S.edition === 'expresso-ametista' ? 'Expresso Ametista · Serra Alta' : 'Porto Sereno'}</div></div>`;
+  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">${S.edition === 'expresso-ametista' ? 'Expresso Ametista · Serra Alta' : S.edition === 'hogwarts' ? 'Hogwarts · noite de lua cheia' : 'Porto Sereno'}</div></div>`;
 }
 
 /* ================= JOGO ================= */
 function renderGame() {
   applyEditionChrome(); // Fase A: a edição da sala veste a tela, qualquer que seja a pele local
   const ametista = S.edition === 'expresso-ametista';
-  $('game-title').textContent = ametista ? 'O Caso do Expresso Ametista' : 'A Herança de Dona Márcia';
-  $('game-stamp').textContent = ametista ? 'SERRA ALTA · 1958' : 'CASO Nº 27';
+  const hogwarts = S.edition === 'hogwarts';
+  $('game-title').textContent = ametista ? 'O Caso do Expresso Ametista' : hogwarts ? 'Hogwarts — Edição de Fã' : 'A Herança de Dona Márcia';
+  $('game-stamp').textContent = ametista ? 'SERRA ALTA · 1958' : hogwarts ? 'NOITE DE LUA CHEIA · EDIÇÃO DE FÃ' : 'CASO Nº 27';
   $('board-sec-d').textContent = ametista
     ? 'É aqui que os peões andam pelo Expresso Ametista: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.'
+    : hogwarts
+    ? 'É aqui que os peões andam por Hogwarts: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.'
     : 'É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.';
-  if (ametista) {
+  if (hogwarts) {
+    const pares = S.catalog.passages.map(([a, b]) => locById(a).name + ' ⇄ ' + locById(b).name).join(' · ');
+    $('board-help').textContent = 'O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num lugar, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: ' + pares + ' — a passagem que os marotos conheciam e a porta de serviço atrás das tapeçarias.';
+  } else if (ametista) {
     const pares = S.catalog.passages.map(([a, b]) => locById(a).name + ' ⇄ ' + locById(b).name).join(' · ');
     $('board-help').textContent = 'O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num vagão, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: ' + pares + ' — o painel falso do ilusionista e o corredor de serviço da tripulação.';
   } else {
@@ -1527,7 +1708,7 @@ function renderGame() {
     b.className = 'banner'; b.textContent = 'Você acusou errado e saiu da investigação — mas continua desmentindo quando tiver a carta.';
   } else if (isMyTurn) {
     b.className = 'banner turn';
-    b.textContent = S.turnPhase === 'roll' ? (ametista ? 'Sua vez: role o dado para andar pelo trem.' : 'Sua vez: role o dado para andar por Porto Sereno.') :
+    b.textContent = S.turnPhase === 'roll' ? (ametista ? 'Sua vez: role o dado para andar pelo trem.' : hogwarts ? 'Sua vez: role o dado para andar pelo castelo.' : 'Sua vez: role o dado para andar por Porto Sereno.') :
                    S.turnPhase === 'move' ? `Dado: ${S.dice} · passos restantes: ${S.moveLeft}. Toque nas casas brilhantes.` :
                    S.turnPhase === 'disproof' ? 'Sua sugestão está sendo conferida…' : 'Sua vez: sugira, acuse ou passe a vez.';
   } else {
@@ -1573,9 +1754,9 @@ function renderActions(isMyTurn) {
       ${myLoc ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
       ${passBtn}
       <p class="small">Você pode andar até o número do dado, casa a casa. Entrar num local encerra o movimento.</p>`;
-    $('btn-roll').onclick = () => send({ type: 'roll' });
+    $('btn-roll').onclick = () => { if (S && S.phase === 'playing' && S.turnPhase === 'roll') sndPlay('sfx/dado', 0.9); send({ type: 'roll' }); };
     const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
-    const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
+    const pb = $('btn-passage'); if (pb) pb.onclick = () => { sndPlay('sfx/porta', 0.85); send({ type: 'use_passage' }); };
     return;
   }
   if (S.turnPhase === 'move') {
@@ -1588,7 +1769,7 @@ function renderActions(isMyTurn) {
       ${S.stepsTaken > 0 ? `<button id="btn-undo" class="sec">↩ Desfazer último passo</button>` : ''}
       <button id="btn-end" class="sec">${MODE === 'local' ? 'Encerrar minha vez e passar o celular 📱' : 'Passar a vez'}</button>`;
     const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
-    const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
+    const pb = $('btn-passage'); if (pb) pb.onclick = () => { sndPlay('sfx/porta', 0.85); send({ type: 'use_passage' }); };
     const un = $('btn-undo'); if (un) un.onclick = () => send({ type: 'undo_step' });
     $('btn-end').onclick = () => send({ type: 'end_turn' });
     return;
@@ -1613,10 +1794,11 @@ function renderActions(isMyTurn) {
     <button id="btn-end" class="sec">${MODE === 'local' ? 'Encerrar minha vez e passar o celular 📱' : 'Passar a vez'}</button>`;
   const sg = $('btn-suggest');
   if (sg) sg.onclick = () => send({ type: 'suggest', suspect: $('sg-sus').value, object: $('sg-obj').value });
-  const pb = $('btn-passage'); if (pb) pb.onclick = () => send({ type: 'use_passage' });
+  const pb = $('btn-passage'); if (pb) pb.onclick = () => { sndPlay('sfx/porta', 0.85); send({ type: 'use_passage' }); };
   $('btn-accuse').onclick = () => {
     if (!accuseArm) { accuseArm = true; $('btn-accuse').textContent = '⚠ Toque de novo para confirmar a acusação'; return; }
     accuseArm = false;
+    sndPlay('sfx/sting-acusacao', 0.9);
     send({ type: 'accuse', suspect: $('ac-sus').value, object: $('ac-obj').value, location: $('ac-loc').value });
   };
   $('btn-end').onclick = () => send({ type: 'end_turn' });
@@ -1652,6 +1834,7 @@ function renderDossier() {
 }
 
 function showDisprove(m) {
+  sndPlay('sfx/carta', 0.8);
   $('disprove-txt').textContent = m.suggesterName + ' sugeriu uma combinação e você tem uma das cartas.';
   $('disprove-opts').innerHTML = m.matches.map(id =>
     `<button data-card="${id}"><img src="${cardParts(id).art}" alt="">${esc(cardName(id))}</button>`).join('');
@@ -1708,7 +1891,7 @@ function renderHandoff() {
   $('ho-name').textContent = seat.name;
   $('ho-char').textContent = ch.name + ' — ' + ch.role;
   const conf = {
-    turn:  { ctx: LS && LS.edition === 'expresso-ametista' ? 'É a sua vez de investigar o Expresso Ametista.' : 'É a sua vez de investigar Porto Sereno.', btn: 'Sou eu — mostrar minha vez' },
+    turn:  { ctx: LS && LS.edition === 'expresso-ametista' ? 'É a sua vez de investigar o Expresso Ametista.' : LS && LS.edition === 'hogwarts' ? 'É a sua vez de investigar Hogwarts.' : 'É a sua vez de investigar Porto Sereno.', btn: 'Sou eu — mostrar minha vez' },
     check: { ctx: 'Alguém fez uma sugestão e você precisa verificar, em segredo, se tem uma das cartas.', btn: 'Sou eu — verificar em segredo' },
     shown: { ctx: 'A consulta terminou e o aparelho voltou para você.', btn: 'Sou eu — ver o resultado' },
   }[LM.handoffCtx] || {};
@@ -1763,6 +1946,7 @@ function renderCheck() {
 }
 
 function renderShown() {
+  sndPlay('sfx/carta', 0.8);
   const seat = seatByToken(LM.viewSeat);
   const lsn = LS.lastShown;
   $('sh-title').textContent = 'Só para você, ' + (seat ? seat.name : '');
@@ -1816,6 +2000,7 @@ function renderSetup() {
  * o aparelho e impõe a tela certa (transição, vez, verificação ou fim). */
 function syncLocal() {
   if (!LS) return;
+  sndWatch(LS.phase, LS.edition, !!LS.winner);
   S = { ...LS, you: null, isHost: true }; // base pública + catálogo; a vista privada entra por applyLocalView
   if (LS.phase === 'lobby') {
     LM.state = 'setup'; LM.viewSeat = null; LM.flow = null; persistFlow();
@@ -1884,7 +2069,8 @@ function applyEditionChrome() {
   const f = effFace();
   document.body.classList.toggle('skin-luxo', f === 'luxo');
   document.body.classList.toggle('ed-ametista', f === 'ametista');
-  $('board-art').src = f === 'luxo' ? 'img/luxo/mapa.webp' : f === 'ametista' ? 'img/ametista/mapa.webp' : 'img/mapa.webp';
+  document.body.classList.toggle('ed-hogwarts', f === 'hogwarts');
+  $('board-art').src = f === 'luxo' ? 'img/luxo/mapa.webp' : f === 'ametista' ? 'img/ametista/mapa.webp' : f === 'hogwarts' ? 'img/hogwarts/mapa.webp' : 'img/mapa.webp';
 }
 function applySkin() {
   applyEditionChrome();
@@ -1893,6 +2079,8 @@ function applySkin() {
   const cd = $('col-sec-d');
   if (cd) cd.textContent = HOME_EDITION === 'expresso-ametista'
     ? 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os vagões do Expresso Ametista. Cada peça guarda uma história.'
+    : HOME_EDITION === 'hogwarts'
+    ? 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Hogwarts. Cada peça guarda uma história.'
     : 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Porto Sereno. Cada peça guarda uma história.';
   if (S && S.catalog) { buildBoard(); renderLocCard(); }
 }
@@ -1911,11 +2099,117 @@ function setFace(f) {
     applySkin();
     return;
   }
+  if (f === 'hogwarts') {
+    FACE = 'hogwarts';
+    HOME_EDITION = 'hogwarts';
+    try { localStorage.setItem('dm_face', FACE); } catch {}
+    applySkin();
+    return;
+  }
   setSkin(f);
 }
 document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => setSkin(b.dataset.skin); });
 document.querySelectorAll('[data-face]').forEach(b => { if (!b.disabled) b.onclick = () => setFace(b.dataset.face); });
 applySkin();
+
+/* ================= SOM (Fase B) =================
+ * Narrações, ambientes e efeitos sintetizados/gerados na pasta
+ * audio/ (origem em audio/MANIFESTO.md e em img/CREDITOS.md).
+ * Regras: o áudio só nasce de gestos e de transições de estado —
+ * NUNCA bloqueia nem atrasa uma ação do jogo (tudo é disparado em
+ * paralelo, com as rejeições de autoplay engolidas em silêncio);
+ * os navegadores só deixam o som tocar depois da primeira
+ * interação, e é exatamente daí que ele vem. A preferência
+ * (ligado/desligado + volume) fica no aparelho, em dm_sound.
+ * Formato: OGG onde o navegador aceita Vorbis, MP3 no resto. */
+const SND = { on: true, vol: 0.8 };
+try {
+  const sv = JSON.parse(localStorage.getItem('dm_sound') || 'null');
+  if (sv && typeof sv === 'object') {
+    SND.on = sv.on !== false;
+    if (typeof sv.vol === 'number') SND.vol = Math.min(1, Math.max(0, sv.vol));
+  }
+} catch {}
+const SND_OGG = (() => { try { const a = new Audio(); return !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"').replace(/no/, '')); } catch { return false; } })();
+function sndSave() { try { localStorage.setItem('dm_sound', JSON.stringify({ on: SND.on, vol: SND.vol })); } catch {} }
+function sndPath(rel) { return 'audio/' + rel + (SND_OGG ? '.ogg' : '.mp3'); }
+function sndPlay(rel, vol = 1, delay = 0) {
+  if (!SND.on) return;
+  const go = () => {
+    try {
+      const a = new Audio(sndPath(rel));
+      a.volume = Math.max(0, Math.min(1, SND.vol * vol));
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch {}
+  };
+  if (delay > 0) setTimeout(go, delay); else go();
+}
+let sndAmb = null, sndAmbEd = null;
+function sndAmbience(edition) {
+  const file = edition === 'expresso-ametista' ? 'trem' : edition === 'hogwarts' ? 'castelo' : 'mar';
+  if (!SND.on) { sndStopAmbience(); return; }
+  if (sndAmb && sndAmbEd === edition) { try { sndAmb.volume = SND.vol * 0.32; } catch {} return; }
+  sndStopAmbience();
+  try {
+    sndAmb = new Audio(sndPath('ambience/' + file));
+    sndAmb.loop = true;
+    sndAmb.volume = SND.vol * 0.32;
+    sndAmbEd = edition;
+    const p = sndAmb.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch { sndAmb = null; sndAmbEd = null; }
+}
+function sndStopAmbience() { if (sndAmb) { try { sndAmb.pause(); } catch {} sndAmb = null; sndAmbEd = null; } }
+function sndStopAll() { sndStopAmbience(); sndPrev.phase = null; sndPrev.edition = null; }
+/* Vigia de transições: chamado a cada estado novo (online e local).
+ * A narração de abertura toca UMA vez, quando a partida começa —
+ * o sino abre Porto Sereno, o apito abre o Expresso, e Hogwarts
+ * entra direto na narração. No fim, o desfecho decide a narração:
+ * verdade revelada (houve vencedor) ou fuga (o envelope fechou). */
+let sndPrev = { phase: null, edition: null };
+function sndWatch(phase, edition, hasWinner) {
+  const prev = sndPrev;
+  if (phase === 'playing' && prev.phase !== 'playing' && prev.phase !== 'ended') {
+    if (edition === 'expresso-ametista') { sndPlay('sfx/apito-trem', 0.9); sndPlay('narracao/ametista-intro', 1, 500); }
+    else if (edition === 'hogwarts') { sndPlay('narracao/hogwarts-intro', 1, 250); }
+    else { sndPlay('sfx/sino', 0.9); sndPlay('narracao/porto-sereno-intro', 1, 500); }
+    sndAmbience(edition);
+  }
+  if (phase === 'ended' && prev.phase === 'playing') {
+    sndStopAmbience();
+    if (hasWinner) { sndPlay('sfx/sting-vitoria', 0.95); sndPlay('narracao/final-verdade', 1, 550); }
+    else { sndPlay('narracao/final-fuga', 1, 300); }
+  }
+  sndPrev = { phase: phase || null, edition: edition || null };
+}
+function sndSyncControls() {
+  const b1 = $('btn-snd-toggle'); if (b1) b1.textContent = SND.on ? '🔊 Som ligado' : '🔇 Som desligado';
+  const b2 = $('btn-snd-toggle-game'); if (b2) b2.textContent = SND.on ? '🔊' : '🔇';
+  const v = $('snd-vol'); if (v) v.value = String(Math.round(SND.vol * 100));
+}
+function sndToggle() {
+  SND.on = !SND.on;
+  sndSave(); sndSyncControls();
+  if (!SND.on) sndStopAmbience();
+  else if (S && S.phase === 'playing') sndAmbience(S.edition);
+  else if (LS && LS.phase === 'playing') sndAmbience(LS.edition);
+}
+$('btn-snd-toggle').addEventListener('click', sndToggle);
+$('btn-snd-toggle-game').addEventListener('click', sndToggle);
+$('snd-vol').addEventListener('input', (e) => {
+  SND.vol = Number(e.target.value) / 100;
+  sndSave();
+  if (sndAmb) { try { sndAmb.volume = SND.vol * 0.32; } catch {} }
+});
+sndSyncControls();
+/* O clique discreto da interface: qualquer botão, menos o dado
+ * (que tem o som dele) e os próprios controles de som. */
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null;
+  if (!b || b.id === 'btn-roll' || b.id === 'btn-l-roll' || b.id === 'btn-snd-toggle' || b.id === 'btn-snd-toggle-game') return;
+  sndPlay('sfx/clique', 0.45);
+});
 
 /* retomar sessão salva */
 (function () {
