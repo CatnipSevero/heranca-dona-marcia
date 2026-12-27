@@ -214,6 +214,45 @@
   body.skin-luxo .logbox{border:1px solid #6d551866}
   body.skin-luxo .shown{background:#1e1810; color:#ece1c4; border-color:#c9a44a}
   body.skin-luxo .exit-link{color:#a08c5f}
+  /* ----- Fase A: edição EXPRESSO AMETISTA — visual próprio (ametista
+     profundo, creme e latão), aplicado a tabuleiro e interface quando a
+     SALA é dessa edição (body.ed-ametista). Quem entra numa sala
+     Ametista vê a edição, qualquer que seja a sua pele de Porto Sereno.
+     As artes das cartas e dos interiores vêm de img/ametista/. ----- */
+  body.ed-ametista{background:#12081f; color:#f1e7cf;
+        background-image:radial-gradient(ellipse at 50% 0%, #33204f 0%, #12081f 62%)}
+  body.ed-ametista .sheet{background:linear-gradient(180deg,#2b1845,#1b0e2e); border-color:#c9a44a; color:#f1e7cf;
+        box-shadow:0 10px 40px rgba(0,0,0,.8), inset 0 0 60px rgba(123,45,139,.14)}
+  body.ed-ametista h1{color:#e8c877}
+  body.ed-ametista h2{border-bottom-color:#c9a44a; color:#e8c877}
+  body.ed-ametista .sub{color:#c4aede}
+  body.ed-ametista .small{color:#b49cc9}
+  body.ed-ametista .sec-d{color:#c4aede}
+  body.ed-ametista .stamp{border-color:#c9a44a; color:#e8c877}
+  body.ed-ametista input[type=text]{background:#170b28; border-color:#8a6d2f; color:#f3ead2}
+  body.ed-ametista select{background:#170b28; border-color:#8a6d2f; color:#f3ead2}
+  body.ed-ametista button.sec{background:#241239; color:#ecd9a0; border-color:#a07d2c}
+  body.ed-ametista .skin-btn.sel{border-color:#e8c877; background:#3a2054; color:#f0d488; box-shadow:0 0 0 2px #a07d2c}
+  body.ed-ametista .code{background:#170b28; color:#e8c877; border-color:#a07d2c}
+  body.ed-ametista .char{background:rgba(236,217,160,.07)}
+  body.ed-ametista .char .rl{color:#b49cc9}
+  body.ed-ametista .char.sel{border-color:#e8c877; background:#38204f; box-shadow:0 0 0 2px #a07d2c}
+  body.ed-ametista .plist .off{color:#8d76ab}
+  body.ed-ametista #board-wrap{background:#170b28; border-color:#c9a44a}
+  /* no lugar do véu branco, a névoa violeta da serra à noite */
+  body.ed-ametista #board-veil{background:linear-gradient(180deg, rgba(26,11,44,.52), rgba(26,11,44,.38))}
+  body.ed-ametista #zoom-ctl button{background:rgba(18,8,31,.92); color:#e8c877; border-color:#c9a44a}
+  body.ed-ametista .loccard, body.ed-ametista .dicebox, body.ed-ametista .mcard, body.ed-ametista .seatrow{background:#241239; border-color:#8a6d2f; color:#f1e7cf}
+  body.ed-ametista .lc-cap{color:#c9a44a}
+  body.ed-ametista .lc-sub{color:#b49cc9}
+  body.ed-ametista .die{color:#e8c877}
+  body.ed-ametista .gsec{background:rgba(30,16,52,.72); border-color:#6d551866; border-top-color:#c9a44a}
+  body.ed-ametista table.doss td{border-bottom-color:#6d551866}
+  body.ed-ametista tr.out td:first-child{color:#9a83b5}
+  body.ed-ametista .logbox{border:1px solid #6d551866}
+  body.ed-ametista .shown{background:#241239; color:#f1e7cf; border-color:#c9a44a}
+  body.ed-ametista .exit-link{color:#b49cc9}
+  body.ed-ametista .cov{background:#0d0518 radial-gradient(ellipse at 50% 0%, #33204f 0%, #0d0518 65%)}
 </style>
 </head>
 <body>
@@ -234,6 +273,11 @@
       <button type="button" class="sec skin-btn" data-skin="classico">Clássico</button>
       <button type="button" class="sec skin-btn" data-skin="luxo">Luxo Noturno</button>
     </div>
+    <p class="sec-d" style="margin-top:10px">E há outro caso esperando: o <b>Expresso Ametista</b> é uma EDIÇÃO inteira nova — outro cenário (um trem de luxo parado na serra, 1958), outros suspeitos, outros objetos e lugares, e um sistema de bilhetes anônimos que sussurram dicas raras no ouvido de quem joga. Quem cria a sala escolhe a edição; quem entra, joga a edição da sala.</p>
+    <div class="skin-pick">
+      <button type="button" class="sec skin-btn" data-face="ametista">🚂 Expresso Ametista</button>
+      <button type="button" class="sec skin-btn" data-face="hogwarts" disabled title="Em breve — edição de fã, só para a família">🧙 Hogwarts · em breve</button>
+    </div>
     <h2 style="text-align:left">Cada um no seu celular</h2>
     <p class="sec-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
     <button id="btn-create">Criar sala</button>
@@ -243,7 +287,7 @@
     <p class="sec-d">A partida inteira acontece neste aparelho, que roda de mão em mão. Uma tela de transição cobre tudo a cada troca: ninguém vê as cartas de ninguém.</p>
     <button id="btn-create-local">Criar partida neste celular</button>
     <h2 style="text-align:left">O arquivo do caso</h2>
-    <p class="sec-d">Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Porto Sereno. Cada peça guarda uma história.</p>
+    <p class="sec-d" id="col-sec-d">Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Porto Sereno. Cada peça guarda uma história.</p>
     <button id="btn-collections" class="sec">📚 Coleções</button>
   </section>
 
@@ -289,13 +333,13 @@
 
   <!-- JOGO -->
   <section id="scr-game" class="sheet hidden">
-    <div class="center"><span class="stamp">CASO Nº 27</span></div>
-    <h1 style="font-size:20px">A Herança de Dona Márcia</h1>
+    <div class="center"><span class="stamp" id="game-stamp">CASO Nº 27</span></div>
+    <h1 style="font-size:20px" id="game-title">A Herança de Dona Márcia</h1>
     <div id="game-banner" class="banner"></div>
 
     <div class="gsec">
       <h2>🗺️ O tabuleiro</h2>
-      <p class="sec-d">É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.</p>
+      <p class="sec-d" id="board-sec-d">É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.</p>
       <div id="board-wrap">
         <div id="board-zoom">
           <img id="board-art" src="img/mapa.webp" alt="" draggable="false">
@@ -310,7 +354,7 @@
         </div>
       </div>
       <div id="loc-card" class="hidden"></div>
-      <p class="small">O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
+      <p class="small" id="board-help">O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.</p>
     </div>
 
     <div class="gsec">
@@ -353,7 +397,7 @@
     <div id="col-gallery">
       <div class="center"><span class="stamp">ARQUIVO DO CASO</span></div>
       <h1>Coleções</h1>
-      <p class="sub">As pessoas, os objetos e os lugares de Porto Sereno — toque numa peça para ler a história dela.</p>
+      <p class="sub" id="col-sub">As pessoas, os objetos e os lugares de Porto Sereno — toque numa peça para ler a história dela.</p>
       <div id="col-groups"></div>
       <button id="btn-collections-back" class="sec">← Voltar ao menu</button>
     </div>
@@ -434,6 +478,17 @@
   </div>
 </div>
 
+<!-- MODAL DICA (Fase A): o bilhete anônimo do Expresso Ametista — privado -->
+<div id="modal-hint" class="modal hidden">
+  <div class="sheet">
+    <div class="center"><span class="stamp">BILHETE ANÔNIMO</span></div>
+    <h1 style="font-size:19px">Um bilhete sob a sua porta</h1>
+    <div class="shown" id="hint-txt"></div>
+    <p class="small">A carta foi riscada no seu dossiê. Queime depois de ler — ninguém mais sabe deste bilhete.</p>
+    <button id="btn-hint-ok">Queimar o bilhete</button>
+  </div>
+</div>
+
 <!-- MODAL CARTA AMPLIADA (v5) -->
 <div id="modal-card" class="modal hidden">
   <div class="sheet">
@@ -500,6 +555,7 @@ function onMsg(m) {
     return;
   }
   if (m.type === 'local_state') { LS = m; MODE = 'local'; if (m.code) myCode = m.code; syncLocal(); return; }
+  if (m.type === 'hint') { onHint(m); return; }
   if (m.type === 'pawn_path') { startPawnAnim(m.charId, m.cells); return; }
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
@@ -523,10 +579,13 @@ function suspectById(id) { return S.catalog.suspects.find(x => x.id === id); }
 function locById(id) { return S.catalog.locations.find(x => x.id === id); }
 
 /* ---------- v5.1: artes de carta (sem selo de tipo — o tipo é óbvio pelo desenho) ---------- */
+/* Fase A: a pasta das artes segue a EDIÇÃO DA SALA — numa sala Ametista,
+ * as cartas vêm de img/ametista/ (mesmos nomes de arquivo, outra pasta). */
+function artDir() { return S && S.edition === 'expresso-ametista' ? 'img/ametista/' : 'img/'; }
 const CARD_ART = {
-  S: ref => 'img/card-pessoa-' + ref + '.webp',
-  O: ref => 'img/card-objeto-' + ref + '.webp',
-  L: ref => 'img/card-lugar-' + ref + '.webp',
+  S: ref => artDir() + 'card-pessoa-' + ref + '.webp',
+  O: ref => artDir() + 'card-objeto-' + ref + '.webp',
+  L: ref => artDir() + 'card-lugar-' + ref + '.webp',
 };
 function cardParts(id) {
   const [t, ref] = id.split(':');
@@ -561,6 +620,32 @@ function showErr(msg) {
   const e = $('home-err'); e.textContent = msg; e.style.display = 'block';
   setTimeout(() => e.style.display = 'none', 5000);
 }
+
+/* ---------- Fase A: a DICA do Expresso Ametista (bilhete anônimo) ----------
+ * O servidor manda a dica como mensagem privada ('hint') ANTES do estado
+ * do turno. Online, ela é só deste aparelho: o modal abre na hora e a
+ * carta é riscada no dossiê. No modo local, a dica chega endereçada a um
+ * ASSENTO (forToken) e fica guardada até aquele jogador confirmar a
+ * transição com o aparelho na mão — só então o bilhete aparece, como
+ * tudo o que é privado no passa e repassa. */
+const pendingHintSeat = {}; // token do assento -> mensagem de dica esperando a transição
+function onHint(m) {
+  if (MODE === 'local') { if (m.forToken) pendingHintSeat[m.forToken] = m; return; }
+  showHint(m);
+}
+function showHint(m) {
+  const c = cardParts(m.card);
+  $('hint-txt').innerHTML = esc(m.text) + '<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '" style="margin-top:10px">';
+  $('modal-hint').classList.remove('hidden');
+  setMark(m.card, true); // a carta do bilhete já entra riscada no dossiê
+}
+function showPendingHint(token) {
+  const m = pendingHintSeat[token];
+  if (!m) return;
+  delete pendingHintSeat[token];
+  showHint(m);
+}
+$('btn-hint-ok').onclick = () => $('modal-hint').classList.add('hidden');
 
 /* ---------- v8: Coleções — o arquivo do caso ----------
  * As 27 histórias vivem no bloco COLECOES abaixo, gerado por
@@ -776,8 +861,94 @@ const COLECOES = {
   ]
  }
 };
+
+/* ---------- Fase A: Coleções do EXPRESSO AMETISTA ----------
+ * Textos CURTOS de apresentação, escritos do canon da edição
+ * (personagens: o motivo; objetos: a singularidade; lugares: o papel
+ * naquela noite) — sem declarar culpado. A galeria segue a edição
+ * escolhida na tela inicial (HOME_EDITION). */
+const COLECOES_AMETISTA = {
+ "personagens": {
+  "titulo": "Personagens",
+  "frase": "Os oito suspeitos do caso — quem são, o que os liga ao Grande Otávio e o que cada um guarda.",
+  "itens": [
+   { "card": "S:vera", "nome": "Vera Lins", "sub": "a Ilusionista", "arte": "img/ametista/card-pessoa-vera.webp",
+     "historia": "Ilusionista e antiga assistente de Otávio Reis. O truque impossível que fez a fama do Grande Otávio nasceu das mãos dela, nos anos em que ela ainda era a moça que ele chamava ao palco — e ele nunca dividiu nem o crédito nem o cachê. Naquela noite, Vera viajava no trem como passageira, com a cartola de fundo duplo na bagagem e vinte anos de silêncio na ponta da língua." },
+   { "card": "S:tomas", "nome": "Tomás Reis", "sub": "o Sobrinho", "arte": "img/ametista/card-pessoa-tomas.webp",
+     "historia": "Sobrinho e único herdeiro de Otávio. Aprendeu a apostar antes de aprender a trabalhar: deve em três cidades o que só a herança pagaria. Viajou no Expresso contando os dias para a leitura do testamento — e contando também, no escuro da Sala de Jogos, quanto tempo um homem da idade do tio ainda podia durar." },
+   { "card": "S:odette", "nome": "Madame Odette", "sub": "a Vidente", "arte": "img/ametista/card-pessoa-odette.webp",
+     "historia": "Vidente de salão, famosa nas capitais por nunca errar uma previsão feita em voz alta. Naquela noite, no Vagão-Bar, com a bola de cristal sobre a mesa e meia dúzia de testemunhas, ela anunciou: “uma morte antes da meia-noite”. Profecia ou aviso? Odette garante que as cartas falam com ela. O trem inteiro ouviu." },
+   { "card": "S:heitor", "nome": "Heitor Prado", "sub": "o Maquinista", "arte": "img/ametista/card-pessoa-heitor.webp",
+     "historia": "Maquinista do Expresso há trinta anos. O irmão dele foi sócio de Otávio nos tempos do teatro de rua — até o truque que deu errado arruinar o sócio e enriquecer o ilusionista. Heitor nunca perdoou nem esqueceu: conhece cada válvula do trem, cada horário, cada porta — e onde o trem ia parar naquela noite, era ele quem decidia." },
+   { "card": "S:ligia", "nome": "Lígia Barros", "sub": "a Cantora", "arte": "img/ametista/card-pessoa-ligia.webp",
+     "historia": "Cantora, a voz que fechava as noites do Vagão-Bar. Antes dos palcos, houve um passado que ela enterrou com nome e endereço — e Otávio, que a descobriu num cabaré de província, guardava esse segredo como quem guarda uma nota promissória: cobrava caro, em dinheiro e em silêncio, para nunca contá-lo." },
+   { "card": "S:anselmo", "nome": "Dr. Anselmo Freire", "sub": "o Médico", "arte": "img/ametista/card-pessoa-anselmo.webp",
+     "historia": "Médico do trem, responsável pela enfermaria e pelas receitas de bordo. Era ele quem receitava os calmantes que ajudavam Otávio a dormir depois dos espetáculos — e era ele quem desviava, frasco a frasco, os remédios que faltavam no estoque da enfermaria. Se o médico do trem fosse descoberto, perdia a licença, o nome e a liberdade." },
+   { "card": "S:rui", "nome": "Rui Tavares", "sub": "o Jornalista", "arte": "img/ametista/card-pessoa-rui.webp",
+     "historia": "Jornalista. Há um ano investiga a fraude por trás do “truque impossível”: como a Ametista sumia e reaparecia, e para onde ia o dinheiro dos ingressos. A matéria estava pronta, datada e guardada na pasta — faltava só o desfecho. Um escândalo publicado vale mais com o ilusionista vivo para responder. Ou talvez não." },
+   { "card": "S:cecilia", "nome": "Cecília Andrade", "sub": "a Chefe do Trem", "arte": "img/ametista/card-pessoa-cecilia.webp",
+     "historia": "Chefe do trem, a autoridade máxima a bordo depois do maquinista. Guarda a chave mestra que abre todas as cabines e o livro de registro de quem circulou pelos corredores. Na juventude, foi noiva de Otávio — ele a trocou pelo palco e pela fama. Cecília nunca se casou. E nunca deixou de saber, noite após noite, em que cabine ele dormia." }
+  ]
+ },
+ "objetos": {
+  "titulo": "Objetos",
+  "frase": "Os oito objetos-assinatura: cada um carrega o ofício — e a sombra — do dono.",
+  "itens": [
+   { "card": "O:cartola", "nome": "Cartola de fundo duplo", "sub": "o objeto da Ilusionista", "arte": "img/ametista/card-objeto-cartola.webp",
+     "historia": "A cartola de Vera tem um compartimento secreto sob o forro — o coração do truque que fez a fama de Otávio: a Ametista “desaparecia” diante de mil pessoas e dormia, o espetáculo inteiro, a dois centímetros dos dedos dela. Cabe numa cartola destas mais do que um coelho: cabe uma gema de 40 quilates." },
+   { "card": "O:corta-charutos", "nome": "Corta-charutos de prata", "sub": "o objeto do Sobrinho", "arte": "img/ametista/card-objeto-corta-charutos.webp",
+     "historia": "Presente de um banqueiro a Tomás, nos tempos em que ainda lhe abriam crédito. A lâmina circular corta a ponta do charuto num golpe só, limpo e definitivo — e corta também, sem esforço, cordões, lacres e selos de cera. Tomás fuma charutos que não pode pagar, com um instrumento que vale mais que o seu saldo." },
+   { "card": "O:bola", "nome": "Bola de cristal", "sub": "o objeto da Vidente", "arte": "img/ametista/card-objeto-bola.webp",
+     "historia": "A bola de Madame Odette é cristal de rocha maciço, sem bolhas, herdado da avó. Pesa quase dois quilos — nas mãos de uma vidente, um oráculo; erguida com as duas mãos, outra coisa. Odette jura que só a usa para ver. O trem inteiro a viu sobre a mesa do Vagão-Bar naquela noite." },
+   { "card": "O:chave-inglesa", "nome": "Chave inglesa", "sub": "o objeto do Maquinista", "arte": "img/ametista/card-objeto-chave-inglesa.webp",
+     "historia": "A chave de Heitor é ferramenta de maquinista: ajustável, pesada, com o cabo gasto por trinta anos da mesma mão. Abre válvulas, aperta porcas da caldeira e afrouxa o que estiver emperrado. Cheira a óleo e a vapor, e nunca sai da caixa de ferramentas da cabine. Quase nunca." },
+   { "card": "O:champanhe", "nome": "Garrafa de champanhe", "sub": "o objeto da Cantora", "arte": "img/ametista/card-objeto-champanhe.webp",
+     "historia": "A garrafa que Lígia abre ao fim de cada apresentação, quando a última nota ainda está no ar. Champanhe de verdade, da adega do trem, com a folha dourada intacta até o instante do estouro. Uma garrafa cheia é pesada, fria e escorregadia — e a rolha, quando salta, faz o barulho mais parecido com um disparo que um vagão-bar conhece." },
+   { "card": "O:eter", "nome": "Frasco de éter", "sub": "o objeto do Médico", "arte": "img/ametista/card-objeto-eter.webp",
+     "historia": "O éter da enfermaria dorme num frasco de vidro âmbar, com rolha esmerilhada, longe da luz. Algumas gotas num lenço bastam para apagar uma pessoa em menos de um minuto — sem ruído, sem luta, sem marca. O estoque do trem é contado frasco a frasco. Naquela viagem, a conta do Dr. Anselmo não fechava." },
+   { "card": "O:camera", "nome": "Câmera fotográfica", "sub": "o objeto do Jornalista", "arte": "img/ametista/card-objeto-camera.webp",
+     "historia": "A câmera de Rui é uma máquina de fole, discreta e silenciosa, que ele carrega para onde a investigação vai. As chapas que ela guarda valem mais que a matéria escrita: provam quem entrou, quem saiu e a que horas. Naquela noite, o jornalista fotografou o trem inteiro — inclusive o que não devia ter acontecido." },
+   { "card": "O:chave-mestra", "nome": "Chave mestra", "sub": "o objeto da Chefe do Trem", "arte": "img/ametista/card-objeto-chave-mestra.webp",
+     "historia": "A chave mestra de Cecília abre todas as cabines, a enfermaria, a sala de jogos e a suíte. Só existe uma, e ela vive pendurada no cinto da chefe do trem, junto do registro de quem a pede emprestada. Uma porta trancada por dentro, num trem, é um problema de física — ou de quem tem a chave." }
+  ]
+ },
+ "lugares": {
+  "titulo": "Lugares",
+  "frase": "Os onze cenários do Expresso Ametista — o que as paredes de cada vagão viram naquela noite.",
+  "itens": [
+   { "card": "L:suite", "nome": "Suíte do Grande Otávio", "sub": "a cena do crime", "arte": "img/ametista/card-lugar-suite.webp",
+     "historia": "A maior cabine do trem, no vagão-leito: cama larga, penteadeira e o estojo de veludo onde a Ametista dormia entre um espetáculo e outro. Foi aqui que Otávio foi achado à meia-noite, com a porta trancada por dentro. Um painel falso na parede — segredo de ilusionista — liga a suíte, sem passar pelo corredor, à Plataforma da Estação." },
+   { "card": "L:biblioteca", "nome": "Vagão-Biblioteca", "sub": "o refúgio do Jornalista", "arte": "img/ametista/card-lugar-biblioteca.webp",
+     "historia": "O vagão mais silencioso do Expresso: estantes de mogno, poltronas de couro e o globo terrestre que Otávio girava antes de cada viagem. Rui Tavares passou a noite aqui, entre os jornais velhos e a sua pasta de investigação, longe dos ouvidos do bar." },
+   { "card": "L:enfermaria", "nome": "Enfermaria", "sub": "o posto do Médico", "arte": "img/ametista/card-lugar-enfermaria.webp",
+     "historia": "O posto do Dr. Anselmo: maca, armário de vidro e os frascos contados um a um. Quem passasse mal naquela noite — e houve quem passasse — seria trazido para cá, pelo corredor, sem chamar atenção." },
+   { "card": "L:jogos", "nome": "Sala de Jogos", "sub": "o território do Sobrinho", "arte": "img/ametista/card-lugar-jogos.webp",
+     "historia": "Cartas, roleta e dívidas anotadas a lápis no caderno do crupiê. Tomás Reis perdeu aqui, naquela noite, o que não tinha — de novo. Um corredor de serviço, atrás do painel das garrafas, liga a Sala de Jogos ao Vagão de Bagagens, sem passar pelos passageiros." },
+   { "card": "L:bagagens", "nome": "Vagão de Bagagens", "sub": "onde dormem os truques", "arte": "img/ametista/card-lugar-bagagens.webp",
+     "historia": "Malas, baús e o baú de palco do Grande Otávio, com os truques de uma vida inteira. O corredor de serviço da tripulação chega aqui vindo da Sala de Jogos — é por onde a roupa suja e os segredos viajam sem serem vistos." },
+   { "card": "L:cabine", "nome": "Cabine do Maquinista", "sub": "o coração de ferro do trem", "arte": "img/ametista/card-lugar-cabine.webp",
+     "historia": "O coração de ferro do Expresso: caldeira, válvulas de latão e a fornalha que Heitor alimenta há trinta anos. Daqui se decidem a velocidade, a parada e o apito. Naquela noite, foi daqui que saiu a ordem de parar em Serra Alta e não sair até de manhã." },
+   { "card": "L:salao", "nome": "Salão de Observação", "sub": "a cauda do Expresso", "arte": "img/ametista/card-lugar-salao.webp",
+     "historia": "A cauda do trem: poltronas voltadas para a grande janela, de onde se vê a serra sumir na noite. Madame Odette gosta de ler a sorte aqui, onde o trem parece flutuar sobre o vale — e onde ninguém presta atenção em quem entra ou sai." },
+   { "card": "L:restaurante", "nome": "Vagão-Restaurante", "sub": "onde o testamento foi anunciado", "arte": "img/ametista/card-lugar-restaurante.webp",
+     "historia": "Toalhas creme, talheres de prata e o jantar servido em quatro tempos, enquanto o trem ainda andava. Foi à mesa, entre a sopa e o peixe, que Otávio anunciou que mudaria o testamento na segunda-feira. Ninguém tocou na sobremesa." },
+   { "card": "L:cozinha", "nome": "Cozinha", "sub": "a brigada silenciosa", "arte": "img/ametista/card-lugar-cozinha.webp",
+     "historia": "Panelas de cobre, vapor e a brigada silenciosa que alimentou o trem inteiro. Da cozinha saem os pratos — e também, por uma portinhola estreita, quem não quer ser visto no corredor dos passageiros." },
+   { "card": "L:bar", "nome": "Vagão-Bar", "sub": "o palco da Cantora", "arte": "img/ametista/card-lugar-bar.webp",
+     "historia": "O palco de Lígia Barros e o confessionário do trem: balcão de mogno, cristal e a última música da noite. Aqui Madame Odette previu uma morte antes da meia-noite, diante de todos. Aqui Otávio bebeu o seu último champanhe." },
+   { "card": "L:plataforma", "nome": "Plataforma da Estação", "sub": "Serra Alta, sob a névoa", "arte": "img/ametista/card-lugar-plataforma.webp",
+     "historia": "A plataforma de pedra de Serra Alta, com os lampiões de latão acesos sobre a névoa. O trem parou por causa do deslizamento e ninguém podia sair — mas a plataforma, tecnicamente, ainda é o trem. Um painel falso na parede da suíte de Otávio desce até aqui sem tocar o corredor." }
+  ]
+ }
+};
+function activeCollections() { return HOME_EDITION === 'expresso-ametista' ? COLECOES_AMETISTA : COLECOES; }
+
 function renderCollections() {
-  $('col-groups').innerHTML = Object.entries(COLECOES).map(([key, g]) => `
+  const COL = activeCollections();
+  $('col-sub').textContent = HOME_EDITION === 'expresso-ametista'
+    ? 'As pessoas, os objetos e os vagões do Expresso Ametista — toque numa peça para ler a história dela.'
+    : 'As pessoas, os objetos e os lugares de Porto Sereno — toque numa peça para ler a história dela.';
+  $('col-groups').innerHTML = Object.entries(COL).map(([key, g]) => `
     <h2>${esc(g.titulo)}</h2>
     <p class="sec-d">${esc(g.frase)}</p>
     <div class="col-grid ${key === 'personagens' ? 'people' : ''}">
@@ -788,7 +959,7 @@ function renderCollections() {
   $('col-read').classList.add('hidden');
 }
 function openCollectionItem(card) {
-  for (const [key, g] of Object.entries(COLECOES)) {
+  for (const [key, g] of Object.entries(activeCollections())) {
     const it = g.itens.find(x => x.card === card);
     if (!it) continue;
     $('col-read-stamp').textContent = g.titulo.toUpperCase();
@@ -908,6 +1079,23 @@ function renderLobby() {
  * e dos interiores, e a moldura da interface (body.skin-luxo no CSS). */
 let SKIN = 'classico';
 try { if (localStorage.getItem('dm_skin') === 'luxo') SKIN = 'luxo'; } catch {}
+/* ---------- Fase A: FACES e EDIÇÕES ----------
+ * FACE é a escolha da tela inicial DESTE aparelho: 'classico' ou 'luxo'
+ * (as peles de Porto Sereno, guardadas em dm_skin como sempre) ou
+ * 'ametista' — que não é pele: é a EDIÇÃO Expresso Ametista, escolhida
+ * em dm_face. Quem CRIA a sala escolhe a edição (HOME_EDITION); quem
+ * ENTRA numa sala joga a edição da sala: se S.edition for
+ * 'expresso-ametista', o visual ametista manda, qualquer que seja a
+ * pele local de Porto Sereno (effFace). */
+let FACE = SKIN;
+let HOME_EDITION = 'porto-sereno';
+try {
+  if (localStorage.getItem('dm_face') === 'ametista') { FACE = 'ametista'; HOME_EDITION = 'expresso-ametista'; }
+} catch {}
+function effFace() {
+  if (S && S.edition === 'expresso-ametista') return 'ametista';
+  return FACE;
+}
 const BOARD_THEMES = {
   classico: {
     gridFill: 'rgba(255,255,255,0.05)', gridStroke: 'rgba(74,56,28,0.34)',
@@ -929,6 +1117,16 @@ const BOARD_THEMES = {
     doorFill: 'rgba(255,215,94,.80)', doorStroke: '#ffe9a8',
     rose: '#171106', roseRing: '#c9a44a', roseInk: '#e8c877',
   },
+  ametista: {
+    gridFill: 'rgba(216,180,255,0.05)', gridStroke: 'rgba(216,180,255,0.30)',
+    pass: '#c9a44a', passDot: '#2a1740',
+    band: 'rgba(24,10,40,0.88)', bandMain: '#f3e5c3', bandSub: '#d9b96a',
+    frame: '#c9a44a', frameIn: 'rgba(243,229,195,0.50)',
+    halo: 'rgba(18,7,30,0.92)', arrow: '#e8c877',
+    hlFill: 'rgba(232,200,119,.50)', hlStroke: '#c9a44a',
+    doorFill: 'rgba(232,200,119,.80)', doorStroke: '#ffe9a8',
+    rose: '#2a1740', roseRing: '#c9a44a', roseInk: '#e8c877',
+  },
 };
 const CELL = 34;
 const LOC_ART = {
@@ -944,6 +1142,25 @@ const LOC_ART = {
   trapiche:     { fill: '#49697e', icon: '⚓', lines: ['Trapiche', 'do Porto'] },
   cartorio:     { fill: '#6e6250', icon: '🖋️', lines: ['Cartório', 'de Notas'] },
 };
+/* Fase A: as faixas de nome dos locais, por edição (os ids são os slots
+ * de cada edição — a geometria é a mesma, os nomes mudam). */
+const LOC_ART_AMETISTA = {
+  suite:       { lines: ['Suíte do', 'Grande Otávio'] },
+  biblioteca:  { lines: ['Vagão-', 'Biblioteca'] },
+  enfermaria:  { lines: ['Enfermaria', ''] },
+  jogos:       { lines: ['Sala de', 'Jogos'] },
+  bagagens:    { lines: ['Vagão de', 'Bagagens'] },
+  cabine:      { lines: ['Cabine do', 'Maquinista'] },
+  salao:       { lines: ['Salão de', 'Observação'] },
+  restaurante: { lines: ['Vagão-', 'Restaurante'] },
+  cozinha:     { lines: ['Cozinha', ''] },
+  bar:         { lines: ['Vagão-Bar', ''] },
+  plataforma:  { lines: ['Plataforma', 'da Estação'] },
+};
+function locArt(id) {
+  if (S && S.edition === 'expresso-ametista') return LOC_ART_AMETISTA[id] || { lines: [locById(id).name] };
+  return LOC_ART[id] || { lines: [locById(id).name] };
+}
 const DIRS4 = [[1,0],[-1,0],[0,1],[0,-1]];
 function bCellLoc(x, y) {
   const locs = S.catalog.board.locs;
@@ -1034,7 +1251,7 @@ function canPassage() {
 
 function buildBoard() {
   const B = S.catalog.board, W = B.w * CELL, H = B.h * CELL;
-  const BT = BOARD_THEMES[SKIN];
+  const BT = BOARD_THEMES[effFace()];
   const svg = $('board');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let g = '';
@@ -1062,12 +1279,12 @@ function buildBoard() {
   // estabelecimento, com moldura dourada fina e o nome numa faixa elegante
   // na base. Sobre o mapa esbranquiçado, os locais ficam em evidência.
   for (const [id, r] of Object.entries(B.locs)) {
-    const art = LOC_ART[id] || { lines: [locById(id).name] };
+    const art = locArt(id);
     const px = r.x * CELL, py = r.y * CELL, pw = r.w * CELL, ph = r.h * CELL;
     const cx = px + pw / 2;
     const bandH = 28, bandY = py + ph - 2 - bandH;
     g += `<clipPath id="clip-loc-${id}"><rect x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" rx="4"/></clipPath>`;
-    const locImg = SKIN === 'luxo' ? `img/luxo/board-loc-${id}.webp` : `img/board-loc-${id}.webp`;
+    const locImg = effFace() === 'luxo' ? `img/luxo/board-loc-${id}.webp` : effFace() === 'ametista' ? `img/ametista/board-loc-${id}.webp` : `img/board-loc-${id}.webp`;
     g += `<image href="${locImg}" x="${px + 2}" y="${py + 2}" width="${pw - 4}" height="${ph - 4}" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-loc-${id})"/>`;
     // faixa do nome, na base do local (escura nas duas peles; no Luxo, letras douradas)
     g += `<rect x="${px + 2}" y="${bandY}" width="${pw - 4}" height="${bandH}" fill="${BT.band}" clip-path="url(#clip-loc-${id})"/>`;
@@ -1277,13 +1494,26 @@ function renderLocCard() {
   else if (S.phase === 'playing' && turnPos && turnPos.loc) { locId = turnPos.loc; cap = turnP.name + ' está aqui'; }
   if (!locId) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const l = locById(locId);
-  const locImg = SKIN === 'luxo' ? `img/luxo/board-loc-${locId}.webp` : `img/board-loc-${locId}.webp`;
+  const locImg = effFace() === 'luxo' ? `img/luxo/board-loc-${locId}.webp` : effFace() === 'ametista' ? `img/ametista/board-loc-${locId}.webp` : `img/board-loc-${locId}.webp`;
   el.className = 'loccard';
-  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">Porto Sereno</div></div>`;
+  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">${S.edition === 'expresso-ametista' ? 'Expresso Ametista · Serra Alta' : 'Porto Sereno'}</div></div>`;
 }
 
 /* ================= JOGO ================= */
 function renderGame() {
+  applyEditionChrome(); // Fase A: a edição da sala veste a tela, qualquer que seja a pele local
+  const ametista = S.edition === 'expresso-ametista';
+  $('game-title').textContent = ametista ? 'O Caso do Expresso Ametista' : 'A Herança de Dona Márcia';
+  $('game-stamp').textContent = ametista ? 'SERRA ALTA · 1958' : 'CASO Nº 27';
+  $('board-sec-d').textContent = ametista
+    ? 'É aqui que os peões andam pelo Expresso Ametista: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.'
+    : 'É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.';
+  if (ametista) {
+    const pares = S.catalog.passages.map(([a, b]) => locById(a).name + ' ⇄ ' + locById(b).name).join(' · ');
+    $('board-help').textContent = 'O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num vagão, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: ' + pares + ' — o painel falso do ilusionista e o corredor de serviço da tripulação.';
+  } else {
+    $('board-help').textContent = 'O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num local, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: Casarão das Marés ⇄ Trapiche do Porto · Sede das Empresas ⇄ Alfândega do Porto.';
+  }
   const me = S.you, myChar = me && me.charId ? suspectById(me.charId) : null;
   const turnP = S.players.find(p => p.token === S.turnToken);
   const isMyTurn = me && S.turnToken === me.token && S.phase === 'playing';
@@ -1297,7 +1527,7 @@ function renderGame() {
     b.className = 'banner'; b.textContent = 'Você acusou errado e saiu da investigação — mas continua desmentindo quando tiver a carta.';
   } else if (isMyTurn) {
     b.className = 'banner turn';
-    b.textContent = S.turnPhase === 'roll' ? 'Sua vez: role o dado para andar por Porto Sereno.' :
+    b.textContent = S.turnPhase === 'roll' ? (ametista ? 'Sua vez: role o dado para andar pelo trem.' : 'Sua vez: role o dado para andar por Porto Sereno.') :
                    S.turnPhase === 'move' ? `Dado: ${S.dice} · passos restantes: ${S.moveLeft}. Toque nas casas brilhantes.` :
                    S.turnPhase === 'disproof' ? 'Sua sugestão está sendo conferida…' : 'Sua vez: sugira, acuse ou passe a vez.';
   } else {
@@ -1446,7 +1676,7 @@ function seatYou(token) {
 }
 function persistFlow() { try { localStorage.setItem('dm_local_flow', LM.flow || ''); } catch {} }
 function hideOverlays() { ['ov-handoff', 'ov-check', 'ov-shown'].forEach(id => $(id).classList.add('hidden')); }
-function hideModals() { ['modal-disprove', 'modal-shown', 'modal-card'].forEach(id => $(id).classList.add('hidden')); }
+function hideModals() { ['modal-disprove', 'modal-shown', 'modal-card', 'modal-hint'].forEach(id => $(id).classList.add('hidden')); }
 
 /* Aplica a "vista" de um assento sobre o estado local e desenha a tela da
  * partida como se fosse o aparelho dele (mão, dossiê e ações daquele assento). */
@@ -1478,7 +1708,7 @@ function renderHandoff() {
   $('ho-name').textContent = seat.name;
   $('ho-char').textContent = ch.name + ' — ' + ch.role;
   const conf = {
-    turn:  { ctx: 'É a sua vez de investigar Porto Sereno.', btn: 'Sou eu — mostrar minha vez' },
+    turn:  { ctx: LS && LS.edition === 'expresso-ametista' ? 'É a sua vez de investigar o Expresso Ametista.' : 'É a sua vez de investigar Porto Sereno.', btn: 'Sou eu — mostrar minha vez' },
     check: { ctx: 'Alguém fez uma sugestão e você precisa verificar, em segredo, se tem uma das cartas.', btn: 'Sou eu — verificar em segredo' },
     shown: { ctx: 'A consulta terminou e o aparelho voltou para você.', btn: 'Sou eu — ver o resultado' },
   }[LM.handoffCtx] || {};
@@ -1504,6 +1734,7 @@ $('btn-handoff').onclick = () => {
     LM.state = 'play';
     document.body.classList.remove('locked');
     applyLocalView();
+    showPendingHint(token); // Fase A: se havia um bilhete para este assento, ele aparece só agora, com o aparelho na mão dele
   }
 };
 
@@ -1548,6 +1779,7 @@ $('btn-shown-continue').onclick = () => {
   document.body.classList.remove('locked');
   LM.state = 'play'; LM.flow = null; persistFlow();
   applyLocalView();
+  showPendingHint(LM.viewSeat);
 };
 
 /* Cadastro da partida local */
@@ -1614,8 +1846,8 @@ function syncLocal() {
 }
 
 /* ---------- botões ---------- */
-$('btn-create').onclick = () => connect(() => send({ type: 'create' }));
-$('btn-create-local').onclick = () => { MODE = 'local'; connect(() => send({ type: 'create', mode: 'local' })); };
+$('btn-create').onclick = () => connect(() => send({ type: 'create', edition: HOME_EDITION }));
+$('btn-create-local').onclick = () => { MODE = 'local'; connect(() => send({ type: 'create', mode: 'local', edition: HOME_EDITION })); };
 $('btn-add-seat').onclick = () => {
   if (!setupChar) { showSetupErr('Escolha o personagem de quem vai jogar.'); return; }
   send({ type: 'add_seat', name: $('seat-name').value, charId: setupChar });
@@ -1645,18 +1877,44 @@ $('btn-exit-confirm').onclick = doExit;
 $('btn-exit-cancel').onclick = () => $('modal-exit').classList.add('hidden');
 
 /* ---------- v8.2: aplicar e trocar a pele (na hora, sem recarregar) ---------- */
+/* Fase A: applySkin veste a FACE efetiva (effFace): a pele local de
+ * Porto Sereno — ou o visual ametista, quando a sala é dessa edição ou
+ * ela foi a face escolhida na tela inicial. */
+function applyEditionChrome() {
+  const f = effFace();
+  document.body.classList.toggle('skin-luxo', f === 'luxo');
+  document.body.classList.toggle('ed-ametista', f === 'ametista');
+  $('board-art').src = f === 'luxo' ? 'img/luxo/mapa.webp' : f === 'ametista' ? 'img/ametista/mapa.webp' : 'img/mapa.webp';
+}
 function applySkin() {
-  document.body.classList.toggle('skin-luxo', SKIN === 'luxo');
-  $('board-art').src = SKIN === 'luxo' ? 'img/luxo/mapa.webp' : 'img/mapa.webp';
-  document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === SKIN));
+  applyEditionChrome();
+  document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === FACE));
+  document.querySelectorAll('[data-face]').forEach(b => b.classList.toggle('sel', b.dataset.face === FACE));
+  const cd = $('col-sec-d');
+  if (cd) cd.textContent = HOME_EDITION === 'expresso-ametista'
+    ? 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os vagões do Expresso Ametista. Cada peça guarda uma história.'
+    : 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Porto Sereno. Cada peça guarda uma história.';
   if (S && S.catalog) { buildBoard(); renderLocCard(); }
 }
 function setSkin(s) {
   SKIN = s === 'luxo' ? 'luxo' : 'classico';
-  try { localStorage.setItem('dm_skin', SKIN); } catch {}
+  FACE = SKIN;
+  HOME_EDITION = 'porto-sereno';
+  try { localStorage.setItem('dm_skin', SKIN); localStorage.setItem('dm_face', FACE); } catch {}
   applySkin();
 }
+function setFace(f) {
+  if (f === 'ametista') {
+    FACE = 'ametista';
+    HOME_EDITION = 'expresso-ametista';
+    try { localStorage.setItem('dm_face', FACE); } catch {}
+    applySkin();
+    return;
+  }
+  setSkin(f);
+}
 document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => setSkin(b.dataset.skin); });
+document.querySelectorAll('[data-face]').forEach(b => { if (!b.disabled) b.onclick = () => setFace(b.dataset.face); });
 applySkin();
 
 /* retomar sessão salva */
