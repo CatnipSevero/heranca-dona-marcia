@@ -1,5 +1,43 @@
 # Créditos das imagens — A Herança de Dona Márcia (v8)
 
+## Edição EXPRESSO AMETISTA (Fase A) — `ametista/` (47 arquivos)
+
+Toda a arte da terceira face do jogo, **gerada por IA** com a ferramenta
+de imagem do Muse (dez/2026), a partir de descrições originais escritas
+para a edição: paleta ametista profundo, creme e latão; clima noir de
+1958. **Nenhum rosto real**: os 8 personagens são pessoas inventadas,
+criadas para o "Caso do Expresso Ametista". Brutos (resolução original)
+em `~/workspace/detetive/img/ametista-raw/`; processamento local pelo
+script `~/workspace/detetive/build_ametista.py` (PIL → WebP). Os 47
+arquivos somam **3.311.118 bytes (~3,2 MB)**.
+
+- **`ametista/mapa.webp`** (1428×1156, WebP q82) — vista aérea do trem de
+  luxo parado na estação de Serra Alta à noite, névoa violeta na serra:
+  a arte de base do tabuleiro da edição (a grade e os locais são camada
+  do cliente, como nas outras faces).
+- **`ametista/board-loc-<id>.webp`** (11, 1024×768, WebP q82) — os
+  interiores dos vagões e da plataforma, vista de cima levemente
+  inclinada, sem pessoas e sem texto: `suite` (a suíte de Otávio, com o
+  estojo de veludo vazio sobre a penteadeira), `biblioteca`,
+  `enfermaria`, `jogos`, `bagagens`, `cabine` (a cabine da locomotiva),
+  `salao` (salão de observação), `restaurante`, `cozinha`, `bar`,
+  `plataforma` (a estação de Serra Alta à noite).
+- **`ametista/<suspeito>.webp`** (8, 320×427, WebP q84) — retratos dos
+  peões e do saguão: recortes dos retratos gerados de Vera Lins, Tomás
+  Reis, Madame Odette, Heitor Prado, Lígia Barros, Dr. Anselmo Freire,
+  Rui Tavares e Cecília Andrade.
+- **`ametista/card-pessoa-<id>.webp` (8), `card-objeto-<id>.webp` (8),
+  `card-lugar-<id>.webp` (11)** — as 27 cartas da edição no **mesmo molde
+  simétrico da v5.1** (janela 540×600, faixa com nome gravado em serifada
+  dourada/latão, ornamentos espelhados, **nenhum selo de tipo**), só com
+  o fundo em gradiente ametista profundo no lugar do marrom noir. Fontes:
+  os retratos gerados (pessoas), naturezas-mortas geradas uma a uma
+  (objetos: cartola de fundo duplo, corta-charutos de prata, bola de
+  cristal, chave inglesa, garrafa de champanhe, frasco de éter, câmera
+  fotográfica, chave mestra) e os interiores acima (lugares).
+
+---
+
 ## Pele Luxo Noturno na web (v8.2) — `luxo/mapa.webp` + `luxo/board-loc-<id>.webp` (12 arquivos)
 
 A segunda pele do tabuleiro — a mesma criada para o porte Godot: bairro
