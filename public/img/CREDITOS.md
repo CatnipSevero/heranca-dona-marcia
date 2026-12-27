@@ -181,3 +181,44 @@ original) estão guardados em `~/workspace/detetive/img/v4-raw/`.
 | `obj-cloche.webp` | Cloche de prata sobre bandeja, à luz de vela | Gerada por IA |
 | `obj-rolo.webp` | Rolo de macarrão com farinha e massa | Gerada por IA |
 | `*.webp` (retratos: juan, caio, camila, izaias, lorena, pai, adriana, maria-claudia, avo) | Retratos do elenco da família | Recebidos da família via conexão Muse (Mestre), dez/2026 — uso privado/familiar |
+
+## Edição Hogwarts — edição de fã (Fase B)
+
+**Edição de fã — só para uso em família, sem qualquer fim comercial.**
+A maior parte das artes abaixo é ilustração ORIGINAL gerada por IA que
+evoca os personagens por traje, objetos e ambientes. Seis peças são
+FOTOGRAFIAS de fontes livres/abertas (Wikimedia Commons, licenças
+Creative Commons), creditadas uma a uma nas linhas próprias abaixo —
+os retratos dos atores que interpretam os personagens nos filmes e o
+cenário original do Escritório do Diretor. Fora do caminho de produto.
+
+| Arquivo | Conteúdo | Origem |
+|---|---|---|
+| `hogwarts/mapa.webp` | O castelo sobre o penhasco à noite, sob a lua cheia: lago, cabana do guarda-caça com canteiro de abóboras e a floresta ao fundo — vista alta servindo à mesma grade 21×17 | Gerada por IA |
+| `hogwarts/board-loc-*.webp` (10, sem a diretoria) | Interiores: biblioteca com Seção Reservada, enfermaria, grande salão de velas flutuantes, masmorra de poções, sala precisa de esconderijos, sala comunal escarlate, cabana rústica, torre de astronomia com telescópios, sala de defesa com esqueleto de dragão, floresta proibida ao luar | Geradas por IA |
+| `hogwarts/card-pessoa-umbridge.webp`, `hogwarts/umbridge.webp` | Dolores Umbridge — ilustração original: cardigã rosa, laço, pratos de gatinhos ao fundo, pena na mão (sem rosto de atriz) | Gerada por IA |
+| `hogwarts/card-pessoa-lupin.webp`, `hogwarts/lupin.webp` | Remo Lupin — ilustração original: professor de remiendos e cicatrizes sob a lua cheia, maleta surrada (sem rosto de ator) | Gerada por IA |
+| `hogwarts/card-pessoa-bellatrix.webp`, `hogwarts/bellatrix.webp` | Bellatrix Lestrange — ilustração original: cabelos escuros e selvagens, vestido de veludo negro, adaga de prata (sem rosto de atriz) | Gerada por IA |
+| `hogwarts/card-pessoa-snape.webp`, `hogwarts/snape.webp` | Severo Snape — fotografia de **Alan Rickman**, o Snape dos filmes (retrato, 2011; original 1071×1475) | Foto de Marie-Lan Nguyen, **CC BY 2.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Alan_Rickman_January_2011.jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/card-pessoa-voldemort.webp`, `hogwarts/voldemort.webp` | Lord Voldemort — fotografia de **Ralph Fiennes**, o Voldemort dos filmes (retrato, 2024; original 1710×2400) | Foto de Steve Disenhof, **CC BY-SA 4.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:3_Oct_Red_Carpet_-_Fiennes_-_Steve_Disenhof_(8).jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/card-pessoa-harry.webp`, `hogwarts/harry.webp` | Harry Potter — fotografia de **Daniel Radcliffe**, o Harry dos filmes (estreia de Relíquias da Morte, 2010; original 1945×2391) | Foto de Joella Marano, **CC BY-SA 2.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Daniel_Radcliffe_2010.jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/card-pessoa-ron.webp`, `hogwarts/ron.webp` | Ronald Weasley — fotografia de **Rupert Grint**, o Ron dos filmes (nov/2010; original 1596×2326) | Foto de Joella Marano, **CC BY 2.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:RupertGrintNov2010.jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/card-pessoa-hermione.webp`, `hogwarts/hermione.webp` | Hermione Granger — fotografia de **Emma Watson**, a Hermione dos filmes (nov/2010; original 1165×1649) | Foto de Joella Marano, **CC BY 2.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:EmmaWatsonNov2010-2.jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/board-loc-diretoria.webp`, `hogwarts/card-lugar-diretoria.webp` | Escritório do Diretor — fotografia do **cenário original** do escritório de Dumbledore no Warner Bros. Studio Tour London (escrivaninha, Fawkes no poleiro, estantes; original 6000×4000) | Foto de S. Perquin, **CC BY-SA 4.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Dumbledore%27s_office_(2025).jpg — Cenário/personagens © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/card-objeto-*.webp` (8) | Naturezas-mortas dos objetos-assinatura: pena de sangue sobre pergaminho, frasco de poção verde, mapa de pergaminho, varinha de teixo, adaga de prata, capa prateada fluida, desiluminador de prata, vira-tempo de ouro | Geradas por IA |
+| `hogwarts/card-lugar-*.webp` (11) | As cartas dos lugares, reaproveitando os interiores acima no molde simétrico da edição | Geradas por IA + pipeline |
+
+Pipeline: brutos em `~/workspace/detetive/img/hogwarts-raw/`, montagem
+em `~/workspace/detetive/build_hogwarts.py` (molde simétrico da v5.1,
+fundo em gradiente verde-pedra profundo, gravação em verde-prata).
+
+## Áudio do jogo (Fase B) — pasta `public/audio/`
+
+Espelho dos ativos de `~/workspace/detetive/audio/`; a origem completa
+de cada arquivo (motor de voz, método de síntese, textos das
+narrações) está em `~/workspace/detetive/audio/MANIFESTO.md`.
+Em resumo: narrações geradas por TTS (voz de catálogo pt-BR — **sem
+direitos comerciais verificados**; uso em família); efeitos e
+ambientes sintetizados por código (numpy/scipy), originais e sem
+restrição. Novos da Fase B: `narracao/hogwarts-intro` (a abertura da
+edição de fã) e `ambience/castelo` (vento noturno + coruja distante).
