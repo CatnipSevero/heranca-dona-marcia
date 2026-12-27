@@ -30,6 +30,10 @@
  * v7: confere as 11 imagens de interior dos locais (board-loc-*.webp) em
  * public/img, as referências delas no tabuleiro e no cartão do local, e o
  * véu branco (#board-veil) sobre a arte do mapa no cliente.
+ * v8.2: confere a pele LUXO NOTURNO na web: seletor Visual na tela
+ * inicial, persistência da escolha por aparelho (localStorage dm_skin),
+ * as 12 imagens da pele — as mesmas do porte Godot — íntegras em
+ * public/img/luxo, e o Clássico intacto.
  * Suíte local (v6): UM cliente só, o aparelho dono. Verifica: criação da
  * sala local, CADASTRO de assentos (personagem não repete; segundo aparelho
  * é recusado), distribuição sem sobreposição, sequência de turnos por
@@ -743,6 +747,37 @@ async function leaveSuite() {
       for (const [sx, sy, o] of outs) marks.add(sx + ',' + sy + ',' + o);
     }
     assert(nDoors === 24 && marks.size === 20, 'v8.1: 24 portas cobertas por 20 setas únicas (4 casas de rua partilhadas por portas frente a frente)');
+  }
+
+  // V8.2: a pele LUXO NOTURNO chega à web — seletor "Visual" na tela
+  // inicial, escolha DESTE aparelho persistida (localStorage dm_skin),
+  // as 12 imagens da pele (as mesmas do Godot) íntegras em
+  // public/img/luxo, a interface vestida por body.skin-luxo — e o
+  // Clássico intacto: mapa, véu branco e interiores clássicos seguem
+  // referenciados exatamente como antes.
+  {
+    const fs = require('fs'), path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    for (const frag of ['data-skin="classico"', 'data-skin="luxo"', 'Luxo Noturno', 'skin-luxo', 'function setSkin', 'function applySkin'])
+      assert(html.includes(frag), 'v8.2 peles: o cliente tem "' + frag + '"');
+    assert(html.includes("localStorage.getItem('dm_skin')") && html.includes("localStorage.setItem('dm_skin'"), 'v8.2 peles: a escolha é lida e gravada neste aparelho (localStorage dm_skin)');
+    assert(html.includes('img/luxo/mapa.webp'), 'v8.2 luxo: o cliente referencia o mapa noturno da pele');
+    assert(html.includes('img/luxo/board-loc-${id}.webp'), 'v8.2 luxo: o tabuleiro usa os interiores do Luxo Noturno');
+    assert(html.includes('img/luxo/board-loc-${locId}.webp'), 'v8.2 luxo: o cartão "Você está aqui" usa o interior da pele escolhida');
+    const luxoDir = path.join(__dirname, 'public', 'img', 'luxo');
+    const wantL = ['mapa.webp', ...A.state.catalog.locations.map(l => 'board-loc-' + l.id + '.webp')];
+    assert(wantL.length === 12, 'v8.2 luxo: a pele pede exatamente 12 imagens');
+    let totalL = 0;
+    for (const f of wantL) {
+      const p = path.join(luxoDir, f);
+      assert(fs.existsSync(p) && fs.statSync(p).size > 8000, 'v8.2 luxo: imagem presente e íntegra: luxo/' + f);
+      const head = fs.readFileSync(p).subarray(0, 12);
+      assert(head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP', 'v8.2 luxo: luxo/' + f + ' é um WebP válido');
+      totalL += fs.statSync(p).size;
+    }
+    say('  v8.2 luxo: as 12 imagens da pele somam ' + totalL + ' bytes');
+    for (const frag of ['src="img/mapa.webp"', 'rgba(255,253,246', 'board-loc-${id}.webp', 'board-loc-${locId}.webp'])
+      assert(html.includes(frag), 'v8.2 clássico intacto: o cliente mantém "' + frag + '"');
   }
 
   // Envelope deduzido (só no teste)

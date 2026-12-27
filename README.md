@@ -215,6 +215,25 @@ o dado a casa da porta continua acendendo como alcançável (o destaque
 `hldoor`), sem o símbolo antigo por cima. As passagens secretas não
 mudaram.
 
+**Novidade da v8.2 (pedido do Juan):** a pele **Luxo Noturno** — que só
+existia no porte Godot — chega à web: um **segundo visual completo**.
+Mapa aéreo noturno de bairro nobre em preto e dourado e os 11 interiores
+retraduzidos para o luxo, em `public/img/luxo/` — **as mesmas imagens do
+Godot**, convertidas para WebP (nenhuma imagem nova foi gerada; origem e
+pipeline em `public/img/CREDITOS.md`). Na tela inicial, o seletor
+**Visual: Clássico / Luxo Noturno** troca a pele **deste aparelho**: a
+escolha fica guardada nele (`localStorage`) e vale na hora, sem
+recarregar. No Luxo, o véu branco vira uma **névoa escura** sobre o
+mapa, a grade das ruas ganha traço dourado claro sobre o escuro, as
+faixas de nome dos locais ganham letras douradas, as setas de entrada
+usam halo escuro — e **todas as telas** (partida, Coleções, transições
+do modo de um celular e modais) vestem painéis preto/chumbo com filetes
+dourados. As artes das cartas e os retratos **não mudam** — muda a
+moldura. Como a escolha é por aparelho, cada jogador vê a sua pele: dá
+para estar na mesma sala com tabuleiros diferentes. Geometria, portas,
+passagens e regras são **idênticas** nas duas peles — o servidor nem
+fica sabendo.
+
 ## Como rodar
 
 ```bash
@@ -236,7 +255,10 @@ Abra `http://localhost:8734` no navegador.
   com nome e interior visível (v7), as setas duplas das entradas na rua
   (v8.1), as passagens e os destaques. Os peões
   deslizam sobre o conjunto. **Pinça/roda/botões ampliam até 3,5×** e o
-  arrastar navega pelo mapa ampliado.
+  arrastar navega pelo mapa ampliado. **Duas peles (v8.2):** o seletor
+  Visual da tela inicial troca este aparelho para o **Luxo Noturno**
+  (mapa noturno e interiores de `public/img/luxo/`, névoa escura no
+  lugar do véu, interface inteira em preto e dourado) — só o visual muda.
 - **Movimento (v4):** o cliente calcula as casas alcançáveis (BFS) e monta
   a rota do toque; o servidor recebe o caminho (`path`), valida tudo e
   transmite o trajeto (`pawn_path`) para todos animarem o peão casa a
@@ -332,6 +354,10 @@ node test.js            # suíte online (3 clientes simulados): sala,
                         # 27 peças com história de 120–220 palavras; Sair
                         # presente no cliente e no servidor; peões de
                         # ocupantes enfileirados no canto do local)
+                        # + as estáticas da v8.2 (seletor Visual e
+                        # persistência da pele; as 12 imagens do Luxo
+                        # Noturno íntegras em public/img/luxo; o Clássico
+                        # intacto)
 ```
 
 Último resultado: **todos os testes passaram** (ver `test-log.txt`), em
