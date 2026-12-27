@@ -1,6 +1,6 @@
 # Créditos das imagens — A Herança de Dona Márcia (v8)
 
-## Edição EXPRESSO AMETISTA (Fase A) — `ametista/` (47 arquivos)
+## Edição EXPRESSO AMETISTA (Fase A) — `ametista/` (48 arquivos)
 
 Toda a arte da terceira face do jogo, **gerada por IA** com a ferramenta
 de imagem do Muse (dez/2026), a partir de descrições originais escritas
@@ -8,8 +8,8 @@ para a edição: paleta ametista profundo, creme e latão; clima noir de
 1958. **Nenhum rosto real**: os 8 personagens são pessoas inventadas,
 criadas para o "Caso do Expresso Ametista". Brutos (resolução original)
 em `~/workspace/detetive/img/ametista-raw/`; processamento local pelo
-script `~/workspace/detetive/build_ametista.py` (PIL → WebP). Os 47
-arquivos somam **3.311.118 bytes (~3,2 MB)**.
+script `~/workspace/detetive/build_ametista.py` (PIL → WebP). Os 48
+arquivos somam **3.330.546 bytes (~3,3 MB)**.
 
 - **`ametista/mapa.webp`** (1428×1156, WebP q82) — vista aérea do trem de
   luxo parado na estação de Serra Alta à noite, névoa violeta na serra:
@@ -26,6 +26,13 @@ arquivos somam **3.311.118 bytes (~3,2 MB)**.
   peões e do saguão: recortes dos retratos gerados de Vera Lins, Tomás
   Reis, Madame Odette, Heitor Prado, Lígia Barros, Dr. Anselmo Freire,
   Rui Tavares e Cecília Andrade.
+- **`ametista/otavio.webp`** (320×427, WebP q84) — o retrato da VÍTIMA,
+  **Otávio Reis, o Grande Otávio** (v8.3): gerado por IA no mesmo estilo
+  dos retratos da edição — o ilusionista de fraque e gravata-borboleta,
+  a cartola na mão, o broche de ametista na lapela, diante das cortinas
+  de veludo violeta do palco. É a foto da vitrine da tela inicial
+  quando a edição Expresso Ametista está selecionada. Bruto em
+  `img/ametista-raw/pessoa-otavio.webp`, mesmo pipeline dos peões.
 - **`ametista/card-pessoa-<id>.webp` (8), `card-objeto-<id>.webp` (8),
   `card-lugar-<id>.webp` (11)** — as 27 cartas da edição no **mesmo molde
   simétrico da v5.1** (janela 540×600, faixa com nome gravado em serifada
@@ -186,11 +193,12 @@ original) estão guardados em `~/workspace/detetive/img/v4-raw/`.
 
 **Edição de fã — só para uso em família, sem qualquer fim comercial.**
 A maior parte das artes abaixo é ilustração ORIGINAL gerada por IA que
-evoca os personagens por traje, objetos e ambientes. Seis peças são
+evoca os personagens por traje, objetos e ambientes. Sete peças são
 FOTOGRAFIAS de fontes livres/abertas (Wikimedia Commons, licenças
 Creative Commons), creditadas uma a uma nas linhas próprias abaixo —
-os retratos dos atores que interpretam os personagens nos filmes e o
-cenário original do Escritório do Diretor. Fora do caminho de produto.
+os retratos dos atores que interpretam os personagens nos filmes, o
+retrato da vítima (o Dumbledore de Michael Gambon) e o cenário
+original do Escritório do Diretor. Fora do caminho de produto.
 
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
@@ -205,6 +213,7 @@ cenário original do Escritório do Diretor. Fora do caminho de produto.
 | `hogwarts/card-pessoa-ron.webp`, `hogwarts/ron.webp` | Ronald Weasley — fotografia de **Rupert Grint**, o Ron dos filmes (nov/2010; original 1596×2326) | Foto de Joella Marano, **CC BY 2.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:RupertGrintNov2010.jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
 | `hogwarts/card-pessoa-hermione.webp`, `hogwarts/hermione.webp` | Hermione Granger — fotografia de **Emma Watson**, a Hermione dos filmes (nov/2010; original 1165×1649) | Foto de Joella Marano, **CC BY 2.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:EmmaWatsonNov2010-2.jpg — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
 | `hogwarts/board-loc-diretoria.webp`, `hogwarts/card-lugar-diretoria.webp` | Escritório do Diretor — fotografia do **cenário original** do escritório de Dumbledore no Warner Bros. Studio Tour London (escrivaninha, Fawkes no poleiro, estantes; original 6000×4000) | Foto de S. Perquin, **CC BY-SA 4.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Dumbledore%27s_office_(2025).jpg — Cenário/personagens © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
+| `hogwarts/dumbledore.webp` | Alvo Dumbledore, a VÍTIMA (v8.3) — fotografia de **Michael Gambon caracterizado como Dumbledore** nos bastidores de *Harry Potter e o Enigma do Príncipe* (original 216×320; enquadrada em cabeça e ombros — a foto da vitrine da tela inicial quando a edição Hogwarts está selecionada) | Foto de AaronTruss1989, **CC BY-SA 4.0**, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Michael_Gambon_on_the_set_of_Harry_Potter_and_the_Half_Blood_Prince.png — Personagem © Warner Bros./Wizarding World (J.K. Rowling). Uso exclusivamente familiar, sem fins comerciais — edição de fã |
 | `hogwarts/card-objeto-*.webp` (8) | Naturezas-mortas dos objetos-assinatura: pena de sangue sobre pergaminho, frasco de poção verde, mapa de pergaminho, varinha de teixo, adaga de prata, capa prateada fluida, desiluminador de prata, vira-tempo de ouro | Geradas por IA |
 | `hogwarts/card-lugar-*.webp` (11) | As cartas dos lugares, reaproveitando os interiores acima no molde simétrico da edição | Geradas por IA + pipeline |
 
