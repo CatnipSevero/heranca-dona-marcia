@@ -1,5 +1,24 @@
 # Créditos das imagens — A Herança de Dona Márcia (v8)
 
+## Pele Luxo Noturno na web (v8.2) — `luxo/mapa.webp` + `luxo/board-loc-<id>.webp` (12 arquivos)
+
+A segunda pele do tabuleiro — a mesma criada para o porte Godot: bairro
+nobre noturno em preto e dourado e os 11 interiores retraduzidos para o
+luxo. **Nenhuma imagem nova foi gerada para a web**: estes arquivos são
+conversões dos PNG que o Godot usa, guardados em
+`~/workspace/detetive/godot/assets/skin_luxo/` (`mapa.png` +
+`loc_<id>.png`, gerados por IA em dez/2026 para a pele Luxo Noturno),
+feitas pelo script `~/workspace/detetive/build_luxo_web.py` (PIL →
+WebP qualidade 82): o mapa redimensionado para 1428×1156 (o tamanho do
+`mapa.webp` clássico) e os interiores na resolução nativa — o
+enquadramento exato que o Godot mostra. Os 12 arquivos somam
+**750.812 bytes (~733 KiB)**: `luxo/mapa.webp` com 408.476 bytes e os 11
+interiores entre ~20 e ~46 KB cada. A névoa escura sobre o mapa do Luxo,
+como o véu branco do Clássico, não é uma imagem: é a camada CSS
+`#board-veil` sob `body.skin-luxo` no cliente.
+
+---
+
 ## Interiores dos locais no tabuleiro (v7) — `board-loc-<id>.webp` (11 arquivos)
 
 Imagens novas geradas por IA com a ferramenta de imagem do Muse
