@@ -351,6 +351,26 @@ servidor e a terceira face do jogo — "O Caso do Expresso Ametista".**
   virarem produto, a narração precisa ser regravada. Os efeitos e
   ambientes são síntese original, sem restrição.
 
+**Novidade da V8.3: a vitrine da tela inicial segue a edição.**
+
+- Trocar a edição no seletor da tela inicial agora troca **a vitrine
+  inteira** — carimbo, título do caso, subtítulo, **número do caso**,
+  imagem de abertura, **foto da vítima** e premissa — na hora, sem
+  recarregar (antes a vitrine ficava sempre em Porto Sereno: a foto
+  da Dona Márcia, o nome e o número do caso não mudavam). Os três
+  conjuntos vivem no cliente (bloco `SHOWCASE`) e são aplicados por
+  `applyShowcase()` a cada troca de pele/edição:
+  **Porto Sereno** — como sempre foi: Dona Márcia, "A Herança de
+  Dona Márcia", **CASO Nº 27**; **Expresso Ametista** — o retrato
+  novo de **Otávio Reis, o Grande Otávio** (gerado no estilo da
+  edição, `img/ametista/otavio.webp`), "O Caso do Expresso
+  Ametista", **CASO Nº 58** (o ano do trem); **Hogwarts (de fã)** —
+  a fotografia creditada de **Michael Gambon como Dumbledore**
+  (Wikimedia Commons, CC BY-SA 4.0, `img/hogwarts/dumbledore.webp`),
+  "Hogwarts — Edição de Fã", **CASO Nº 9¾**. Dentro das partidas
+  nada muda — a sala já vestia a edição. A suíte exercita a
+  alternância dos três conjuntos campo a campo (bloco v8.3).
+
 ## Como rodar
 
 ```bash

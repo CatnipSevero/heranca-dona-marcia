@@ -41,6 +41,11 @@
  * inicial, persistência da escolha por aparelho (localStorage dm_skin),
  * as 12 imagens da pele — as mesmas do porte Godot — íntegras em
  * public/img/luxo, e o Clássico intacto.
+ * v8.3: confere a VITRINE da tela inicial seguindo a EDIÇÃO: os três
+ * conjuntos SHOWCASE (Porto Sereno / Expresso Ametista / Hogwarts) de
+ * carimbo, título, número do caso, foto da vítima e premissa existem
+ * no cliente, as imagens são WebP íntegros, e a alternância é
+ * exercitada num vm com DOM mínimo, campo a campo.
  * Suíte local (v6): UM cliente só, o aparelho dono. Verifica: criação da
  * sala local, CADASTRO de assentos (personagem não repete; segundo aparelho
  * é recusado), distribuição sem sobreposição, sequência de turnos por
@@ -1196,6 +1201,61 @@ async function hogwartsSuite() {
     say('  v8.2 luxo: as 12 imagens da pele somam ' + totalL + ' bytes');
     for (const frag of ['src="img/mapa.webp"', 'rgba(255,253,246', 'board-loc-${id}.webp', 'function locImgFor'])
       assert(html.includes(frag), 'v8.2 clássico intacto: o cliente mantém "' + frag + '"');
+  }
+
+  // V8.3: a VITRINE da tela inicial segue a EDIÇÃO selecionada —
+  // carimbo, título, subtítulo, NÚMERO DO CASO, imagem de abertura,
+  // foto da VÍTIMA e premissa trocam na hora (antes, trocar a edição
+  // deixava a vitrine sempre em Porto Sereno: a foto da Dona Márcia, o
+  // nome e o número do caso não mudavam). Os três conjuntos (SHOWCASE)
+  // existem no cliente, as imagens existem e são WebP íntegros, e a
+  // alternância é exercitada de verdade: o bloco VITRINE do cliente
+  // roda num vm com um DOM mínimo e cada edição é aplicada e conferida
+  // campo a campo — inclusive a volta a Porto Sereno.
+  {
+    const fs = require('fs'), path = require('path'), vm = require('vm');
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    for (const id of ['home-stamp', 'home-title', 'home-sub', 'home-case', 'home-hero', 'home-victim', 'home-premise'])
+      assert(html.includes('id="' + id + '"'), 'v8.3 vitrine: a tela inicial tem o elemento #' + id);
+    assert(html.includes('applyShowcase();'), 'v8.3 vitrine: applySkin chama applyShowcase() a cada troca de pele/edição');
+    const mIni = html.indexOf('/* VITRINE-INICIO */'), mFim = html.indexOf('/* VITRINE-FIM */');
+    assert(mIni >= 0 && mFim > mIni, 'v8.3 vitrine: o bloco VITRINE está delimitado no cliente');
+    const snippet = html.slice(mIni, mFim);
+    const els = {};
+    const sandbox = {
+      HOME_EDITION: 'porto-sereno',
+      $: id => (els[id] = els[id] || { textContent: '', src: '', alt: '' })
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(snippet + '\n;globalThis.__SHOWCASE = SHOWCASE; globalThis.__applyShowcase = applyShowcase;', sandbox);
+    const SC = sandbox.__SHOWCASE;
+    const eds = ['porto-sereno', 'expresso-ametista', 'hogwarts'];
+    for (const ed of eds) {
+      const sc = SC[ed];
+      assert(!!sc, 'v8.3 vitrine: existe o conjunto da edição ' + ed);
+      for (const k of ['stamp', 'title', 'sub', 'caseNo', 'hero', 'victim', 'premise'])
+        assert(typeof sc[k] === 'string' && sc[k].length > 3, 'v8.3 vitrine: ' + ed + ' tem ' + k);
+      for (const img of [sc.hero, sc.victim]) {
+        const p = path.join(__dirname, 'public', img);
+        assert(fs.existsSync(p) && fs.statSync(p).size > 5000, 'v8.3 vitrine: imagem presente e íntegra: ' + img);
+        const head = fs.readFileSync(p).subarray(0, 12);
+        assert(head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP', 'v8.3 vitrine: ' + img + ' é um WebP válido');
+      }
+    }
+    for (const k of ['title', 'caseNo', 'victim', 'premise']) {
+      const vals = eds.map(ed => SC[ed][k]);
+      assert(new Set(vals).size === 3, 'v8.3 vitrine: ' + k + ' é distinto nas três edições');
+    }
+    assert(SC['porto-sereno'].caseNo === 'CASO Nº 27' && SC['porto-sereno'].victim === 'img/avo.webp' && SC['porto-sereno'].title === 'A Herança de Dona Márcia', 'v8.3 vitrine: Porto Sereno mantém a vitrine de hoje (Dona Márcia, CASO Nº 27)');
+    // a alternância, exercitada: aplica cada edição e confere o "DOM"
+    for (const ed of ['expresso-ametista', 'hogwarts', 'porto-sereno']) {
+      sandbox.HOME_EDITION = ed;
+      sandbox.__applyShowcase();
+      const sc = SC[ed];
+      assert(els['home-title'].textContent === sc.title && els['home-case'].textContent === sc.caseNo && els['home-stamp'].textContent === sc.stamp, 'v8.3 vitrine: selecionar ' + ed + ' troca título, número do caso e carimbo');
+      assert(els['home-victim'].src === sc.victim && els['home-hero'].src === sc.hero && els['home-premise'].textContent === sc.premise, 'v8.3 vitrine: selecionar ' + ed + ' troca a foto da vítima, a abertura e a premissa');
+    }
+    say('  v8.3 vitrine: os três casos se alternam na tela inicial (Nº 27 / Nº 58 / Nº 9¾)');
   }
 
   // Envelope deduzido (só no teste)
