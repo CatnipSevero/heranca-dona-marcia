@@ -304,12 +304,13 @@
 
   <!-- INÍCIO -->
   <section id="scr-home" class="sheet">
-    <div class="center"><span class="stamp">CONFIDENCIAL</span></div>
-    <h1>A Herança de Dona Márcia</h1>
-    <p class="sub">Porto Sereno · o caso da matriarca · protótipo da família</p>
-    <img class="hero" src="img/ambiente.webp" alt="Porto Sereno à noite">
-    <img src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
-    <p class="small">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.</p>
+    <div class="center"><span class="stamp" id="home-stamp">CONFIDENCIAL</span></div>
+    <h1 id="home-title">A Herança de Dona Márcia</h1>
+    <p class="sub" id="home-sub">Porto Sereno · o caso da matriarca · protótipo da família</p>
+    <p class="center" style="margin:0 0 12px"><span class="stamp" id="home-case">CASO Nº 27</span></p>
+    <img class="hero" id="home-hero" src="img/ambiente.webp" alt="Porto Sereno à noite">
+    <img id="home-victim" src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
+    <p class="small" id="home-premise">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.</p>
     <div id="home-err" class="err"></div>
     <h2 style="text-align:left">Visual</h2>
     <p class="sec-d">A pele deste aparelho: o tabuleiro e todas as telas vestem a sua escolha, que fica guardada aqui e vale na hora. Cada jogador vê a sua — dá para estar na mesma sala com tabuleiros diferentes.</p>
@@ -2065,6 +2066,55 @@ $('btn-exit-cancel').onclick = () => $('modal-exit').classList.add('hidden');
 /* Fase A: applySkin veste a FACE efetiva (effFace): a pele local de
  * Porto Sereno — ou o visual ametista, quando a sala é dessa edição ou
  * ela foi a face escolhida na tela inicial. */
+
+/* VITRINE-INICIO */
+/* ---------- v8.3: a VITRINE da tela inicial segue a EDIÇÃO ----------
+ * Carimbo, título, subtítulo, NÚMERO DO CASO, imagem de abertura, foto
+ * da VÍTIMA e premissa — um conjunto por edição, trocado na hora por
+ * applyShowcase() sempre que a seleção da tela inicial muda (applySkin
+ * a chama). Os três conjuntos moram aqui, puros, para o teste poder
+ * exercitar a alternância sem navegador. */
+const SHOWCASE = {
+  'porto-sereno': {
+    stamp: 'CONFIDENCIAL',
+    title: 'A Herança de Dona Márcia',
+    sub: 'Porto Sereno · o caso da matriarca · protótipo da família',
+    caseNo: 'CASO Nº 27',
+    hero: 'img/ambiente.webp', heroAlt: 'Porto Sereno à noite',
+    victim: 'img/avo.webp', victimAlt: 'Dona Márcia',
+    premise: 'Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.'
+  },
+  'expresso-ametista': {
+    stamp: 'SERRA ALTA · 1958',
+    title: 'O Caso do Expresso Ametista',
+    sub: 'Expresso Ametista · Serra Alta, 1958 · o caso do ilusionista',
+    caseNo: 'CASO Nº 58',
+    hero: 'img/ametista/mapa.webp', heroAlt: 'O Expresso Ametista parado na estação de Serra Alta, à noite',
+    victim: 'img/ametista/otavio.webp', victimAlt: 'Otávio Reis, o Grande Otávio',
+    premise: 'Otávio Reis, o Grande Otávio, foi achado morto à meia-noite na suíte trancada por dentro — e a Ametista do Expresso, a violeta de quarenta quilates, sumiu do estojo de veludo. O trem está parado na Serra Alta e ninguém desce até de manhã. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.'
+  },
+  'hogwarts': {
+    stamp: 'NOITE DE LUA CHEIA · EDIÇÃO DE FÃ',
+    title: 'Hogwarts — Edição de Fã',
+    sub: 'Hogwarts · o caso da Torre de Astronomia · só para uso em família',
+    caseNo: 'CASO Nº 9¾',
+    hero: 'img/hogwarts/mapa.webp', heroAlt: 'Hogwarts sob a lua cheia',
+    victim: 'img/hogwarts/dumbledore.webp', victimAlt: 'Alvo Dumbledore',
+    premise: 'Numa noite de lua cheia, Alvo Dumbledore foi achado ao pé da Torre de Astronomia — e o castelo está selado até de manhã. Oito pessoas tinham motivo, meio e oportunidade. Um envelope. Edição de fã, só para uso em família. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.'
+  }
+};
+function applyShowcase() {
+  const sc = SHOWCASE[HOME_EDITION] || SHOWCASE['porto-sereno'];
+  $('home-stamp').textContent = sc.stamp;
+  $('home-title').textContent = sc.title;
+  $('home-sub').textContent = sc.sub;
+  $('home-case').textContent = sc.caseNo;
+  const hero = $('home-hero'); hero.src = sc.hero; hero.alt = sc.heroAlt;
+  const victim = $('home-victim'); victim.src = sc.victim; victim.alt = sc.victimAlt;
+  $('home-premise').textContent = sc.premise;
+}
+/* VITRINE-FIM */
+
 function applyEditionChrome() {
   const f = effFace();
   document.body.classList.toggle('skin-luxo', f === 'luxo');
@@ -2074,6 +2124,7 @@ function applyEditionChrome() {
 }
 function applySkin() {
   applyEditionChrome();
+  applyShowcase();
   document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === FACE));
   document.querySelectorAll('[data-face]').forEach(b => b.classList.toggle('sel', b.dataset.face === FACE));
   const cd = $('col-sec-d');
