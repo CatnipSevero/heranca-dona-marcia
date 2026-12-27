@@ -153,6 +153,60 @@ const AMETISTA_LOCATIONS = [
 // Passagens secretas do Expresso Ametista (pelos slots, como em Porto Sereno).
 const AMETISTA_PASSAGES = [ ['suite', 'plataforma'], ['jogos', 'bagagens'] ];
 
+/* ============ Fase B: edição HOGWARTS (edição de FÃ) ============
+ * EDIÇÃO DE FÃ, 100% para uso em família, sem qualquer fim comercial
+ * — enquadramento expresso do Juan. Na noite de lua cheia, Alvo
+ * Dumbledore é encontrado morto ao pé da Torre de Astronomia; o
+ * castelo está selado até de manhã. SEM dicas nesta edição (os
+ * bilhetes são exclusivos do Expresso Ametista).
+ * Os 11 lugares ocupam OS MESMOS SLOTS, nesta ordem:
+ *   diretoria=Casarão, biblioteca=Colégio, enfermaria=Clínica,
+ *   salao=Sede, pocoes=Alfândega, precisa=Consultório, comunal=
+ *   Escritório, cabana=Restaurante, astronomia=Churrascaria,
+ *   defesa=Cartório, floresta=Trapiche.
+ * Passagens pelos slots: Escritório do Diretor ⇄ Floresta Proibida
+ * ("a passagem que os marotos conheciam") e Grande Salão ⇄ Sala de
+ * Poções ("a porta de serviço atrás das tapeçarias"). */
+const HOGWARTS_SUSPECTS = [
+  { id: 'umbridge',  name: 'Dolores Umbridge', role: 'a Alta Inquisidora',   color: '#e77fa2', colorName: 'rosa',     origin: 'diretoria',  img: 'hogwarts/umbridge.webp' },
+  { id: 'snape',     name: 'Severo Snape',     role: 'o Professor de Poções', color: '#333333', colorName: 'preto',    origin: 'pocoes',     img: 'hogwarts/snape.webp' },
+  { id: 'lupin',     name: 'Remo Lupin',       role: 'o Professor de Defesa', color: '#7a4a21', colorName: 'marrom',   origin: 'defesa',     img: 'hogwarts/lupin.webp' },
+  { id: 'voldemort', name: 'Lord Voldemort',   role: 'o Lorde das Trevas',    color: '#2e7d32', colorName: 'verde',    origin: 'floresta',   img: 'hogwarts/voldemort.webp' },
+  { id: 'bellatrix', name: 'Bellatrix Lestrange', role: 'a Comensal da Morte', color: '#7b2d8b', colorName: 'roxo',    origin: 'astronomia', img: 'hogwarts/bellatrix.webp' },
+  { id: 'harry',     name: 'Harry Potter',     role: 'o Eleito',              color: '#c1272d', colorName: 'vermelho', origin: 'comunal',    img: 'hogwarts/harry.webp' },
+  { id: 'ron',       name: 'Ronald Weasley',   role: 'o aluno da Grifinória', color: '#e07b24', colorName: 'laranja',  origin: 'salao',      img: 'hogwarts/ron.webp' },
+  { id: 'hermione',  name: 'Hermione Granger', role: 'a aluna da Grifinória', color: '#2456a6', colorName: 'azul',     origin: 'biblioteca', img: 'hogwarts/hermione.webp' },
+];
+
+// 8 objetos — os objetos-assinatura de cada suspeito de Hogwarts.
+const HOGWARTS_OBJECTS = [
+  { id: 'pena',          name: 'Pena de sangue' },
+  { id: 'frasco',        name: 'Frasco de poção' },
+  { id: 'mapa',          name: 'Mapa do Maroto' },
+  { id: 'varinha',       name: 'Varinha de teixo' },
+  { id: 'adaga',         name: 'Adaga de prata' },
+  { id: 'capa',          name: 'Capa da Invisibilidade' },
+  { id: 'desiluminador', name: 'Desiluminador' },
+  { id: 'viratempo',     name: 'Vira-Tempo' },
+];
+
+const HOGWARTS_LOCATIONS = [
+  { id: 'diretoria',  name: 'Escritório do Diretor' },
+  { id: 'biblioteca', name: 'Biblioteca' },
+  { id: 'enfermaria', name: 'Enfermaria' },
+  { id: 'salao',      name: 'Grande Salão' },
+  { id: 'pocoes',     name: 'Sala de Poções' },
+  { id: 'precisa',    name: 'Sala Precisa' },
+  { id: 'comunal',    name: 'Sala Comunal da Grifinória' },
+  { id: 'cabana',     name: 'Cabana do Hagrid' },
+  { id: 'astronomia', name: 'Torre de Astronomia' },
+  { id: 'defesa',     name: 'Sala de Defesa Contra as Artes das Trevas' },
+  { id: 'floresta',   name: 'Floresta Proibida' },
+];
+
+// Passagens secretas de Hogwarts (pelos slots, como nas outras edições).
+const HOGWARTS_PASSAGES = [ ['diretoria', 'floresta'], ['salao', 'pocoes'] ];
+
 /* ---------------- O TABULEIRO ----------------
  * Grade 21×17. Cada local ocupa um retângulo (x, y, w, h em células).
  * Toda célula fora dos retângulos é rua caminhável.
@@ -190,9 +244,11 @@ function isStreet(x, y) {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < BOARD.w && y < BOARD.h && !cellLoc(x, y);
 }
 // células de rua encostadas nas portas de um local (por onde se sai dele)
-function streetCellsByDoors(locId) {
+// Fase B: locId é o id da EDIÇÃO da sala; a geometria lê o SLOT dele.
+function streetCellsByDoors(room, locId) {
   const out = [];
-  for (const [dx, dy] of BOARD.locs[locId].doors) {
+  const slot = room && room.edition ? (room.edition.locToSlot[locId] || locId) : locId;
+  for (const [dx, dy] of BOARD.locs[slot].doors) {
     for (const [ox, oy] of DIRS) { const x = dx + ox, y = dy + oy; if (isStreet(x, y)) out.push([x, y]); }
   }
   return out;
@@ -216,15 +272,38 @@ function makeEdition(id, name, suspects, objects, locations, passages, opts = {}
     ...objects.map(o => ({ id: 'O:' + o.id, type: 'object', ref: o.id, name: o.name })),
     ...locations.map(l => ({ id: 'L:' + l.id, type: 'location', ref: l.id, name: l.name })),
   ];
+  /* Fase B: o MAPA DE SLOTS da edição. A geometria (BOARD) é indexada
+   * pelos ids de Porto Sereno (os "slots"); cada edição declara, em
+   * opts.slots (paralelo a locations), qual slot cada lugar seu ocupa.
+   * Sem opts.slots, o mapa é a identidade (Porto Sereno). Daqui saem as
+   * traduções loc⇄slot e o tabuleiro já re-chaveado pelos ids da edição
+   * — é ESTE tabuleiro que o cliente recebe no catálogo, para que
+   * pawnPos, passagens, artes e faixas de nome falem todos a mesma
+   * língua: a da edição da sala. (Na Fase A, servidor e cliente
+   * misturavam os dois espaços de ids: andar para fora/dentro de um
+   * vagão do Expresso falhava em silêncio e o tabuleiro pedia artes
+   * board-loc-<slot>.webp que não existiam. A Fase B corrige a raiz —
+   * em Porto Sereno as traduções são a identidade e nada muda.) */
+  const slots = opts.slots || locations.map(l => l.id);
+  const locToSlot = {}, slotToLoc = {};
+  locations.forEach((l, i) => { locToSlot[l.id] = slots[i]; slotToLoc[slots[i]] = l.id; });
+  const board = { w: BOARD.w, h: BOARD.h, locs: {} };
+  for (const l of locations) board.locs[l.id] = BOARD.locs[locToSlot[l.id]];
   return {
     id, name, suspects, objects, locations, passages, cards,
     cardById: Object.fromEntries(cards.map(c => [c.id, c])),
     hints: !!opts.hints, // sistema de dicas (bilhetes anônimos) ligado?
+    locToSlot, slotToLoc, board,
   };
 }
+/* Os slots, na ordem dos lugares de cada edição nova (Fases A e B):
+ * Casarão, Colégio, Clínica, Sede, Alfândega, Consultório, Escritório,
+ * Restaurante, Churrascaria, Cartório, Trapiche. */
+const EDITION_SLOTS = ['casarao', 'colegio', 'clinica', 'sede', 'alfandega', 'consultorio', 'escritorio', 'restaurante', 'churrascaria', 'cartorio', 'trapiche'];
 const EDITIONS = {
   'porto-sereno': makeEdition('porto-sereno', 'Porto Sereno', SUSPECTS, OBJECTS, LOCATIONS, PASSAGES),
-  'expresso-ametista': makeEdition('expresso-ametista', 'O Caso do Expresso Ametista', AMETISTA_SUSPECTS, AMETISTA_OBJECTS, AMETISTA_LOCATIONS, AMETISTA_PASSAGES, { hints: true }),
+  'expresso-ametista': makeEdition('expresso-ametista', 'O Caso do Expresso Ametista', AMETISTA_SUSPECTS, AMETISTA_OBJECTS, AMETISTA_LOCATIONS, AMETISTA_PASSAGES, { hints: true, slots: EDITION_SLOTS }),
+  'hogwarts': makeEdition('hogwarts', 'Hogwarts — Edição de Fã', HOGWARTS_SUSPECTS, HOGWARTS_OBJECTS, HOGWARTS_LOCATIONS, HOGWARTS_PASSAGES, { slots: EDITION_SLOTS }),
 };
 const DEFAULT_EDITION = EDITIONS['porto-sereno'];
 
@@ -360,7 +439,7 @@ function publicState(room, viewer) {
     winner: room.winner ? { name: room.winner.name, charId: room.winner.charId } : null,
     envelope: room.phase === 'ended' ? room.envelope : null,
     log: room.log.slice(-60),
-    catalog: { suspects: room.edition.suspects, objects: room.edition.objects, locations: room.edition.locations, passages: room.edition.passages, board: BOARD },
+    catalog: { suspects: room.edition.suspects, objects: room.edition.objects, locations: room.edition.locations, passages: room.edition.passages, board: room.edition.board },
   };
 }
 /* ----- v6: estado do modo de um celular só -----
@@ -427,6 +506,8 @@ function startGame(room) {
   room.winner = null;
   if (ed.id === 'expresso-ametista') {
     log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. O Expresso Ametista está parado em Serra Alta e ninguém sai até de manhã — cada peão está no seu vagão de origem.`);
+  } else if (ed.id === 'hogwarts') {
+    log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. Hogwarts está selada sob a lua cheia e ninguém sai até de manhã — cada peão está no seu lugar de origem.`);
   } else {
     log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. Cada peão está no seu local de origem — role o dado para andar por Porto Sereno.`);
   }
@@ -724,7 +805,7 @@ function handleMessage(room, player, msg) {
     let ok = false;
     if (myPos.loc) {
       // saindo de um local: só pelas ruas encostadas às portas dele
-      ok = streetCellsByDoors(myPos.loc).some(([cx, cy]) => cx === x && cy === y);
+      ok = streetCellsByDoors(room, myPos.loc).some(([cx, cy]) => cx === x && cy === y);
     } else {
       ok = Math.abs(myPos.x - x) + Math.abs(myPos.y - y) === 1;
     }
@@ -760,12 +841,12 @@ function handleMessage(room, player, msg) {
         if (!last || pos.loc) return; // nada de atravessar locais nem sair de um para outro
         if (!BOARD.locs[locHere].doors.some(([dx, dy]) => dx === x && dy === y)) return; // só pela porta
         if (Math.abs(pos.x - x) + Math.abs(pos.y - y) !== 1) return;
-        norm.push({ enter: locHere, dx: x, dy: y });
+        norm.push({ enter: room.edition.slotToLoc[locHere] || locHere, dx: x, dy: y });
         pos = { loc: locHere };
       } else {
         if (!isStreet(x, y)) return;
         if (pos.loc) {
-          if (!streetCellsByDoors(pos.loc).some(([cx, cy]) => cx === x && cy === y)) return;
+          if (!streetCellsByDoors(room, pos.loc).some(([cx, cy]) => cx === x && cy === y)) return;
         } else if (Math.abs(pos.x - x) + Math.abs(pos.y - y) !== 1) return;
         norm.push({ x, y });
         pos = { x, y };

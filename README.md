@@ -289,6 +289,68 @@ servidor e a terceira face do jogo — "O Caso do Expresso Ametista".**
   quarto botão, **🧙 Hogwarts · em breve** (Fase B, ainda não
   construída): será uma edição de fã, **só para uso da família**.
 
+**Novidade da Fase B: a edição HOGWARTS estreia — e o jogo ganha SOM.**
+
+- **Edição de fã — só para uso em família.** Hogwarts é uma homenagem
+  de fãs para jogar em casa, **sem qualquer fim comercial** — está
+  escrito no jogo (tela inicial e tela da partida), neste README e
+  fora do caminho de produto. A arte é, na maior parte, **ilustração
+  original** que evoca os personagens por traje e atributos; seis
+  peças são **fotografias de fontes livres/abertas** (Wikimedia
+  Commons, licenças Creative Commons): os retratos dos atores dos
+  filmes (Snape, Voldemort, Harry, Ron e Hermione) e o cenário
+  original do Escritório do Diretor no Studio Tour — crédito por
+  imagem em `public/img/CREDITOS.md`.
+- **O caso:** na noite de lua cheia, **Alvo Dumbledore** é encontrado
+  morto ao pé da Torre de Astronomia; o castelo está selado até de
+  manhã. Oito suspeitos (Dolores Umbridge, a Alta Inquisidora; Severo
+  Snape, o Professor de Poções; Remo Lupin, o Professor de Defesa;
+  Lord Voldemort, o Lorde das Trevas; Bellatrix Lestrange, a Comensal
+  da Morte; Harry Potter, o Eleito; Ronald Weasley; Hermione Granger),
+  cada um com o seu objeto-assinatura (Pena de sangue, Frasco de
+  poção, Mapa do Maroto, Varinha de teixo, Adaga de prata, Capa da
+  Invisibilidade, Desiluminador, Vira-Tempo), e 11 lugares nos slots
+  de sempre (Escritório do Diretor, Biblioteca, Enfermaria, Grande
+  Salão, Sala de Poções, Sala Precisa, Sala Comunal da Grifinória,
+  Cabana do Hagrid, Torre de Astronomia, Sala de Defesa Contra as
+  Artes das Trevas, Floresta Proibida). Passagens pelos slots:
+  Escritório do Diretor ⇄ Floresta Proibida ("a passagem que os
+  marotos conheciam") e Grande Salão ⇄ Sala de Poções ("a porta de
+  serviço atrás das tapeçarias"). Paleta própria — **pedra, velas e
+  verde-prata da noite**. **Sem dicas nesta edição:** os bilhetes
+  anônimos continuam exclusivos do Expresso Ametista. As **Coleções**
+  de Hogwarts vêm junto: 27 textos curtos do canon da edição, na
+  galeria que segue a edição da tela inicial.
+- **Correção de raiz (vale para todas as edições):** cada edição
+  agora declara o **mapa de slots** dos seus lugares, e o servidor
+  traduz slot⇄edição em todas as fronteiras (andar para fora/dentro
+  de um lugar, passagens, catálogo). O tabuleiro que o cliente recebe
+  já vem re-chaveado pelos ids da edição da sala. Na Fase A, os dois
+  espaços de ids se misturavam: no Expresso, sair de um vagão andando
+  falhava em silêncio e o tabuleiro pedia artes que não existiam.
+  Em Porto Sereno as traduções são a identidade — nada muda lá. A
+  suíte prova o andar completo dentro das edições novas.
+- **O SOM entra no jogo (integração da Fase B).** Os ativos vivem em
+  `public/audio/` (espelho de `~/workspace/detetive/audio/`, com o
+  `MANIFESTO.md` registrando a origem de cada um): **narrações** de
+  abertura de cada edição (o sino abre Porto Sereno, o apito abre o
+  Expresso, Hogwarts entra direto na narração — voz nova, gerada com
+  o mesmo motor das outras), o sussurro do bilhete, as narrações de
+  desfecho (verdade revelada / fuga), **ambientes** em loop baixo
+  (mar, trem e o novo **castelo** — vento noturno e coruja distante,
+  sintetizado como os demais) e **efeitos** nos gestos: dado ao
+  rolar, passos ao andar, porta ao entrar num lugar ou usar
+  passagem, carta ao receber/mostrar, papel + sussurro quando a dica
+  do Expresso chega, clique discreto na interface, acorde de tensão
+  na acusação e de revelação no fim. Controles na tela inicial e na
+  partida (liga/desliga + volume), **persistidos no aparelho**; o
+  áudio desperta na primeira interação (regra dos navegadores) e
+  nenhum som bloqueia ou atrasa ação do jogo. ⚠️ A voz da narração é
+  uma voz de TTS de terceiros **sem direitos comerciais verificados**:
+  uso em família, sem problema; se um dia Porto Sereno/Ametista
+  virarem produto, a narração precisa ser regravada. Os efeitos e
+  ambientes são síntese original, sem restrição.
+
 ## Como rodar
 
 ```bash

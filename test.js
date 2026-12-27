@@ -608,7 +608,7 @@ async function ametistaSuite() {
   assert(serverSrc.includes('EDITIONS') && serverSrc.includes("'expresso-ametista'"), 'servidor: existe a edição expresso-ametista');
   assert(serverSrc.includes('function maybeHint') && serverSrc.includes('HINT_CHANCE'), 'servidor: o sistema de dicas existe e a chance é configurável');
   assert(serverSrc.includes('Um bilhete anônimo circulou pelo trem.'), 'servidor: o registro público do bilhete não revela conteúdo nem destinatário');
-  for (const frag of ['🚂 Expresso Ametista', 'data-face="ametista"', 'data-face="hogwarts"', 'Hogwarts', 'em breve', 'modal-hint', "m.type === 'hint'", 'COLECOES_AMETISTA', 'img/ametista/mapa.webp', 'img/ametista/board-loc-${id}.webp', 'ed-ametista', "edition: HOME_EDITION"])
+  for (const frag of ['🚂 Expresso Ametista', 'data-face="ametista"', 'data-face="hogwarts"', 'Hogwarts', 'modal-hint', "m.type === 'hint'", 'COLECOES_AMETISTA', 'img/ametista/mapa.webp', 'img/ametista/board-loc-${id}.webp', 'ed-ametista', "edition: HOME_EDITION"])
     assert(html.includes(frag), 'cliente ametista: contém "' + frag + '"');
 
   // --- arte da edição: 47 arquivos íntegros em public/img/ametista ---
@@ -827,6 +827,180 @@ async function ametistaSuite() {
   }
 }
 
+/* ================= FASE B — edição Hogwarts (de fã) + som =========
+ * A terceira edição entra na web COM as Coleções dela e COM o som
+ * integrado. Prova: catálogo do canon (suspeitos, objetos, lugares
+ * nos slots, passagens), o tabuleiro do catálogo re-chaveado pelos
+ * ids DA EDIÇÃO (a correção de raiz da Fase B — andar para fora e
+ * para dentro de um lugar funciona na edição, não só em Porto
+ * Sereno), sugestão/desmentido, NENHUMA dica nesta edição (mesmo
+ * com HINT_CHANCE=1: dica é exclusiva do Expresso), as 27 peças das
+ * Coleções de Hogwarts, as 47 artes e os arquivos de áudio todos
+ * presentes e referenciados, com os controles de som no cliente. */
+async function hogwartsSuite() {
+  say('== Teste Fase B — edição Hogwarts (de fã) + Coleções + som ==');
+  const fs = require('fs'), path = require('path');
+  const { spawn } = require('child_process');
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const serverSrc = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+
+  // --- estáticas: a edição no servidor e a face ativa no cliente ---
+  assert(serverSrc.includes("'hogwarts'") && serverSrc.includes('HOGWARTS_SUSPECTS'), 'servidor: existe a edição hogwarts');
+  assert(serverSrc.includes('Edição de Fã'), 'servidor: a edição se declara de fã no nome');
+  for (const frag of ['🧙 Hogwarts', 'data-face="hogwarts"', 'COLECOES_HOGWARTS', 'ed-hogwarts', 'img/hogwarts/mapa.webp', 'img/hogwarts/board-loc-${id}.webp', 'edição de fã — só para uso em família'])
+    assert(html.includes(frag), 'cliente hogwarts: contém "' + frag + '"');
+  assert(!html.includes('data-face="hogwarts" disabled'), 'cliente hogwarts: o botão da edição está ATIVO (sem "em breve")');
+
+  // --- estáticas do SOM: motor, controles e arquivos referenciados ---
+  for (const frag of ['function sndPlay', 'function sndWatch', 'function sndAmbience', 'btn-snd-toggle', 'btn-snd-toggle-game', 'snd-vol', 'dm_sound', "sndPlay('sfx/dado'", "sndPlay('sfx/passos'", "sndPlay('sfx/carta'", "sndPlay('sfx/porta'", "sndPlay('sfx/papel'", "sndPlay('sfx/sting-acusacao'", 'narracao/hogwarts-intro', 'ambience/', 'final-verdade', 'final-fuga'])
+    assert(html.includes(frag), 'cliente som: contém "' + frag + '"');
+  const AUD = [
+    ...['porto-sereno-intro', 'ametista-intro', 'hogwarts-intro', 'bilhete-sussurro', 'final-verdade', 'final-fuga'].map(f => 'narracao/' + f),
+    ...['dado', 'passos', 'carta', 'porta', 'papel', 'clique', 'sino', 'apito-trem', 'sting-acusacao', 'sting-vitoria'].map(f => 'sfx/' + f),
+    ...['mar', 'trem', 'castelo'].map(f => 'ambience/' + f),
+  ];
+  for (const rel of AUD) for (const ext of ['ogg', 'mp3']) {
+    const p = path.join(__dirname, 'public', 'audio', rel + '.' + ext);
+    assert(fs.existsSync(p) && fs.statSync(p).size > 1000, 'áudio presente e íntegro: audio/' + rel + '.' + ext);
+  }
+
+  // --- arte da edição: 47 arquivos em public/img/hogwarts ---
+  const hwDir = path.join(__dirname, 'public', 'img', 'hogwarts');
+  const SUS = ['umbridge', 'snape', 'lupin', 'voldemort', 'bellatrix', 'harry', 'ron', 'hermione'];
+  const OBJ = ['pena', 'frasco', 'mapa', 'varinha', 'adaga', 'capa', 'desiluminador', 'viratempo'];
+  const LOC = ['diretoria', 'biblioteca', 'enfermaria', 'salao', 'pocoes', 'precisa', 'comunal', 'cabana', 'astronomia', 'defesa', 'floresta'];
+  const wantHw = ['mapa.webp',
+    ...LOC.map(l => 'board-loc-' + l + '.webp'),
+    ...SUS.map(s => s + '.webp'),
+    ...SUS.map(s => 'card-pessoa-' + s + '.webp'),
+    ...OBJ.map(o => 'card-objeto-' + o + '.webp'),
+    ...LOC.map(l => 'card-lugar-' + l + '.webp')];
+  assert(wantHw.length === 47, 'a edição pede exatamente 47 arquivos de arte (mapa + 11 interiores + 8 retratos + 27 cartas)');
+  for (const f of wantHw) {
+    const p = path.join(hwDir, f);
+    assert(fs.existsSync(p) && fs.statSync(p).size > 500, 'arte hogwarts presente: hogwarts/' + f);
+    const head = fs.readFileSync(p).subarray(0, 12);
+    assert(head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP', 'arte hogwarts é WebP válido: hogwarts/' + f);
+  }
+  // as coleções de Hogwarts: 27 peças, textos do canon, artes da edição
+  const mHw = html.match(/const COLECOES_HOGWARTS = (\{[\s\S]*?\n\});/);
+  assert(!!mHw, 'cliente hogwarts: o bloco COLECOES_HOGWARTS está no cliente');
+  const colHw = JSON.parse(mHw[1]);
+  let pecasHw = 0;
+  for (const g of ['personagens', 'objetos', 'lugares']) {
+    assert(colHw[g] && colHw[g].itens.length === (g === 'lugares' ? 11 : 8), 'coleções hogwarts: o grupo ' + g + ' tem o número certo de peças');
+    for (const it of colHw[g].itens) {
+      pecasHw++;
+      assert(typeof it.historia === 'string' && it.historia.trim().split(/\s+/).length >= 25, 'coleções hogwarts: texto de apresentação presente em ' + it.card);
+      assert(it.arte.startsWith('img/hogwarts/') && fs.existsSync(path.join(__dirname, 'public', it.arte)), 'coleções hogwarts: a arte de ' + it.card + ' é da edição');
+    }
+  }
+  assert(pecasHw === 27, 'coleções hogwarts: 27 peças no total');
+
+  // --- dinâmico: servidor filho com a chance de dica FORÇADA a 1 ---
+  const kids = [];
+  const boot = async (port, env) => {
+    const child = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(port), ...env }, stdio: 'ignore' });
+    kids.push(child);
+    const url = 'ws://localhost:' + port;
+    for (let i = 0; i < 50; i++) {
+      try { const probe = new Client('probe'); probe.url = url; await probe.connect(); probe.ws.close(); return url; }
+      catch { await sleep(150); }
+    }
+    throw new Error('o servidor filho na porta ' + port + ' não subiu');
+  };
+  const hintsOf = c => c.inbox.filter(m => m.type === 'hint');
+  const passTurn = async c => {
+    c.send({ type: 'roll' });
+    await c.waitState(s => s.turnPhase === 'move', c.label + ' rolou (hogwarts)');
+    c.send({ type: 'end_turn' });
+  };
+
+  try {
+    const url = await boot(8743, { HINT_CHANCE: '1' });
+    const H1 = new Client('H1'); H1.url = url;
+    const H2 = new Client('H2'); H2.url = url;
+    await Promise.all([H1.connect(), H2.connect()]);
+    H1.send({ type: 'create', edition: 'hogwarts' });
+    await H1.waitFor(m => m.type === 'joined', 6000, 'joined H1');
+    await H1.waitState(s => !!s.code, 'estado inicial de H1');
+    const code = H1.state.code;
+    assert(H1.state.edition === 'hogwarts', 'a sala nasceu na edição hogwarts');
+    assert(H1.state.editionName.includes('Edição de Fã'), 'o nome da edição carrega a marca de edição de fã');
+    assert(H1.state.catalog.suspects.map(s => s.id).join(',') === SUS.join(','), 'catálogo hogwarts: os 8 suspeitos do canon, na ordem');
+    assert(H1.state.catalog.objects.map(o => o.id).join(',') === OBJ.join(','), 'catálogo hogwarts: os 8 objetos-assinatura, na ordem');
+    assert(H1.state.catalog.locations.map(l => l.id).join(',') === LOC.join(','), 'catálogo hogwarts: os 11 lugares ocupam os slots na ordem dada');
+    const pairsHw = H1.state.catalog.passages.map(p => p.slice().sort().join('+')).sort();
+    assert(pairsHw.join('|') === 'diretoria+floresta|pocoes+salao', 'passagens hogwarts pelos slots: Escritório do Diretor⇄Floresta Proibida e Grande Salão⇄Sala de Poções');
+    assert(H1.state.catalog.locations.find(l => l.id === 'diretoria').name === 'Escritório do Diretor', 'o slot do Casarão virou o Escritório do Diretor');
+    const boardKeys = Object.keys(H1.state.catalog.board.locs);
+    assert(boardKeys.includes('diretoria') && boardKeys.includes('floresta') && !boardKeys.includes('casarao'), 'o tabuleiro do catálogo vem re-chaveado pelos ids DA EDIÇÃO (correção de raiz da Fase B)');
+    H2.send({ type: 'join', code });
+    await H2.waitFor(m => m.type === 'joined', 6000, 'joined H2');
+    H1.send({ type: 'set_profile', name: 'Jogador H1', charId: 'harry' });
+    H2.send({ type: 'set_profile', name: 'Jogador H2', charId: 'umbridge' });
+    await H1.waitState(s => s.players.filter(p => p.charId).length === 2, '2 personagens hogwarts');
+    H1.send({ type: 'start' });
+    await H1.waitState(s => s.phase === 'playing', 'início hogwarts');
+    await sleep(200);
+    assert(H1.state.pawnPos.harry.loc === 'comunal', 'Harry começa na Sala Comunal da Grifinória (sua origem)');
+    assert(H1.state.pawnPos.umbridge.loc === 'diretoria', 'Umbridge começa no Escritório do Diretor (sua origem)');
+    const hand1 = H1.state.you.hand.slice(), hand2 = H2.state.you.hand.slice();
+    assert(hand1.length === 12 && hand2.length === 12, 'com 2 jogadores, 12 cartas para cada um (hogwarts)');
+    assert(hintsOf(H1).length === 0 && hintsOf(H2).length === 0, 'nenhuma dica na abertura (hogwarts)');
+
+    /* sugestão + desmentido DENTRO da edição: H1 está na Sala Comunal (origem) */
+    H1.send({ type: 'stay' });
+    await H1.waitState(s => s.turnPhase === 'act', 'H1 ficou na Sala Comunal para sugerir');
+    const yS = hand2.find(c => c[0] === 'S'), yO = hand2.find(c => c[0] === 'O');
+    assert(!!(yS || yO), 'a mão de H2 tem carta de suspeito ou objeto para o desmentido mirar');
+    const markH2 = H2.mark();
+    H1.send({ type: 'suggest', suspect: yS ? yS.slice(2) : 'snape', object: yO ? yO.slice(2) : 'frasco' });
+    const prompt = await H2.waitFrom(markH2, m => m.type === 'disprove_prompt', 7000, 'prompt de desmentido hogwarts');
+    assert(prompt.matches.length >= 1 && prompt.matches.every(c => hand2.includes(c)), 'o prompt de H2 só traz cartas da mão de H2');
+    H2.send({ type: 'disprove', card: prompt.matches[0] });
+    const shown = await H1.waitFor(m => m.type === 'card_shown' && m.card === prompt.matches[0], 7000, 'carta mostrada a H1');
+    assert(shown.fromName === 'Jogador H2', 'a carta mostrada veio de H2, em privado, dentro da edição');
+    H1.send({ type: 'end_turn' });
+    await H2.waitState(s => s.turnToken === H2.token && s.turnPhase === 'roll', 'vez de H2 (hogwarts)');
+
+    /* ANDAR na edição: H2 sai do Escritório pela porta, cruza o
+     * castelo e ENTRA noutro lugar pelo caminho — a prova viva da
+     * tradução slot⇄edição (na Fase A isto falhava em silêncio). */
+    let enteredHw = false, guardHw = 0;
+    while (!enteredHw && guardHw++ < 30) {
+      await sleep(200);
+      const cur = [H1, H2].find(cl => cl.state && cl.state.phase === 'playing' && cl.state.turnToken === cl.token);
+      if (!cur) continue;
+      if (cur.state.turnPhase === 'roll') {
+        const mkRoll = cur.mark();
+        cur.send({ type: 'roll' });
+        await cur.waitStateFrom(mkRoll, s => s.turnPhase === 'move' && s.dice !== null, cur.label + ' rolou (andar em Hogwarts)');
+      }
+      if (cur.state.turnPhase === 'move' && cur.state.moveLeft > 0) enteredHw = await walk(cur) || enteredHw;
+      if (cur.state.phase === 'playing' && cur.state.turnToken === cur.token && cur.state.turnPhase !== 'disproof') {
+        cur.send({ type: 'end_turn' });
+      }
+    }
+    assert(enteredHw, 'um jogador entrou num lugar ANDANDO pelo castelo na edição Hogwarts (tradução slot⇄edição viva)');
+
+    /* voltas completas com a chance forçada a 1: NENHUMA dica —
+     * nesta edição não há bilhetes; a dica é exclusiva do Expresso. */
+    for (let i = 0; i < 4; i++) {
+      const cur = H1.state.turnToken === H1.token ? H1 : H2;
+      if (cur.state.turnPhase === 'roll') await passTurn(cur);
+      else { cur.send({ type: 'end_turn' }); }
+      const other = cur === H1 ? H2 : H1;
+      await other.waitState(s => s.turnToken === other.token, 'volta seguinte (hogwarts)');
+    }
+    await sleep(300);
+    assert(hintsOf(H1).length === 0 && hintsOf(H2).length === 0, 'SEM DICAS: Hogwarts não recebe bilhete nem com HINT_CHANCE=1 (a dica é exclusiva do Expresso Ametista)');
+    say('Suíte hogwarts ok (catálogo, tabuleiro re-chaveado, sugestão/desmentido, andar na edição, zero dicas; coleções e som estáticos verdes).');
+  } finally {
+    for (const k of kids) { try { k.kill(); } catch {} }
+  }
+}
+
 (async () => {
   say('== Teste do protótipo v6 — A Herança de Dona Márcia (suíte online) ==');
   const A = new Client('A'); const B = new Client('B'); const C = new Client('C');
@@ -917,7 +1091,7 @@ async function ametistaSuite() {
     const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     assert(html.includes('board-loc-'), 'v7: o cliente referencia as imagens de interior (board-loc-)');
     assert(html.includes('board-loc-${id}.webp'), 'v7: o tabuleiro desenha o interior ocupando a área de cada local');
-    assert(html.includes('board-loc-${locId}.webp'), 'v7: o cartão "Você está aqui" usa a mesma imagem de interior');
+    assert(html.includes('function locImgFor') && html.includes('const locImg = locImgFor(locId);'), 'v7/Fase B: o cartão "Você está aqui" usa a mesma imagem de interior do tabuleiro (via locImgFor, que escolhe a arte pela face/edição)');
     assert(html.includes('board-veil') && html.includes('rgba(255,253,246'), 'v7: o véu branco transparente cobre a arte do mapa');
   }
 
@@ -1007,7 +1181,7 @@ async function ametistaSuite() {
     assert(html.includes("localStorage.getItem('dm_skin')") && html.includes("localStorage.setItem('dm_skin'"), 'v8.2 peles: a escolha é lida e gravada neste aparelho (localStorage dm_skin)');
     assert(html.includes('img/luxo/mapa.webp'), 'v8.2 luxo: o cliente referencia o mapa noturno da pele');
     assert(html.includes('img/luxo/board-loc-${id}.webp'), 'v8.2 luxo: o tabuleiro usa os interiores do Luxo Noturno');
-    assert(html.includes('img/luxo/board-loc-${locId}.webp'), 'v8.2 luxo: o cartão "Você está aqui" usa o interior da pele escolhida');
+    assert(html.includes('const locImg = locImgFor(locId);'), 'v8.2 luxo/Fase B: o cartão "Você está aqui" usa o interior da pele escolhida (via locImgFor)');
     const luxoDir = path.join(__dirname, 'public', 'img', 'luxo');
     const wantL = ['mapa.webp', ...A.state.catalog.locations.map(l => 'board-loc-' + l.id + '.webp')];
     assert(wantL.length === 12, 'v8.2 luxo: a pele pede exatamente 12 imagens');
@@ -1020,7 +1194,7 @@ async function ametistaSuite() {
       totalL += fs.statSync(p).size;
     }
     say('  v8.2 luxo: as 12 imagens da pele somam ' + totalL + ' bytes');
-    for (const frag of ['src="img/mapa.webp"', 'rgba(255,253,246', 'board-loc-${id}.webp', 'board-loc-${locId}.webp'])
+    for (const frag of ['src="img/mapa.webp"', 'rgba(255,253,246', 'board-loc-${id}.webp', 'function locImgFor'])
       assert(html.includes(frag), 'v8.2 clássico intacto: o cliente mantém "' + frag + '"');
   }
 
@@ -1178,6 +1352,9 @@ async function ametistaSuite() {
 
   /* ---------- Fase A: suíte da edição Expresso Ametista ---------- */
   await ametistaSuite();
+
+  /* ---------- Fase B: suíte da edição Hogwarts + som ---------- */
+  await hogwartsSuite();
 
   say('== TODOS OS TESTES PASSARAM ==');
   process.exit(0);
