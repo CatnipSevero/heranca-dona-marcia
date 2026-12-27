@@ -30,6 +30,13 @@
  * v7: confere as 11 imagens de interior dos locais (board-loc-*.webp) em
  * public/img, as referências delas no tabuleiro e no cartão do local, e o
  * véu branco (#board-veil) sobre a arte do mapa no cliente.
+ * Fase A (v9): EDIÇÕES no servidor e a terceira face, "O Caso do
+ * Expresso Ametista" — suíte própria (ametistaSuite) com servidores
+ * filhos em portas separadas: catálogo da edição nos mesmos slots,
+ * distribuição/sugestão/desmentido na edição, e a DICA provada de forma
+ * determinística (HINT_CHANCE=1: teto e privacidade; HINT_CHANCE=0:
+ * nenhuma; e sala Porto Sereno no servidor de chance 1: nenhuma — a
+ * dica é só da edição Ametista), online e no modo local (forToken).
  * v8.2: confere a pele LUXO NOTURNO na web: seletor Visual na tela
  * inicial, persistência da escolha por aparelho (localStorage dm_skin),
  * as 12 imagens da pele — as mesmas do porte Godot — íntegras em
@@ -60,7 +67,7 @@ class Client {
   }
   connect() {
     return new Promise((res, rej) => {
-      this.ws = new WebSocket(URL);
+      this.ws = new WebSocket(this.url || URL);
       this.ws.onopen = () => res();
       this.ws.onerror = e => rej(new Error('WS erro ' + this.label + ': ' + (e.message || '')));
       this.ws.onmessage = ev => {
@@ -583,6 +590,243 @@ async function leaveSuite() {
   say('Sair no modo local ok.');
 }
 
+
+/* ================= Fase A: SUÍTE DA EDIÇÃO EXPRESSO AMETISTA =================
+ * Servidores filhos em portas próprias, com HINT_CHANCE forçado por
+ * ambiente: 8741 → 1 (a dica SEMPRE sai quando elegível: prova teto,
+ * privacidade e conteúdo) e 8742 → 0 (nunca sai). No servidor de chance
+ * 1, uma sala Porto Sereno também não recebe dica nenhuma: a dica é da
+ * EDIÇÃO, não do servidor. */
+async function ametistaSuite() {
+  say('== Teste Fase A — edição Expresso Ametista (edições + dicas) ==');
+  const fs = require('fs'), path = require('path');
+  const { spawn } = require('child_process');
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const serverSrc = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+
+  // --- estáticas: servidor multi-edições, cliente com a 3ª face ---
+  assert(serverSrc.includes('EDITIONS') && serverSrc.includes("'expresso-ametista'"), 'servidor: existe a edição expresso-ametista');
+  assert(serverSrc.includes('function maybeHint') && serverSrc.includes('HINT_CHANCE'), 'servidor: o sistema de dicas existe e a chance é configurável');
+  assert(serverSrc.includes('Um bilhete anônimo circulou pelo trem.'), 'servidor: o registro público do bilhete não revela conteúdo nem destinatário');
+  for (const frag of ['🚂 Expresso Ametista', 'data-face="ametista"', 'data-face="hogwarts"', 'Hogwarts', 'em breve', 'modal-hint', "m.type === 'hint'", 'COLECOES_AMETISTA', 'img/ametista/mapa.webp', 'img/ametista/board-loc-${id}.webp', 'ed-ametista', "edition: HOME_EDITION"])
+    assert(html.includes(frag), 'cliente ametista: contém "' + frag + '"');
+
+  // --- arte da edição: 47 arquivos íntegros em public/img/ametista ---
+  const amDir = path.join(__dirname, 'public', 'img', 'ametista');
+  const SUS = ['vera', 'tomas', 'odette', 'heitor', 'ligia', 'anselmo', 'rui', 'cecilia'];
+  const OBJ = ['cartola', 'corta-charutos', 'bola', 'chave-inglesa', 'champanhe', 'eter', 'camera', 'chave-mestra'];
+  const LOC = ['suite', 'biblioteca', 'enfermaria', 'jogos', 'bagagens', 'cabine', 'salao', 'restaurante', 'cozinha', 'bar', 'plataforma'];
+  const wantAm = ['mapa.webp',
+    ...LOC.map(l => 'board-loc-' + l + '.webp'),
+    ...SUS.map(s => s + '.webp'),
+    ...SUS.map(s => 'card-pessoa-' + s + '.webp'),
+    ...OBJ.map(o => 'card-objeto-' + o + '.webp'),
+    ...LOC.map(l => 'card-lugar-' + l + '.webp')];
+  assert(wantAm.length === 47, 'a edição pede exatamente 47 arquivos de arte (mapa + 11 interiores + 8 retratos + 27 cartas)');
+  for (const f of wantAm) {
+    const p = path.join(amDir, f);
+    assert(fs.existsSync(p) && fs.statSync(p).size > 5000, 'arte ametista presente e íntegra: ametista/' + f);
+    const head = fs.readFileSync(p).subarray(0, 12);
+    assert(head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP', 'arte ametista é WebP válido: ametista/' + f);
+  }
+  // as coleções do Ametista: 27 peças, textos curtos, artes da edição
+  const mAm = html.match(/const COLECOES_AMETISTA = (\{[\s\S]*?\n\});/);
+  assert(!!mAm, 'cliente ametista: o bloco COLECOES_AMETISTA está no cliente');
+  const colAm = JSON.parse(mAm[1]);
+  let pecasAm = 0;
+  for (const g of ['personagens', 'objetos', 'lugares']) {
+    assert(colAm[g] && colAm[g].itens.length === (g === 'lugares' ? 11 : 8), 'coleções ametista: o grupo ' + g + ' tem o número certo de peças');
+    for (const it of colAm[g].itens) {
+      pecasAm++;
+      assert(typeof it.historia === 'string' && it.historia.trim().split(/\s+/).length >= 25, 'coleções ametista: texto de apresentação presente em ' + it.card);
+      assert(it.arte.startsWith('img/ametista/') && fs.existsSync(path.join(__dirname, 'public', it.arte)), 'coleções ametista: a arte de ' + it.card + ' é da edição');
+    }
+  }
+  assert(pecasAm === 27, 'coleções ametista: 27 peças no total');
+
+  // --- sobe os dois servidores filhos ---
+  const kids = [];
+  const boot = async (port, env) => {
+    const child = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(port), ...env }, stdio: 'ignore' });
+    kids.push(child);
+    const url = 'ws://localhost:' + port;
+    for (let i = 0; i < 50; i++) {
+      try { const probe = new Client('probe'); probe.url = url; await probe.connect(); probe.ws.close(); return url; }
+      catch { await sleep(150); }
+    }
+    throw new Error('o servidor filho na porta ' + port + ' não subiu');
+  };
+  const hintsOf = c => c.inbox.filter(m => m.type === 'hint');
+  const passTurn = async c => { // rola o dado e passa a vez (vale de qualquer posição)
+    c.send({ type: 'roll' });
+    await c.waitState(s => s.turnPhase === 'move', c.label + ' rolou');
+    c.send({ type: 'end_turn' });
+  };
+
+  try {
+    const url1 = await boot(8741, { HINT_CHANCE: '1' });
+    const url0 = await boot(8742, { HINT_CHANCE: '0' });
+
+    /* ---------- sala Ametista online (chance 1) ---------- */
+    const X = new Client('X'); X.url = url1;
+    const Y = new Client('Y'); Y.url = url1;
+    await Promise.all([X.connect(), Y.connect()]);
+    X.send({ type: 'create', edition: 'expresso-ametista' });
+    await X.waitFor(m => m.type === 'joined', 6000, 'joined X');
+    await X.waitState(s => !!s.code, 'estado inicial de X');
+    const code = X.state.code;
+    assert(X.state.edition === 'expresso-ametista', 'a sala nasceu na edição expresso-ametista');
+    assert(X.state.catalog.suspects.map(s => s.id).join(',') === SUS.join(','), 'catálogo ametista: os 8 suspeitos do canon, na ordem');
+    assert(X.state.catalog.objects.map(o => o.id).join(',') === OBJ.join(','), 'catálogo ametista: os 8 objetos-assinatura, na ordem');
+    assert(X.state.catalog.locations.map(l => l.id).join(',') === LOC.join(','), 'catálogo ametista: os 11 lugares ocupam os slots na ordem dada');
+    const pairsAm = X.state.catalog.passages.map(p => p.slice().sort().join('+')).sort();
+    assert(pairsAm.join('|') === 'bagagens+jogos|plataforma+suite', 'passagens ametista pelos slots: Suíte⇄Plataforma e Sala de Jogos⇄Vagão de Bagagens');
+    assert(X.state.catalog.locations.find(l => l.id === 'suite').name === 'Suíte do Grande Otávio', 'o slot do Casarão virou a Suíte do Grande Otávio');
+    Y.send({ type: 'join', code });
+    await Y.waitFor(m => m.type === 'joined', 6000, 'joined Y');
+    X.send({ type: 'set_profile', name: 'Jogador X', charId: 'vera' });
+    Y.send({ type: 'set_profile', name: 'Jogador Y', charId: 'rui' });
+    await X.waitState(s => s.players.filter(p => p.charId).length === 2, '2 personagens ametista');
+    X.send({ type: 'start' });
+    await X.waitState(s => s.phase === 'playing', 'início ametista');
+    await sleep(200);
+    assert(X.state.pawnPos.vera.loc === 'suite', 'Vera Lins começa na Suíte (sua origem)');
+    assert(X.state.pawnPos.rui.loc === 'biblioteca', 'Rui Tavares começa no Vagão-Biblioteca (sua origem)');
+    const handX = X.state.you.hand.slice(), handY = Y.state.you.hand.slice();
+    assert(handX.length === 12 && handY.length === 12, 'com 2 jogadores, 12 cartas para cada um');
+    const ALLAM = [...SUS.map(s => 'S:' + s), ...OBJ.map(o => 'O:' + o), ...LOC.map(l => 'L:' + l)];
+    const envAm = ALLAM.filter(c => !handX.includes(c) && !handY.includes(c) && !X.state.publicCards.includes(c));
+    assert(envAm.length === 3, 'o envelope ametista tem exatamente 3 cartas');
+    assert(hintsOf(X).length === 0 && hintsOf(Y).length === 0, 'nenhuma dica na abertura da partida');
+
+    /* sugestão + desmentido DENTRO da edição: X está na Suíte (origem) */
+    X.send({ type: 'stay' });
+    await X.waitState(s => s.turnPhase === 'act', 'X ficou na Suíte para sugerir');
+    const yS = handY.find(c => c[0] === 'S'), yO = handY.find(c => c[0] === 'O');
+    assert(!!(yS || yO), 'a mão de Y tem carta de suspeito ou objeto para o desmentido mirar');
+    const sugS = yS ? yS.slice(2) : 'tomas';
+    const sugO = yO ? yO.slice(2) : 'bola';
+    const markY = Y.mark();
+    X.send({ type: 'suggest', suspect: sugS, object: sugO });
+    const prompt = await Y.waitFrom(markY, m => m.type === 'disprove_prompt', 7000, 'prompt de desmentido ametista');
+    assert(prompt.matches.length >= 1 && prompt.matches.every(c => handY.includes(c)), 'o prompt de Y só traz cartas da mão de Y');
+    const shownCard = prompt.matches[0];
+    Y.send({ type: 'disprove', card: shownCard });
+    const shown = await X.waitFor(m => m.type === 'card_shown' && m.card === shownCard, 7000, 'carta mostrada a X');
+    assert(shown.fromName === 'Jogador Y', 'a carta mostrada veio de Y, em privado, dentro da edição');
+    X.send({ type: 'end_turn' });
+    await Y.waitState(s => s.turnToken === Y.token && s.turnPhase === 'roll', 'vez de Y (1ª volta)');
+    await sleep(250);
+    assert(hintsOf(X).length === 0 && hintsOf(Y).length === 0, '1ª volta completa sem nenhuma dica (a dica só nasce da 2ª volta)');
+
+    /* 2ª volta com chance forçada a 1: UMA dica para cada um */
+    await passTurn(Y);
+    await X.waitState(s => s.turnToken === X.token && s.turnPhase === 'roll', 'vez de X (2ª volta)');
+    const hx = await X.waitFor(m => m.type === 'hint', 7000, 'a dica de X na 2ª volta');
+    assert(hintsOf(X).length === 1, 'X recebeu exatamente UMA dica na 2ª volta');
+    assert(!envAm.includes(hx.card), 'a dica de X NÃO é carta do envelope');
+    assert(!handX.includes(hx.card), 'a dica de X NÃO é carta da mão dele');
+    assert(!X.state.publicCards.includes(hx.card), 'a dica de X NÃO é pista pública');
+    assert(hx.text.includes('Um bilhete anônimo deslizou por baixo da sua porta') && hx.text.includes('O caso NÃO envolve:'), 'a dica chega como bilhete anônimo, no texto do canon');
+    assert(hintsOf(Y).length === 0, 'PRIVACIDADE: Y não recebeu a dica de X (unicast)');
+    await X.waitState(s => s.log.some(e => e.text === 'Um bilhete anônimo circulou pelo trem.'), 'o estado com a linha do bilhete no registro');
+    const logTxt = X.state.log.map(e => e.text);
+    assert(logTxt.some(t => t === 'Um bilhete anônimo circulou pelo trem.'), 'o registro público anota só que um bilhete circulou pelo trem');
+    assert(!logTxt.some(t => t.includes('NÃO envolve')), 'o registro público NUNCA traz o conteúdo do bilhete');
+    await passTurn(X);
+    await Y.waitState(s => s.turnToken === Y.token && s.turnPhase === 'roll', 'vez de Y (2ª volta)');
+    const hy = await Y.waitFor(m => m.type === 'hint', 7000, 'a dica de Y na 2ª volta');
+    assert(hintsOf(Y).length === 1 && hintsOf(X).length === 1, 'Y recebeu a dica dele; X continua com uma só');
+    assert(!envAm.includes(hy.card) && !handY.includes(hy.card), 'a dica de Y também respeita envelope e mão');
+
+    /* 3ª volta: o TETO segura (1 por jogador por partida) */
+    await passTurn(Y);
+    await X.waitState(s => s.turnToken === X.token && s.turnPhase === 'roll', 'vez de X (3ª volta)');
+    await passTurn(X);
+    await Y.waitState(s => s.turnToken === Y.token && s.turnPhase === 'roll', 'vez de Y (3ª volta)');
+    await sleep(300);
+    assert(hintsOf(X).length === 1 && hintsOf(Y).length === 1, 'TETO: na 3ª volta ninguém recebe dica nova (máx. 1 por jogador)');
+
+    /* a dica é da EDIÇÃO: sala Porto Sereno no MESMO servidor (chance 1) */
+    const P = new Client('P'); P.url = url1;
+    const Q = new Client('Q'); Q.url = url1;
+    await Promise.all([P.connect(), Q.connect()]);
+    P.send({ type: 'create' });
+    await P.waitFor(m => m.type === 'joined', 6000, 'joined P');
+    await P.waitState(s => !!s.code, 'estado inicial de P');
+    assert(P.state.edition === 'porto-sereno', 'sem edition na criação, a sala nasce em porto-sereno (padrão)');
+    Q.send({ type: 'join', code: P.state.code });
+    await Q.waitFor(m => m.type === 'joined', 6000, 'joined Q');
+    P.send({ type: 'set_profile', name: 'Jogador P', charId: 'juan' });
+    Q.send({ type: 'set_profile', name: 'Jogador Q', charId: 'caio' });
+    await P.waitState(s => s.players.filter(p => p.charId).length === 2, '2 personagens sereno');
+    P.send({ type: 'start' });
+    await P.waitState(s => s.phase === 'playing', 'início sereno');
+    await passTurn(P);
+    await passTurn(Q);
+    await passTurn(P);
+    await Q.waitState(s => s.turnToken === Q.token && s.turnPhase === 'roll', 'sereno já na 2ª/3ª volta');
+    await sleep(300);
+    assert(hintsOf(P).length === 0 && hintsOf(Q).length === 0, 'EDIÇÃO: Porto Sereno não recebe dica nem com a chance forçada a 1');
+
+    /* modo LOCAL ametista: a dica chega ao aparelho com o assento marcado */
+    const D = new Client('DonoAm'); D.url = url1;
+    await D.connect();
+    D.send({ type: 'create', mode: 'local', edition: 'expresso-ametista' });
+    await D.waitFor(m => m.type === 'joined' && m.mode === 'local', 6000, 'joined local ametista');
+    await D.waitLocal(s => !!s.code, 'estado local ametista');
+    assert(D.state.edition === 'expresso-ametista', 'a sala local também nasce na edição pedida');
+    D.send({ type: 'add_seat', name: 'Assento Um', charId: 'vera' });
+    await D.waitLocal(s => (s.seats || []).length === 1, 'assento 1 ametista');
+    D.send({ type: 'add_seat', name: 'Assento Dois', charId: 'rui' });
+    await D.waitLocal(s => (s.seats || []).length === 2, 'assento 2 ametista');
+    const seat1 = D.state.seats[0].token, seat2 = D.state.seats[1].token;
+    D.send({ type: 'start' });
+    await D.waitLocal(s => s.phase === 'playing', 'início local ametista');
+    const localPass = async () => {
+      const st = D.state, seat = st.turnToken;
+      const pos = st.pawnPos[(st.seats.find(x => x.token === seat) || {}).charId];
+      const mk = D.mark();
+      if (pos && pos.loc) D.send({ type: 'stay', as: seat }); else D.send({ type: 'roll', as: seat });
+      await D.waitLocalFrom(mk, s => s.turnToken === seat && (s.turnPhase === 'act' || s.turnPhase === 'move'), 'assento agiu');
+      const mk2 = D.mark();
+      D.send({ type: 'end_turn', as: seat });
+      await D.waitLocalFrom(mk2, s => s.turnToken !== seat, 'a vez passou de verdade');
+    };
+    await localPass(); // vez do assento 1 (1ª volta)
+    await localPass(); // vez do assento 2 (1ª volta) → abre a 2ª volta do assento 1
+    const hintLocal = await D.waitFor(m => m.type === 'hint', 7000, 'dica local endereçada ao assento');
+    assert(hintLocal.forToken === seat1, 'LOCAL: a dica chega ao aparelho marcada com o assento da vez (forToken)');
+    const seat1Hand = D.state.seats.find(x => x.token === seat1).hand;
+    assert(!seat1Hand.includes(hintLocal.card), 'LOCAL: a dica não é carta da mão do assento');
+    assert(D.inbox.filter(m => m.type === 'hint').length === 1, 'LOCAL: uma dica só até aqui (teto e volta respeitados)');
+
+    /* chance 0: edição ametista, servidor sem sorte — nenhuma dica */
+    const U = new Client('U'); U.url = url0;
+    const V = new Client('V'); V.url = url0;
+    await Promise.all([U.connect(), V.connect()]);
+    U.send({ type: 'create', edition: 'expresso-ametista' });
+    await U.waitFor(m => m.type === 'joined', 6000, 'joined U');
+    await U.waitState(s => !!s.code, 'estado inicial de U');
+    V.send({ type: 'join', code: U.state.code });
+    await V.waitFor(m => m.type === 'joined', 6000, 'joined V');
+    U.send({ type: 'set_profile', name: 'Jogador U', charId: 'vera' });
+    V.send({ type: 'set_profile', name: 'Jogador V', charId: 'rui' });
+    await U.waitState(s => s.players.filter(p => p.charId).length === 2, '2 personagens (chance 0)');
+    U.send({ type: 'start' });
+    await U.waitState(s => s.phase === 'playing', 'início (chance 0)');
+    await passTurn(U);
+    await passTurn(V);
+    await passTurn(U);
+    await V.waitState(s => s.turnToken === V.token && s.turnPhase === 'roll', 'chance 0 já na 2ª/3ª volta');
+    await sleep(300);
+    assert(hintsOf(U).length === 0 && hintsOf(V).length === 0, 'CHANCE 0: nenhuma dica, mesmo na edição Ametista e além da 1ª volta');
+    say('Suíte ametista ok (catálogo, sugestão/desmentido, dica com teto e privacidade — online e local; edição e chance provadas).');
+  } finally {
+    for (const k of kids) { try { k.kill(); } catch {} }
+  }
+}
+
 (async () => {
   say('== Teste do protótipo v6 — A Herança de Dona Márcia (suíte online) ==');
   const A = new Client('A'); const B = new Client('B'); const C = new Client('C');
@@ -931,6 +1175,9 @@ async function leaveSuite() {
 
   /* ---------- v8: suíte do botão Sair ---------- */
   await leaveSuite();
+
+  /* ---------- Fase A: suíte da edição Expresso Ametista ---------- */
+  await ametistaSuite();
 
   say('== TODOS OS TESTES PASSARAM ==');
   process.exit(0);

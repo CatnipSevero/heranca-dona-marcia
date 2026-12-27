@@ -36,6 +36,14 @@
  * os jogadores na ordem: quem não tem nenhuma das três confirma ("não
  * tenho"), quem tem escolhe qual mostrar; a carta volta ao autor em
  * room.lastShown, dentro do estado, e só a tela dele a revela.
+ * Fase A (v9): EDIÇÕES. O servidor passa a ter mais de um catálogo: cada
+ * sala nasce numa edição (a criação aceita 'edition'; padrão
+ * 'porto-sereno'). Os lugares de uma edição nova ocupam OS MESMOS SLOTS
+ * da geometria 21×17 — retângulos, portas e pares de passagens NÃO
+ * mudam. Nova edição: 'expresso-ametista' — "O Caso do Expresso
+ * Ametista" (1958), com o sistema de DICAS: bilhetes anônimos raros e
+ * privados, só nessa edição (ver maybeHint). As peles Clássico/Luxo
+ * continuam sendo só do cliente e só de Porto Sereno.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -88,6 +96,63 @@ const LOCATIONS = [
 // Passagens secretas de Porto Sereno (pares).
 const PASSAGES = [ ['casarao', 'trapiche'], ['sede', 'alfandega'] ];
 
+/* ============ Fase A: edição EXPRESSO AMETISTA ============
+ * "O Caso do Expresso Ametista" (1958) — criação original encomendada
+ * pelo Juan ao Merovingio. O Expresso Ametista, trem de luxo, está
+ * parado na estação de Serra Alta por um deslizamento; ninguém sai até
+ * de manhã. À meia-noite, Otávio Reis, "O Grande Otávio", o maior
+ * ilusionista do país, é achado morto na sua suíte, trancada por dentro;
+ * a Ametista do Expresso — violeta de 40 quilates que ele exibia ao
+ * fechar cada espetáculo — sumiu do estojo de veludo. Otávio NÃO é
+ * carta: é a moldura da edição.
+ * Os 11 lugares ocupam OS MESMOS SLOTS de Porto Sereno, nesta ordem:
+ *   suite=Casarão, biblioteca=Colégio, enfermaria=Clínica, jogos=Sede,
+ *   bagagens=Alfândega, cabine=Consultório, salao=Escritório,
+ *   restaurante=Restaurante, cozinha=Churrascaria, bar=Cartório,
+ *   plataforma=Trapiche.
+ * Passagens pelos slots: Suíte ⇄ Plataforma ("o painel falso do
+ * ilusionista") e Sala de Jogos ⇄ Vagão de Bagagens ("o corredor de
+ * serviço da tripulação"). */
+const AMETISTA_SUSPECTS = [
+  { id: 'vera',    name: 'Vera Lins',        role: 'a Ilusionista',  color: '#c1272d', colorName: 'vermelho', origin: 'suite',       img: 'ametista/vera.webp' },
+  { id: 'tomas',   name: 'Tomás Reis',       role: 'o Sobrinho',     color: '#2456a6', colorName: 'azul',     origin: 'jogos',       img: 'ametista/tomas.webp' },
+  { id: 'odette',  name: 'Madame Odette',    role: 'a Vidente',      color: '#7b2d8b', colorName: 'roxo',     origin: 'salao',       img: 'ametista/odette.webp' },
+  { id: 'heitor',  name: 'Heitor Prado',     role: 'o Maquinista',   color: '#2e7d32', colorName: 'verde',    origin: 'cabine',      img: 'ametista/heitor.webp' },
+  { id: 'ligia',   name: 'Lígia Barros',     role: 'a Cantora',      color: '#e77fa2', colorName: 'rosa',     origin: 'bar',         img: 'ametista/ligia.webp' },
+  { id: 'anselmo', name: 'Dr. Anselmo Freire', role: 'o Médico',     color: '#7a4a21', colorName: 'marrom',   origin: 'enfermaria',  img: 'ametista/anselmo.webp' },
+  { id: 'rui',     name: 'Rui Tavares',      role: 'o Jornalista',   color: '#8a8a8a', colorName: 'cinza',    origin: 'biblioteca',  img: 'ametista/rui.webp' },
+  { id: 'cecilia', name: 'Cecília Andrade',  role: 'a Chefe do Trem', color: '#d9a400', colorName: 'amarelo', origin: 'plataforma',  img: 'ametista/cecilia.webp' },
+];
+
+// 8 objetos — os objetos-assinatura de cada suspeito do Expresso.
+const AMETISTA_OBJECTS = [
+  { id: 'cartola',       name: 'Cartola de fundo duplo' },
+  { id: 'corta-charutos', name: 'Corta-charutos de prata' },
+  { id: 'bola',          name: 'Bola de cristal' },
+  { id: 'chave-inglesa', name: 'Chave inglesa' },
+  { id: 'champanhe',     name: 'Garrafa de champanhe' },
+  { id: 'eter',          name: 'Frasco de éter' },
+  { id: 'camera',        name: 'Câmera fotográfica' },
+  { id: 'chave-mestra',  name: 'Chave mestra' },
+];
+
+const AMETISTA_LOCATIONS = [
+  { id: 'suite',       name: 'Suíte do Grande Otávio' },
+  { id: 'biblioteca',  name: 'Vagão-Biblioteca' },
+  { id: 'enfermaria',  name: 'Enfermaria' },
+  { id: 'jogos',       name: 'Sala de Jogos' },
+  { id: 'bagagens',    name: 'Vagão de Bagagens' },
+  { id: 'cabine',      name: 'Cabine do Maquinista' },
+  { id: 'salao',       name: 'Salão de Observação' },
+  { id: 'restaurante', name: 'Vagão-Restaurante' },
+  { id: 'cozinha',     name: 'Cozinha' },
+  { id: 'bar',         name: 'Vagão-Bar' },
+  { id: 'plataforma',  name: 'Plataforma da Estação' },
+];
+
+// Passagens secretas do Expresso Ametista (pelos slots, como em Porto Sereno).
+const AMETISTA_PASSAGES = [ ['suite', 'plataforma'], ['jogos', 'bagagens'] ];
+
 /* ---------------- O TABULEIRO ----------------
  * Grade 21×17. Cada local ocupa um retângulo (x, y, w, h em células).
  * Toda célula fora dos retângulos é rua caminhável.
@@ -132,19 +197,36 @@ function streetCellsByDoors(locId) {
   }
   return out;
 }
-function passageDest(locId) {
-  for (const [a, b] of PASSAGES) { if (a === locId) return b; if (b === locId) return a; }
+function passageDest(room, locId) {
+  for (const [a, b] of room.edition.passages) { if (a === locId) return b; if (b === locId) return a; }
   return null;
 }
-function locName(id) { const l = LOCATIONS.find(x => x.id === id); return l ? l.name : id; }
+function locName(room, id) { const l = room.edition.locations.find(x => x.id === id); return l ? l.name : id; }
 function locOf(room, charId) { const p = room.pawnPos[charId]; return p && p.loc ? p.loc : null; }
 
-const CARDS = [
-  ...SUSPECTS.map(s => ({ id: 'S:' + s.id, type: 'suspect', ref: s.id, name: s.name + ' — ' + s.role })),
-  ...OBJECTS.map(o => ({ id: 'O:' + o.id, type: 'object', ref: o.id, name: o.name })),
-  ...LOCATIONS.map(l => ({ id: 'L:' + l.id, type: 'location', ref: l.id, name: l.name })),
-];
-const cardById = Object.fromEntries(CARDS.map(c => [c.id, c]));
+/* ----- Fase A: EDIÇÕES -----
+ * Uma edição empacota os catálogos (pessoas, objetos, lugares,
+ * passagens) e as 27 cartas derivadas deles. A sala guarda a sua
+ * edição em room.edition; mãos, envelope, sugestões e desmentidos leem
+ * SEMPRE o catálogo da edição da sala. A geometria (BOARD) é uma só,
+ * compartilhada: os lugares de cada edição ocupam os mesmos slots. */
+function makeEdition(id, name, suspects, objects, locations, passages, opts = {}) {
+  const cards = [
+    ...suspects.map(s => ({ id: 'S:' + s.id, type: 'suspect', ref: s.id, name: s.name + ' — ' + s.role })),
+    ...objects.map(o => ({ id: 'O:' + o.id, type: 'object', ref: o.id, name: o.name })),
+    ...locations.map(l => ({ id: 'L:' + l.id, type: 'location', ref: l.id, name: l.name })),
+  ];
+  return {
+    id, name, suspects, objects, locations, passages, cards,
+    cardById: Object.fromEntries(cards.map(c => [c.id, c])),
+    hints: !!opts.hints, // sistema de dicas (bilhetes anônimos) ligado?
+  };
+}
+const EDITIONS = {
+  'porto-sereno': makeEdition('porto-sereno', 'Porto Sereno', SUSPECTS, OBJECTS, LOCATIONS, PASSAGES),
+  'expresso-ametista': makeEdition('expresso-ametista', 'O Caso do Expresso Ametista', AMETISTA_SUSPECTS, AMETISTA_OBJECTS, AMETISTA_LOCATIONS, AMETISTA_PASSAGES, { hints: true }),
+};
+const DEFAULT_EDITION = EDITIONS['porto-sereno'];
 
 /* ---------------- WebSocket mínimo (RFC 6455) ---------------- */
 
@@ -245,10 +327,12 @@ function publicState(room, viewer) {
   const order = turnOrder(room);
   const cur = room.phase === 'playing' ? currentPlayer(room) : null;
   const pawnLoc = {};
-  for (const s of SUSPECTS) pawnLoc[s.id] = locOf(room, s.id);
+  for (const s of room.edition.suspects) pawnLoc[s.id] = locOf(room, s.id);
   return {
     type: 'state',
     code: room.code,
+    edition: room.edition.id,
+    editionName: room.edition.name,
     phase: room.phase,
     isHost: viewer && room.hostToken === viewer.token,
     you: viewer ? {
@@ -276,7 +360,7 @@ function publicState(room, viewer) {
     winner: room.winner ? { name: room.winner.name, charId: room.winner.charId } : null,
     envelope: room.phase === 'ended' ? room.envelope : null,
     log: room.log.slice(-60),
-    catalog: { suspects: SUSPECTS, objects: OBJECTS, locations: LOCATIONS, passages: PASSAGES, board: BOARD },
+    catalog: { suspects: room.edition.suspects, objects: room.edition.objects, locations: room.edition.locations, passages: room.edition.passages, board: BOARD },
   };
 }
 /* ----- v6: estado do modo de um celular só -----
@@ -320,26 +404,32 @@ function broadcast(room, obj) {
 }
 
 function startGame(room) {
+  const ed = room.edition;
   const players = activePlayers(room);
-  const suspects = shuffle(SUSPECTS.map(s => 'S:' + s.id));
-  const objects = shuffle(OBJECTS.map(o => 'O:' + o.id));
-  const locations = shuffle(LOCATIONS.map(l => 'L:' + l.id));
+  const suspects = shuffle(ed.suspects.map(s => 'S:' + s.id));
+  const objects = shuffle(ed.objects.map(o => 'O:' + o.id));
+  const locations = shuffle(ed.locations.map(l => 'L:' + l.id));
   room.envelope = [suspects[0], objects[0], locations[0]];
   let deck = shuffle([...suspects.slice(1), ...objects.slice(1), ...locations.slice(1)]); // 24 cartas
-  players.forEach(p => { p.hand = []; p.eliminated = false; });
+  players.forEach(p => { p.hand = []; p.eliminated = false; p.hints = 0; });
   let i = 0;
   // rodízio
   const per = Math.floor(deck.length / players.length);
   for (let k = 0; k < per; k++) for (const p of players) p.hand.push(deck[i++]);
   room.publicCards = deck.slice(i); // sobras = pistas públicas
   room.pawnPos = {};
-  for (const s of SUSPECTS) room.pawnPos[s.id] = { loc: s.origin }; // cada peão começa no seu local de origem
+  for (const s of ed.suspects) room.pawnPos[s.id] = { loc: s.origin }; // cada peão começa no seu local de origem
   room.phase = 'playing';
   room.turnIdx = 0;
   room.turnPhase = 'roll';
+  room.turnCount = 0;
   resetTurnFlags(room);
   room.winner = null;
-  log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. Cada peão está no seu local de origem — role o dado para andar por Porto Sereno.`);
+  if (ed.id === 'expresso-ametista') {
+    log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. O Expresso Ametista está parado em Serra Alta e ninguém sai até de manhã — cada peão está no seu vagão de origem.`);
+  } else {
+    log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. Cada peão está no seu local de origem — role o dado para andar por Porto Sereno.`);
+  }
   sendState(room);
 }
 
@@ -350,8 +440,50 @@ function nextTurn(room) {
   do { room.turnIdx = (room.turnIdx + 1) % order.length; guard++; }
   while (order[room.turnIdx].eliminated && guard <= order.length);
   room.turnPhase = 'roll';
+  room.turnCount = (room.turnCount || 0) + 1;
   resetTurnFlags(room);
+  maybeHint(room, currentPlayer(room)); // Fase A: dica ANTES do estado, p/ o cliente preparar a tela
   sendState(room);
+}
+
+/* ----- Fase A: as DICAS do Expresso Ametista (bilhetes anônimos) -----
+ * Pedido expresso do Juan, SÓ na edição Ametista: a partir da 2ª volta
+ * da mesa, no início da vez de cada jogador há uma chance pequena
+ * (HINT_CHANCE, padrão 15%) de ele receber UM bilhete anônimo dizendo
+ * uma carta que o caso NÃO envolve: uma carta fora do envelope, fora da
+ * mão dele e fora das pistas públicas. Teto: 1 bilhete por jogador por
+ * partida (2 apenas se a partida passar de 25 voltas). O bilhete é
+ * PRIVADO: online vai por unicast ao jogador; no modo local vai à
+ * conexão dona marcado com o assento (forToken), e o cliente só o
+ * revela atrás da tela de transição daquele jogador. O registro público
+ * anota apenas que "um bilhete circulou pelo trem" — nunca o conteúdo
+ * nem o destinatário. HINT_CHANCE é configurável por ambiente para os
+ * testes determinísticos (1 = sempre, 0 = nunca). */
+const HINT_CHANCE = (() => {
+  const v = parseFloat(process.env.HINT_CHANCE);
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.15;
+})();
+function maybeHint(room, player) {
+  if (!room.edition.hints) return;               // só na edição Ametista
+  if (!player || player.eliminated || !room.envelope) return;
+  const n = Math.max(1, turnOrder(room).length);
+  const round = Math.floor((room.turnCount || 0) / n) + 1; // volta atual da mesa
+  if (round < 2) return;                          // nada de bilhete na 1ª volta
+  const cap = round > 25 ? 2 : 1;
+  if ((player.hints || 0) >= cap) return;
+  if (Math.random() >= HINT_CHANCE) return;
+  const fora = new Set([...room.envelope, ...player.hand, ...room.publicCards]);
+  const candidates = room.edition.cards.map(c => c.id).filter(id => !fora.has(id));
+  if (!candidates.length) return;
+  const card = candidates[crypto.randomInt(candidates.length)];
+  player.hints = (player.hints || 0) + 1;
+  const text = `Um bilhete anônimo deslizou por baixo da sua porta: 'O caso NÃO envolve: ${room.edition.cardById[card].name}. Queime depois de ler.'`;
+  log(room, 'Um bilhete anônimo circulou pelo trem.');
+  if (room.mode === 'local') {
+    if (room.ownerWs) room.ownerWs.send(JSON.stringify({ type: 'hint', forToken: player.token, card, text }));
+  } else {
+    sendTo(player, { type: 'hint', card, text });
+  }
 }
 
 function beginDisproof(room, suggester, triple) {
@@ -418,7 +550,7 @@ function endGame(room, winner, reason) {
   room.phase = 'ended';
   room.winner = winner;
   room.pending = null;
-  const env = room.envelope.map(id => cardById[id].name).join(' · ');
+  const env = room.envelope.map(id => room.edition.cardById[id].name).join(' · ');
   log(room, reason + ' O envelope continha: ' + env);
   sendState(room);
 }
@@ -481,7 +613,7 @@ function handleMessage(room, player, msg) {
     if (typeof msg.name === 'string' && msg.name.trim()) player.name = msg.name.trim().slice(0, 24);
     if (msg.charId && room.phase === 'lobby') {
       const taken = room.players.some(p => p !== player && p.charId === msg.charId);
-      if (!taken && SUSPECTS.some(s => s.id === msg.charId)) player.charId = msg.charId;
+      if (!taken && room.edition.suspects.some(s => s.id === msg.charId)) player.charId = msg.charId;
     }
     sendState(room);
     return;
@@ -559,7 +691,7 @@ function handleMessage(room, player, msg) {
     if (room.turnPhase !== 'roll' && !(room.turnPhase === 'move' && room.stepsTaken === 0)) return;
     room.moveLeft = 0;
     room.turnPhase = 'act';
-    log(room, `${player.name} ficou em ${locName(myPos.loc)} para sugerir dali.`);
+    log(room, `${player.name} ficou em ${locName(room, myPos.loc)} para sugerir dali.`);
     sendState(room);
     return;
   }
@@ -567,7 +699,7 @@ function handleMessage(room, player, msg) {
   /* ----- passagem secreta ----- */
   if (t === 'use_passage') {
     if (!isCur || !myPos || !myPos.loc || room.usedPassage) return;
-    const dest = passageDest(myPos.loc);
+    const dest = passageDest(room, myPos.loc);
     if (!dest) return;
     const phaseOk = room.turnPhase === 'roll'
       || (room.turnPhase === 'move' && room.stepsTaken === 0)
@@ -579,7 +711,7 @@ function handleMessage(room, player, msg) {
     room.enteredLoc = dest;
     room.moveLeft = 0;
     room.turnPhase = 'act';
-    log(room, `${player.name} usou a passagem secreta: ${locName(from)} → ${locName(dest)}.`);
+    log(room, `${player.name} usou a passagem secreta: ${locName(room, from)} → ${locName(room, dest)}.`);
     sendState(room);
     return;
   }
@@ -650,7 +782,7 @@ function handleMessage(room, player, msg) {
         room.enteredLoc = st.enter;
         room.moveLeft = 0; // entrar encerra o movimento
         room.turnPhase = 'act';
-        log(room, `${player.name} percorreu o caminho e entrou em ${locName(st.enter)}.`);
+        log(room, `${player.name} percorreu o caminho e entrou em ${locName(room, st.enter)}.`);
       } else {
         anim.push([st.x, st.y]);
         room.pawnPos[player.charId] = { x: st.x, y: st.y };
@@ -677,11 +809,11 @@ function handleMessage(room, player, msg) {
     if (!isCur || room.turnPhase !== 'act' || room.suggestedThisTurn) return;
     const locId = locOf(room, player.charId);
     if (!locId) return;
-    if (!SUSPECTS.some(s => s.id === msg.suspect) || !OBJECTS.some(o => o.id === msg.object)) return;
+    if (!room.edition.suspects.some(s => s.id === msg.suspect) || !room.edition.objects.some(o => o.id === msg.object)) return;
     room.pawnPos[msg.suspect] = { loc: locId }; // peão do suspeito citado é trazido ao local
     room.suggestedThisTurn = true;
     const triple = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + locId];
-    log(room, `${player.name} sugeriu: ${cardById[triple[0]].name} com ${cardById[triple[1]].name} em ${cardById[triple[2]].name}.`);
+    log(room, `${player.name} sugeriu: ${room.edition.cardById[triple[0]].name} com ${room.edition.cardById[triple[1]].name} em ${room.edition.cardById[triple[2]].name}.`);
     if (room.mode === 'local') beginLocalDisproof(room, player, triple);
     else beginDisproof(room, player, triple);
     return;
@@ -698,10 +830,10 @@ function handleMessage(room, player, msg) {
   if (t === 'accuse') {
     if (!isCur || !['roll', 'move', 'act'].includes(room.turnPhase)) return;
     const guess = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + msg.location];
-    if (guess.some(g => !cardById[g])) return;
+    if (guess.some(g => !room.edition.cardById[g])) return;
     const correct = guess.every(g => room.envelope.includes(g));
     if (correct) {
-      endGame(room, player, `${player.name} acusou e acertou: ${guess.map(g => cardById[g].name).join(' · ')}.`);
+      endGame(room, player, `${player.name} acusou e acertou: ${guess.map(g => room.edition.cardById[g].name).join(' · ')}.`);
     } else {
       player.eliminated = true;
       log(room, `${player.name} acusou errado e está fora da investigação (mas continua desmentindo).`);
@@ -745,7 +877,7 @@ server.on('upgrade', (req, socket) => {
     let msg; try { msg = JSON.parse(raw); } catch { return; }
     if (msg.type === 'create') {
       const code = newCode();
-      const room = { code, mode: 'online', hostToken: null, ownerToken: null, ownerWs: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', dice: null, moveLeft: 0, stepsTaken: 0, pathStack: [], usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null, lastShown: null };
+      const room = { code, mode: 'online', hostToken: null, ownerToken: null, ownerWs: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', turnCount: 0, dice: null, moveLeft: 0, stepsTaken: 0, pathStack: [], usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null, lastShown: null, edition: EDITIONS[msg.edition] || DEFAULT_EDITION };
       rooms.set(code, room);
       if (msg.mode === 'local') {
         /* v6: sala de um celular só — quem cria é o APARELHO DONO, não um
@@ -813,10 +945,10 @@ server.on('upgrade', (req, socket) => {
       const room = conn.room;
       if (msg.type === 'add_seat') {
         if (room.phase !== 'lobby' || room.players.length >= 8) return;
-        const s = SUSPECTS.find(x => x.id === msg.charId);
+        const s = room.edition.suspects.find(x => x.id === msg.charId);
         if (!s || room.players.some(p => p.charId === s.id)) return; // personagem não repete
         const name = (typeof msg.name === 'string' && msg.name.trim()) ? msg.name.trim().slice(0, 24) : s.name;
-        const seat = { token: crypto.randomBytes(12).toString('hex'), name, charId: s.id, hand: [], eliminated: false, ws: null, localSeat: true };
+        const seat = { token: crypto.randomBytes(12).toString('hex'), name, charId: s.id, hand: [], eliminated: false, hints: 0, ws: null, localSeat: true };
         room.players.push(seat);
         log(room, `${name} sentou à mesa como ${s.name} (${s.role}).`);
         sendState(room);
@@ -877,7 +1009,7 @@ server.on('upgrade', (req, socket) => {
     }
     if (room.phase !== 'lobby') { wsConn.send(JSON.stringify({ type: 'error', message: 'A partida já começou. Aguarde a próxima.' })); return; }
     if (room.players.length >= 8) { wsConn.send(JSON.stringify({ type: 'error', message: 'Sala cheia (8 jogadores).' })); return; }
-    const player = { token: crypto.randomBytes(12).toString('hex'), name: 'Investigador', charId: null, hand: [], eliminated: false, ws: wsConn };
+    const player = { token: crypto.randomBytes(12).toString('hex'), name: 'Investigador', charId: null, hand: [], eliminated: false, hints: 0, ws: wsConn };
     room.players.push(player);
     if (!room.hostToken) room.hostToken = player.token;
     conn.room = room; conn.player = player;

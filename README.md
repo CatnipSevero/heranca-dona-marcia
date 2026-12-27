@@ -234,6 +234,61 @@ para estar na mesma sala com tabuleiros diferentes. Geometria, portas,
 passagens e regras são **idênticas** nas duas peles — o servidor nem
 fica sabendo.
 
+**Novidade da Fase A (encomenda do Juan ao Merovingio): EDIÇÕES no
+servidor e a terceira face do jogo — "O Caso do Expresso Ametista".**
+
+- **O servidor aprendeu EDIÇÕES.** Antes havia um catálogo só (Porto
+  Sereno); agora cada sala nasce numa **edição** — a criação aceita
+  `edition` (padrão: `porto-sereno`) e a sala guarda a sua: mãos,
+  envelope, sugestões e desmentidos leem sempre o catálogo da edição da
+  sala, que viaja no estado (`edition` + `catalog`). Os lugares de uma
+  edição nova ocupam **os mesmos slots** da geometria 21×17 —
+  retângulos, portas e pares de passagens **não mudam**. As peles
+  Clássico/Luxo continuam sendo só do cliente e só de Porto Sereno.
+- **A edição Expresso Ametista** (criação original): 1958, o trem de
+  luxo parado na estação de Serra Alta por um deslizamento. À
+  meia-noite, **Otávio Reis, "O Grande Otávio"**, o maior ilusionista
+  do país, é achado morto na suíte trancada por dentro — e a Ametista
+  do Expresso, violeta de 40 quilates, sumiu do estojo de veludo.
+  Oito suspeitos novos (Vera Lins, a Ilusionista; Tomás Reis, o
+  Sobrinho; Madame Odette, a Vidente; Heitor Prado, o Maquinista;
+  Lígia Barros, a Cantora; Dr. Anselmo Freire, o Médico; Rui Tavares,
+  o Jornalista; Cecília Andrade, a Chefe do Trem), cada um com o seu
+  objeto-assinatura, e 11 lugares-vagão nos slots de sempre (Suíte do
+  Grande Otávio, Vagão-Biblioteca, Enfermaria, Sala de Jogos, Vagão de
+  Bagagens, Cabine do Maquinista, Salão de Observação,
+  Vagão-Restaurante, Cozinha, Vagão-Bar, Plataforma da Estação).
+  Passagens pelos slots: Suíte ⇄ Plataforma ("o painel falso do
+  ilusionista") e Sala de Jogos ⇄ Vagão de Bagagens ("o corredor de
+  serviço da tripulação"). Paleta própria — **ametista profundo, creme
+  e latão** — em tabuleiro e interface, aplicada quando a SALA é dessa
+  edição: quem entra numa sala Ametista vê a edição, qualquer que seja
+  a sua pele local de Porto Sereno. Arte toda nova e original em
+  `public/img/ametista/` (mapa do trem na serra, 11 interiores, 27
+  cartas no mesmo molde simétrico da v5.1 com retratos gerados de
+  pessoas inventadas — nenhum rosto real; origem em
+  `public/img/CREDITOS.md`, brutos em
+  `~/workspace/detetive/img/ametista-raw/`, pipeline em
+  `~/workspace/detetive/build_ametista.py`). As **Coleções** seguem a
+  edição escolhida na tela inicial, com textos curtos de apresentação
+  escritos do canon da edição.
+- **As DICAS (só no Expresso Ametista — pedido expresso do Juan):** a
+  partir da **2ª volta** da mesa, no início da vez de cada jogador há
+  uma chance pequena (**~15%**, `HINT_CHANCE` no servidor) de ele
+  receber **um bilhete anônimo**: *"Um bilhete anônimo deslizou por
+  baixo da sua porta: 'O caso NÃO envolve: X. Queime depois de ler.'"*
+  — X é uma carta que **não** está no envelope, **não** está na mão
+  dele e **não** é pista pública. **Teto:** 1 bilhete por jogador por
+  partida (2 apenas se a partida passar de 25 voltas). O bilhete é
+  **privado**: online, vai só ao jogador e abre num modal; no modo de
+  um celular, chega endereçado ao assento e só aparece atrás da tela
+  de transição dele. O registro público anota apenas que *"um bilhete
+  anônimo circulou pelo trem"* — nunca o conteúdo nem o destinatário.
+  A carta do bilhete já entra riscada no dossiê de quem o recebe.
+- **Hogwarts — "em breve":** o seletor da tela inicial já mostra o
+  quarto botão, **🧙 Hogwarts · em breve** (Fase B, ainda não
+  construída): será uma edição de fã, **só para uso da família**.
+
 ## Como rodar
 
 ```bash
@@ -358,6 +413,16 @@ node test.js            # suíte online (3 clientes simulados): sala,
                         # persistência da pele; as 12 imagens do Luxo
                         # Noturno íntegras em public/img/luxo; o Clássico
                         # intacto)
+                        # + a suíte da Fase A (servidores filhos nas
+                        # portas 8741/8742): catálogo da edição
+                        # Expresso Ametista nos mesmos slots, sugestão/
+                        # desmentido na edição, e a DICA provada de
+                        # forma determinística (HINT_CHANCE=1: conteúdo,
+                        # teto e privacidade, online e no modo local;
+                        # HINT_CHANCE=0: nenhuma; sala Porto Sereno no
+                        # servidor de chance 1: nenhuma — a dica é da
+                        # edição); as 47 artes de ametista/ íntegras e
+                        # as Coleções da edição (27 textos curtos)
 ```
 
 Último resultado: **todos os testes passaram** (ver `test-log.txt`), em
@@ -415,6 +480,11 @@ sincronizados para o repositório que o Render reconstrói sozinho.
   inicial), `loc-<local>.webp` (11 locais), `obj-<objeto>.webp` (8 objetos);
   origem de cada uma em `public/img/CREDITOS.md`; brutos gerados em
   `~/workspace/detetive/img/v4-raw/`
+- `public/img/ametista/` — a arte da edição Expresso Ametista (Fase A):
+  `mapa.webp`, 11 `board-loc-<slot>.webp`, 8 retratos de peão e as 27
+  cartas `card-<tipo>-<id>.webp`; brutos em
+  `~/workspace/detetive/img/ametista-raw/`, pipeline em
+  `~/workspace/detetive/build_ametista.py`
 - `test.js` / `test-log.txt` — teste automatizado e seu registro
 - Coleções (v8, em `~/workspace/detetive/`): `colecoes-fonte-personagens.json`,
   `colecoes-fonte-objetos.json` e `colecoes-fonte-lugares.json` (as fontes
