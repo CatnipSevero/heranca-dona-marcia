@@ -175,6 +175,14 @@
   .bpawn.inloc{width:2.9%; border-width:2px; box-shadow:0 1px 4px rgba(0,0,0,.6)}
   /* ----- v8.2: seletor de visual (peles) na tela inicial ----- */
   .skin-pick{display:flex; gap:8px}
+  /* single player contra IA: mesa da partida + escolhas da tela solo */
+  .mesa{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0}
+  .mesa .seat{flex:1 1 30%; min-width:96px; border:1px solid var(--gold); border-radius:4px; padding:6px 8px; font-size:13.5px; line-height:1.35}
+  .mesa .seat.turn{background:var(--gold); color:#241a05; font-weight:bold}
+  .mesa .seat.out{opacity:.55; text-decoration:line-through}
+  .pick-row{display:flex; gap:8px; flex-wrap:wrap}
+  .pick-row button{flex:1; margin:0; min-width:64px}
+  .pick-row button.sel{outline:3px solid var(--gold); font-weight:bold}
   .skin-pick button{flex:1; margin:0}
   .skin-btn.sel{border-color:var(--teal); background:#fff8e6; color:var(--ink); box-shadow:0 0 0 2px var(--gold)}
   /* ----- v8.2: pele LUXO NOTURNO — TODAS as regras daqui levam
@@ -330,6 +338,9 @@
       <button type="button" class="sec" id="btn-snd-toggle">🔊 Som ligado</button>
       <input type="range" id="snd-vol" min="0" max="100" value="80" aria-label="Volume">
     </div>
+    <h2 style="text-align:left">Jogar sozinho contra a IA 🤖</h2>
+    <p class="sec-d">Você contra 2 a 5 investigadores controlados pelo computador, em qualquer edição: eles andam pelo tabuleiro, sugerem, desmentem, anotam o que a mesa revela e acusam quando têm certeza — e acusação errada elimina a IA também, sem segunda chance. Escolha a edição acima e entre.</p>
+    <button id="btn-create-solo">Jogar sozinho contra a IA</button>
     <h2 style="text-align:left">Cada um no seu celular</h2>
     <p class="sec-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
     <button id="btn-create">Criar sala</button>
@@ -363,6 +374,28 @@
     <div class="exit-zone"><button id="btn-exit-lobby" class="sec exit-btn">Sair da sala</button></div>
   </section>
 
+  <!-- SINGLE PLAYER CONTRA IA -->
+  <section id="scr-solo" class="sheet hidden">
+    <div class="center"><span class="stamp">SOZINHO CONTRA A IA</span></div>
+    <h1 id="solo-title">O caso é seu</h1>
+    <p class="sub" id="solo-sub">Escolha quem você é, quantos oponentes a máquina senta à mesa e o quanto eles pensam.</p>
+    <h2>Quem é você?</h2>
+    <input type="text" id="solo-name" placeholder="Seu nome (ex.: Juan)" maxlength="24">
+    <h2>Escolha seu personagem</h2>
+    <p class="sec-d">O suspeito que você vai representar — os oponentes pegam personagens restantes, ao acaso.</p>
+    <div class="chars" id="solo-grid"></div>
+    <h2>Oponentes de IA</h2>
+    <p class="sec-d">De 2 a 5 investigadores da máquina. Mais gente à mesa, mais cartas circulando — e mais rápido o caso anda.</p>
+    <div class="pick-row" id="solo-opponents"></div>
+    <h2>Dificuldade</h2>
+    <p class="sec-d"><b>Fácil</b>: a IA esquece parte do que vê e acusa por palpite — pode cair sozinha. <b>Normal</b>: caderno completo, só acusa com certeza. <b>Difícil</b>: ela enumera todos os envelopes possíveis e sugere para apertar o cerco.</p>
+    <div class="pick-row" id="solo-difficulty"></div>
+    <div id="solo-err" class="err"></div>
+    <button id="btn-start-solo">Iniciar o caso</button>
+    <p class="small">Vale em todas as edições: Porto Sereno (Clássico ou Luxo Noturno), Expresso Ametista — com os bilhetes anônimos também para a IA — e Hogwarts, edição de fã só para a família.</p>
+    <div class="exit-zone"><button id="btn-exit-solo" class="sec exit-btn">Sair</button></div>
+  </section>
+
   <!-- CADASTRO — MODO DE UM CELULAR SÓ (v6) -->
   <section id="scr-setup" class="sheet hidden">
     <div class="center"><span class="stamp">UM CELULAR SÓ</span></div>
@@ -389,6 +422,7 @@
     <h1 style="font-size:20px" id="game-title">A Herança de Dona Márcia</h1>
     <div class="snd-mini"><button type="button" class="sec" id="btn-snd-toggle-game">🔊 Som ligado</button></div>
     <div id="game-banner" class="banner"></div>
+    <div id="mesa" class="mesa" aria-label="Jogadores na mesa"></div>
 
     <div class="gsec">
       <h2>🗺️ O tabuleiro</h2>
@@ -1121,6 +1155,8 @@ function exitContextText() {
   if (MODE === 'local') return (LS && LS.phase === 'playing')
     ? 'Encerrar a partida neste celular? O progresso desta partida se perde.'
     : 'Sair e voltar ao menu? O cadastro desta mesa se perde.';
+  if (S && S.mode === 'solo') return S.phase === 'playing'
+    ? 'Encerrar a partida contra a IA? O progresso se perde.' : 'Voltar ao menu inicial?';
   if (S && S.phase === 'lobby') return 'Sair da sala? Você deixa a mesa e precisa do código para entrar de novo.';
   if (S && S.phase === 'ended') return 'Voltar ao menu inicial? A partida já terminou.';
   return 'Sair da partida? O progresso desta partida se perde — a mesa continua sem você.';
@@ -1162,7 +1198,7 @@ function setMark(cardId, v) {
 
 /* ---------- telas ---------- */
 function show(id) {
-  ['scr-home','scr-lobby','scr-setup','scr-game','scr-collections'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  ['scr-home','scr-lobby','scr-setup','scr-solo','scr-game','scr-collections'].forEach(x => $(x).classList.toggle('hidden', x !== id));
   if (id === 'scr-home') sndStopAll(); // Fase B: fora da partida, o som descansa
 }
 function render() {
@@ -1174,9 +1210,37 @@ function render() {
     $('modal-disprove').classList.add('hidden');
   if (!myCode && S.code) { myCode = S.code; localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken })); }
   loadMarks();
-  if (S.phase === 'lobby') { show('scr-lobby'); renderLobby(); }
+  if (S.phase === 'lobby' && S.mode === 'solo') { show('scr-solo'); renderSolo(); }
+  else if (S.phase === 'lobby') { show('scr-lobby'); renderLobby(); }
   else { show('scr-game'); renderGame(); }
   sndWatch(S.phase, S.edition, !!S.winner);
+}
+
+/* ---------- single player contra IA: tela de escolha ---------- */
+let soloChar = null, soloOpponents = 3, soloDifficulty = 'normal';
+function renderSolo() {
+  $('solo-title').textContent = S.edition === 'expresso-ametista' ? 'O Caso do Expresso Ametista'
+    : S.edition === 'hogwarts' ? 'Hogwarts — Edição de Fã' : 'A Herança de Dona Márcia';
+  if (!soloChar && S.you && S.you.charId) soloChar = S.you.charId;
+  $('solo-grid').innerHTML = S.catalog.suspects.map(s => `
+    <div class="char ${soloChar === s.id ? 'sel' : ''}" data-solo-char="${s.id}">
+      <img src="img/${s.img}" alt="${esc(s.name)}">
+      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div>
+      <div class="rl">${esc(s.role)}</div></div>`).join('');
+  document.querySelectorAll('#solo-grid .char').forEach(el => {
+    el.onclick = () => { soloChar = el.dataset.soloChar; renderSolo(); };
+  });
+  $('solo-opponents').innerHTML = [2, 3, 4, 5].map(n =>
+    `<button type="button" class="sec ${soloOpponents === n ? 'sel' : ''}" data-solo-opp="${n}">${n} oponentes</button>`).join('');
+  document.querySelectorAll('[data-solo-opp]').forEach(el => {
+    el.onclick = () => { soloOpponents = Number(el.dataset.soloOpp); renderSolo(); };
+  });
+  $('solo-difficulty').innerHTML = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([v, label]) =>
+    `<button type="button" class="sec ${soloDifficulty === v ? 'sel' : ''}" data-solo-diff="${v}">${label}</button>`).join('');
+  document.querySelectorAll('[data-solo-diff]').forEach(el => {
+    el.onclick = () => { soloDifficulty = el.dataset.soloDiff; renderSolo(); };
+  });
+  $('btn-start-solo').disabled = !soloChar;
 }
 
 function renderLobby() {
@@ -1717,6 +1781,16 @@ function renderGame() {
     b.textContent = 'Vez de ' + (turnP ? turnP.name : '…') + (S.turnPhase === 'disproof' ? ' — conferindo o desmentido…' : '');
   }
 
+  if (S.phase === 'playing' && turnP && turnP.ai && !isMyTurn)
+    b.textContent = '🤖 Vez de ' + turnP.name + ' — a IA está investigando…' +
+      (S.turnPhase === 'disproof' ? ' (conferindo o desmentido)' : '');
+  $('mesa').innerHTML = S.players.map(p => {
+    const s = p.charId ? suspectById(p.charId) : null;
+    return `<div class="seat ${S.turnToken === p.token && S.phase === 'playing' ? 'turn' : ''} ${p.eliminated ? 'out' : ''}">
+      ${p.ai ? '🤖' : '●'} <b>${esc(p.name)}</b>${S.you && p.token === S.you.token ? ' (você)' : ''}<br>
+      <span class="small">${s ? esc(s.name) + ' · ' + esc(s.role) : 'escolhendo…'} · ${p.handCount} carta(s)${p.eliminated ? ' · fora' : ''}</span></div>`;
+  }).join('');
+
   // minhas cartas — v5: cartas GRANDES, com arte e nome; toque amplia (v5.1: sem selo de tipo)
   $('my-cards').innerHTML = (me && me.hand.length)
     ? me.hand.map(id => pcardHTML(id, false)).join('')
@@ -2033,6 +2107,8 @@ function syncLocal() {
 
 /* ---------- botões ---------- */
 $('btn-create').onclick = () => connect(() => send({ type: 'create', edition: HOME_EDITION }));
+$('btn-create-solo').onclick = () => { MODE = 'online'; soloChar = null; connect(() => send({ type: 'create', mode: 'solo', edition: HOME_EDITION })); };
+$('btn-start-solo').onclick = () => send({ type: 'start_solo', name: $('solo-name').value, charId: soloChar, opponents: soloOpponents, difficulty: soloDifficulty });
 $('btn-create-local').onclick = () => { MODE = 'local'; connect(() => send({ type: 'create', mode: 'local', edition: HOME_EDITION })); };
 $('btn-add-seat').onclick = () => {
   if (!setupChar) { showSetupErr('Escolha o personagem de quem vai jogar.'); return; }
@@ -2057,7 +2133,7 @@ $('btn-lobby-again').onclick = () => send({ type: 'back_to_lobby' });
 $('btn-collections').onclick = () => { renderCollections(); show('scr-collections'); window.scrollTo(0, 0); };
 $('btn-collections-back').onclick = () => show('scr-home');
 $('btn-col-read-back').onclick = () => { $('col-read').classList.add('hidden'); $('col-gallery').classList.remove('hidden'); window.scrollTo(0, 0); };
-['btn-exit-lobby','btn-exit-setup','btn-exit-game','btn-exit-handoff','btn-exit-check','btn-exit-shown','btn-exit-disprove']
+['btn-exit-lobby','btn-exit-setup','btn-exit-game','btn-exit-solo','btn-exit-handoff','btn-exit-check','btn-exit-shown','btn-exit-disprove']
   .forEach(id => { $(id).onclick = requestExit; });
 $('btn-exit-confirm').onclick = doExit;
 $('btn-exit-cancel').onclick = () => $('modal-exit').classList.add('hidden');
