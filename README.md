@@ -1,4 +1,4 @@
-# A Herança de Dona Márcia — Protótipo jogável v8
+# A Herança de Dona Márcia — Protótipo jogável v8.4
 
 Jogo de dedução original da família (Porto Sereno). Servidor autoritativo em
 Node.js **sem nenhuma dependência** (HTTP + WebSocket implementados no próprio
@@ -371,6 +371,46 @@ servidor e a terceira face do jogo — "O Caso do Expresso Ametista".**
   nada muda — a sala já vestia a edição. A suíte exercita a
   alternância dos três conjuntos campo a campo (bloco v8.3).
 
+**Novidade da V8.4 (pedido do Juan): MODO SINGLE PLAYER CONTRA IA —
+em TODOS os tabuleiros.** A tela inicial ganhou **"Jogar sozinho
+contra a IA"**: você escolhe a edição (Porto Sereno no Clássico ou no
+Luxo Noturno, Expresso Ametista ou Hogwarts), o seu personagem,
+**2 a 5 oponentes** controlados pelo computador e a **dificuldade**
+(Fácil / Normal / Difícil), e a partida começa na hora — sem código de
+sala e sem esperar ninguém.
+
+- A IA joga **pelas mesmas regras e validações** de qualquer jogador,
+  no servidor: rola o dado, anda casa a casa pelo tabuleiro (com
+  intenção: vai para lugares que ainda não descartou, usa passagens
+  secretas), sugere, desmente mostrando uma carta e **acusa** quando
+  tem certeza — **acusação errada elimina a IA, sem segunda chance**,
+  como qualquer um. Eliminada, ela continua desmentindo.
+- Cada IA tem o **próprio caderno de eliminação** e só sabe o que um
+  jogador honesto saberia: a mão dela, as pistas públicas, as cartas
+  que lhe mostraram, o bilhete anônimo dela no Expresso e o que a mesa
+  revela em público (quem passou numa sugestão, quem mostrou uma
+  carta). Ela **nunca lê o envelope nem a mão alheia** — e o estado que
+  chega ao seu aparelho continua trazendo só as suas cartas.
+- **Fácil**: memória falível (esquece parte do que a mesa revela),
+  joga com bastante acaso e acusa por palpite quando restam poucas
+  opções — pode cair sozinha. **Normal**: caderno completo com dedução
+  por eliminação; só acusa com certeza. **Difícil**: além do caderno,
+  enumera todos os envelopes ainda possíveis conferindo se as cartas
+  restantes cabem nas mãos dos outros sem violar nada do observado, e
+  sugere para apertar o cerco.
+- Os turnos da IA têm **ritmo legível** (uma ação por vez, com pausa):
+  o aviso no topo diz de quem é a vez, a **mesa** mostra todos os
+  investigadores (🤖 marca a IA, quem caiu fica riscado) e o registro
+  conta o que ela fez, sem revelar cartas. Visual, som e narração são
+  os mesmos dos outros modos; as Coleções não mudaram.
+- Se você acusar errado e cair, a partida **continua entre as IAs** e
+  você assiste até o envelope ser revelado. Sair encerra a partida
+  solo. Recarregar a página retoma a sua sessão, como no modo online.
+- Limite honesto: a IA deduz bem, mas não blefa nem lê gente — ela não
+  sugere de propósito uma carta que tem para despistar, nem percebe
+  hesitação. No Difícil, se a enumeração de envelopes ficar pesada
+  demais numa mesa cheia, ela volta à dedução do Normal naquele turno.
+
 ## Como rodar
 
 ```bash
@@ -475,6 +515,9 @@ sozinha (sala + nome salvos no navegador).
 
 ```bash
 node server.js &        # servidor no ar
+node test-solo.js       # suíte single player: partidas solo completas nas
+                        # três edições e nas três dificuldades (servidor
+                        # filho próprio, AI_DELAY_MS pequeno)
 node test.js            # suíte online (3 clientes simulados): sala,
                         # distribuição, sigilo, dado, caminho com custo =
                         # comprimento (inclusive rota longa de propósito),
@@ -537,8 +580,8 @@ sincronizados para o repositório que o Render reconstrói sozinho.
   (não precisa estar dentro do local acusado).
 - **Desmentido de jogador desconectado**: se quem deve desmentir estiver
   offline, o servidor mostra uma carta aleatória dele para a mesa não travar.
-- Sem trilha sonora, sem animações além do deslize dos peões e sem modo
-  solo contra o computador. (O passa e repassa chegou na v6 — ver acima.)
+- Sem trilha sonora e sem animações além do deslize dos peões. (O passa
+  e repassa chegou na v6 e o modo solo contra IA na v8.4 — ver acima.)
 - **Sigilo do modo local (v6):** garantido pela máquina de telas de
   transição no aparelho, não pela rede — o estado completo dos assentos
   vai para o aparelho dono. Detalhes e o limite honesto na seção da v6.

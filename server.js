@@ -44,6 +44,9 @@
  * Ametista" (1958), com o sistema de DICAS: bilhetes anônimos raros e
  * privados, só nessa edição (ver maybeHint). As peles Clássico/Luxo
  * continuam sendo só do cliente e só de Porto Sereno.
+ * V8.4: MODO SINGLE PLAYER CONTRA IA em todas as edições — sala
+ * mode:'solo', humano pelo fluxo online de sempre e oponentes ai:true
+ * dirigidos no servidor (ver bloco "MODO SINGLE PLAYER CONTRA IA").
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -409,6 +412,7 @@ function publicState(room, viewer) {
   for (const s of room.edition.suspects) pawnLoc[s.id] = locOf(room, s.id);
   return {
     type: 'state',
+    mode: room.mode,
     code: room.code,
     edition: room.edition.id,
     editionName: room.edition.name,
@@ -421,7 +425,8 @@ function publicState(room, viewer) {
     } : null,
     players: room.players.map(p => ({
       token: p.token, name: p.name, charId: p.charId,
-      eliminated: p.eliminated, connected: !!p.ws,
+      eliminated: p.eliminated, connected: !!p.ws || !!p.ai,
+      ai: !!p.ai, difficulty: p.ai ? (p.difficulty || 'normal') : null,
       handCount: p.hand.length,
     })),
     pawnLoc,                 // compat: local de cada peão (ou null se estiver na rua)
@@ -475,6 +480,7 @@ function sendState(room) {
   for (const p of room.players) {
     if (p.ws) p.ws.send(JSON.stringify(publicState(room, p)));
   }
+  maybeDriveAI(room); // single player: se é a vez (ou o desmentido) de uma IA, ela joga
 }
 function sendTo(player, obj) { if (player && player.ws) player.ws.send(JSON.stringify(obj)); }
 function broadcast(room, obj) {
@@ -498,6 +504,7 @@ function startGame(room) {
   room.publicCards = deck.slice(i); // sobras = pistas públicas
   room.pawnPos = {};
   for (const s of ed.suspects) room.pawnPos[s.id] = { loc: s.origin }; // cada peão começa no seu local de origem
+  for (const p of players) if (p.ai) aiInitBrain(room, p); // caderno de cada IA: mão + pistas públicas
   room.phase = 'playing';
   room.turnIdx = 0;
   room.turnPhase = 'roll';
@@ -558,6 +565,7 @@ function maybeHint(room, player) {
   if (!candidates.length) return;
   const card = candidates[crypto.randomInt(candidates.length)];
   player.hints = (player.hints || 0) + 1;
+  if (player.ai && player.brain) { player.brain.known.add(card); player.brain.version++; }
   const text = `Um bilhete anônimo deslizou por baixo da sua porta: 'O caso NÃO envolve: ${room.edition.cardById[card].name}. Queime depois de ler.'`;
   log(room, 'Um bilhete anônimo circulou pelo trem.');
   if (room.mode === 'local') {
@@ -588,7 +596,7 @@ function beginDisproof(room, suggester, triple) {
   room.turnPhase = 'disproof';
   const shower = room.players.find(p => p.token === first.token);
   sendTo(shower, { type: 'disprove_prompt', matches: first.matches, suggesterName: suggester.name });
-  if (!shower.ws) {
+  if (!shower.ws && !shower.ai) {
     // desconectado: mostra uma carta aleatória para não travar a mesa
     setTimeout(() => { if (room.pending && room.pending.currentToken === first.token) resolveDisproof(room, shower, first.matches[0]); }, 800);
   }
@@ -598,6 +606,15 @@ function beginDisproof(room, suggester, triple) {
 function resolveDisproof(room, shower, cardId) {
   if (!room.pending || room.pending.currentToken !== shower.token) return;
   const suggester = room.players.find(p => p.token === room.pending.suggesterToken);
+  if (suggester && suggester.ai && suggester.brain) {
+    suggester.brain.known.add(cardId);
+    suggester.brain.holder.set(cardId, shower.token);
+    suggester.brain.version++;
+  }
+  if (shower.ai && shower.brain && suggester) {
+    if (!shower.brain.shownByMe.has(suggester.token)) shower.brain.shownByMe.set(suggester.token, new Set());
+    shower.brain.shownByMe.get(suggester.token).add(cardId);
+  }
   sendTo(suggester, { type: 'card_shown', card: cardId, fromName: shower.name });
   log(room, `${shower.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`);
   room.pending = null;
@@ -688,6 +705,413 @@ function leavePlayer(room, player) {
   sendState(room);
 }
 
+
+/* ============ MODO SINGLE PLAYER CONTRA IA ============
+ * Pedido do Juan: jogar sozinho contra oponentes controlados pelo
+ * computador, em TODAS as edições (Porto Sereno, Expresso Ametista e
+ * Hogwarts). A sala nasce com mode:'solo': o humano é um jogador online
+ * comum (mesma tela, mesmo sigilo — ele só recebe a própria mão) e os
+ * oponentes são jogadores com ai:true, sem conexão, dirigidos AQUI no
+ * servidor pelas mesmas ações e validações de qualquer jogador
+ * (handleMessage): rolam o dado, andam casa a casa pelo tabuleiro,
+ * sugerem, desmentem mostrando uma carta, acusam — e acusação errada
+ * elimina a IA como elimina qualquer um, sem segunda chance.
+ *
+ * O CADERNO DE CADA IA (player.brain): ela só sabe o que um jogador
+ * honesto saberia — a própria mão, as pistas públicas, as cartas que
+ * lhe mostraram, o bilhete anônimo dela (no Expresso) e o que a mesa
+ * revela em público: quem passou numa sugestão (não tem nenhuma das
+ * três) e quem mostrou uma carta (tem pelo menos uma das três). Nunca
+ * lê o envelope nem a mão alheia.
+ *
+ * DIFICULDADES:
+ *  - facil:   memória falível (esquece parte do que a mesa revela),
+ *             sugere e anda com bastante acaso, e acusa por palpite
+ *             quando restam poucas opções — pode errar e cair.
+ *  - normal:  caderno completo com dedução por eliminação e
+ *             propagação das restrições ("mostrou uma destas três");
+ *             só acusa com certeza.
+ *  - dificil: além do caderno, enumera todos os envelopes ainda
+ *             possíveis conferindo se as cartas restantes cabem nas
+ *             mãos dos outros jogadores sem violar nada do que foi
+ *             observado; sugere para cortar o espaço de possibilidades
+ *             e mostra, ao desmentir, a carta que menos entrega.
+ * O ritmo dos turnos da IA é legível: uma ação por vez, com pausa
+ * (AI_DELAY_MS, padrão 950 ms) para o humano acompanhar o tabuleiro e
+ * o registro. Nos testes, AI_DELAY_MS pequeno acelera a mesa. */
+const AI_DELAY_MS = (() => {
+  const v = parseInt(process.env.AI_DELAY_MS, 10);
+  return Number.isFinite(v) ? Math.max(0, v) : 950;
+})();
+const AI_DIFFICULTIES = {
+  facil:   { label: 'Fácil',   forget: 0.6,  accuseAt: 2, accuseProb: 0.45, randomPlay: 0.55 },
+  normal:  { label: 'Normal',  forget: 0,    accuseAt: 1, accuseProb: 1,    randomPlay: 0.08 },
+  dificil: { label: 'Difícil', forget: 0,    accuseAt: 1, accuseProb: 1,    randomPlay: 0, enumerate: true },
+};
+function aiParams(player) { return AI_DIFFICULTIES[player.difficulty] || AI_DIFFICULTIES.normal; }
+function aiInitBrain(room, player) {
+  player.brain = {
+    known: new Set([...player.hand, ...room.publicCards]), // cartas fora do envelope
+    holder: new Map(),        // cardId -> token de quem a tem (quando ela viu)
+    constraints: [],          // { token, cards:[...] } — token tem ≥1 destas
+    notHeld: new Map(),       // token -> Set de cartas que ele NÃO tem
+    shownByMe: new Map(),     // token -> Set de cartas que EU já mostrei a ele
+    certain: {},              // tipo -> carta que ela SABE estar no envelope
+    publicCards: room.publicCards.slice(),
+    excludedCombos: [],       // acusações erradas da mesa (não é esse trio)
+    version: 0,               // sobe a cada observação (cache da enumeração)
+    enumCache: null,
+  };
+  for (const c of player.hand) player.brain.holder.set(c, player.token);
+}
+function aiObserve(room, fn) {
+  for (const p of room.players) if (p.ai && p.brain) { fn(p, p.brain); p.brain.version++; }
+}
+/* O que a mesa revela numa sugestão (modo online/solo): quem foi
+ * consultado antes de quem mostrou NÃO tem nenhuma das três; quem
+ * mostrou tem pelo menos uma. Se ninguém mostrou, todos os outros
+ * passaram. É informação pública da mesa — qualquer jogador atento
+ * anota; a IA fácil esquece parte dela. */
+function aiObserveSuggestion(room, suggester, triple) {
+  const order = turnOrder(room);
+  const start = order.indexOf(suggester);
+  const passers = [];
+  let shower = null;
+  for (let k = 1; k < order.length; k++) {
+    const p = order[(start + k) % order.length];
+    if (p.hand.some(c => triple.includes(c))) { shower = p; break; }
+    passers.push(p);
+  }
+  aiObserve(room, (ai, brain) => {
+    const forget = aiParams(ai).forget;
+    for (const p of passers) {
+      if (p.token === ai.token) continue;
+      if (Math.random() < forget) continue;
+      if (!brain.notHeld.has(p.token)) brain.notHeld.set(p.token, new Set());
+      triple.forEach(c => brain.notHeld.get(p.token).add(c));
+    }
+    if (shower && shower.token !== ai.token && suggester.token !== ai.token) {
+      if (Math.random() >= forget) brain.constraints.push({ token: shower.token, cards: triple.slice() });
+    }
+    if (!shower && suggester.token !== ai.token) {
+      // ninguém desmentiu: as três só podem estar no envelope ou com o autor
+      if (Math.random() >= forget) brain.constraints.push({ token: suggester.token, cards: triple.slice(), orEnvelope: true });
+    }
+    if (!shower && suggester.token === ai.token) {
+      /* Ninguém desmentiu a MINHA sugestão: cada carta que não está na
+       * minha mão nem é pública só pode estar no envelope. */
+      for (const c of triple) {
+        if (!ai.hand.includes(c) && !brain.publicCards.includes(c)) brain.certain[c[0]] = c;
+      }
+    }
+  });
+}
+function aiPropagate(room, player) {
+  const brain = player.brain;
+  let changed = true, guard = 0;
+  while (changed && guard++ < 30) {
+    changed = false;
+    for (const con of brain.constraints) {
+      if (con.orEnvelope) continue; // pode ser o envelope: não força carta na mão do autor
+      if (con.cards.some(c => brain.holder.get(c) === con.token)) continue; // já satisfeita
+      /* Só dá para deduzir a carta restante se as outras têm DONO
+       * conhecido diferente de quem mostrou (ou são públicas/minhas):
+       * "não está no envelope" não basta — ela pode estar justamente
+       * na mão de quem mostrou. */
+      const open = con.cards.filter(c =>
+        !brain.holder.has(c) && !brain.publicCards.includes(c));
+      if (open.length === 1 && !brain.known.has(open[0])) {
+        brain.known.add(open[0]);
+        brain.holder.set(open[0], con.token);
+        changed = true;
+      }
+    }
+  }
+}
+function aiCandidates(room, player) {
+  aiPropagate(room, player);
+  const ed = room.edition, brain = player.brain;
+  const pick = (list, prefix) => {
+    const certain = brain.certain[prefix[0]];
+    if (certain) return [certain];
+    return list.map(x => prefix + x.id).filter(id => !brain.known.has(id));
+  };
+  return {
+    suspects: pick(ed.suspects, 'S:'),
+    objects: pick(ed.objects, 'O:'),
+    locations: pick(ed.locations, 'L:'),
+  };
+}
+/* Difícil: enumera os envelopes possíveis. Para cada trio candidato,
+ * confere se as cartas restantes cabem nas mãos dos outros jogadores
+ * respeitando tamanhos de mão, cartas cujo dono ela viu, quem passou
+ * em cada sugestão e quem mostrou (tem ≥1 das três). Devolve a lista
+ * de trios [S,O,L] ainda possíveis — a IA nunca vê o envelope real. */
+function aiPossibleEnvelopes(room, player) {
+  const brain = player.brain;
+  if (brain.enumCache && brain.enumCache.version === brain.version) return brain.enumCache.list;
+  const ed = room.edition;
+  const cand = aiCandidates(room, player);
+  const others = turnOrder(room).filter(p => p.token !== player.token);
+  const capacity = new Map(others.map(p => [p.token, p.hand.length]));
+  for (const [card, token] of brain.holder) {
+    if (token !== player.token && capacity.has(token)) capacity.set(token, capacity.get(token) - 1);
+  }
+  const assigned = new Set([...brain.holder.keys(), ...room.publicCards]);
+  const unknownCards = ed.cards.map(c => c.id).filter(id => !assigned.has(id));
+  const excluded = new Set(brain.excludedCombos.map(c => c.join('|')));
+  const list = [];
+  let budget = 60000; // nós de busca; estourado, volta null e a IA joga como Normal
+  for (const s of cand.suspects) for (const o of cand.objects) for (const l of cand.locations) {
+    const trio = [s, o, l];
+    if (excluded.has(trio.join('|'))) continue;
+    // restrições "tem ≥1 destas" já satisfeitas por carta vista?
+    let ok = true;
+    const pendingCons = [];
+    for (const con of brain.constraints) {
+      if (con.orEnvelope) {
+        if (con.cards.some(c => trio.includes(c))) continue;
+        pendingCons.push(con);
+      } else if (!con.cards.some(c => brain.holder.get(c) === con.token)) pendingCons.push(con);
+    }
+    const rest = unknownCards.filter(c => !trio.includes(c));
+    const cap = new Map(capacity);
+    const heldBy = new Map(); // token -> Set (só nesta hipótese)
+    const placed = new Set();
+    // poda: alguma restrição pendente já ficou impossível de satisfazer?
+    const consAlive = () => pendingCons.every(con => {
+      const got = heldBy.get(con.token);
+      if (con.cards.some(c => (got && got.has(c)) || brain.holder.get(c) === con.token)) return true;
+      if ((cap.get(con.token) || 0) <= 0) return false;
+      const nh = brain.notHeld.get(con.token);
+      return con.cards.some(c => !placed.has(c) && !trio.includes(c) &&
+        !brain.holder.has(c) && !brain.publicCards.includes(c) && !(nh && nh.has(c)));
+    });
+    const eligible = card => others.filter(p => {
+      if ((cap.get(p.token) || 0) <= 0) return false;
+      const nh = brain.notHeld.get(p.token);
+      return !(nh && nh.has(card));
+    });
+    // cartas mais restritas primeiro
+    const ordered = rest.slice().sort((a, b) => eligible(a).length - eligible(b).length);
+    const place = i => {
+      if (--budget < 0) throw new Error('enum-budget');
+      if (!consAlive()) return false;
+      if (i >= ordered.length) {
+        return pendingCons.every(con => {
+          const got = heldBy.get(con.token);
+          return con.cards.some(c => (got && got.has(c)) || brain.holder.get(c) === con.token);
+        });
+      }
+      const card = ordered[i];
+      for (const p of eligible(card)) {
+        cap.set(p.token, cap.get(p.token) - 1);
+        if (!heldBy.has(p.token)) heldBy.set(p.token, new Set());
+        heldBy.get(p.token).add(card);
+        placed.add(card);
+        if (place(i + 1)) return true;
+        placed.delete(card);
+        heldBy.get(p.token).delete(card);
+        cap.set(p.token, cap.get(p.token) + 1);
+      }
+      return false;
+    };
+    try { if (place(0)) list.push(trio); }
+    catch (e) { if (e.message === 'enum-budget') return null; throw e; }
+  }
+  brain.enumCache = { version: brain.version, list };
+  return list;
+}
+function aiAccusation(room, player) {
+  const params = aiParams(player);
+  if (params.enumerate) {
+    const possible = aiPossibleEnvelopes(room, player);
+    if (possible && possible.length === 1) return possible[0];
+    if (possible) return null;
+    // enumeração estourou o orçamento: cai para a dedução do Normal
+  }
+  const cand = aiCandidates(room, player);
+  const sizes = [cand.suspects.length, cand.objects.length, cand.locations.length];
+  if (sizes.every(n => n === 1)) return [cand.suspects[0], cand.objects[0], cand.locations[0]];
+  if (sizes.some(n => n === 0)) {
+    console.error('IA sem candidatos (caderno inconsistente)', player.name, sizes);
+    return null;
+  }
+  if (sizes.every(n => n <= params.accuseAt) && Math.random() < params.accuseProb) {
+    const pick = a => a[crypto.randomInt(a.length)];
+    return [pick(cand.suspects), pick(cand.objects), pick(cand.locations)];
+  }
+  return null;
+}
+/* BFS no tabuleiro: caminho casa a casa (formato da msg 'path') até
+ * entrar em cada local alcançável, a partir da posição do peão. */
+function aiPathsToLocations(room, player) {
+  const pos = room.pawnPos[player.charId];
+  const out = new Map(); // locId -> cells (última = porta)
+  if (!pos) return out;
+  const prev = new Map(); const q = [];
+  const key = (x, y) => x + ',' + y;
+  const seed = (x, y, from) => { const k = key(x, y); if (!prev.has(k)) { prev.set(k, from); q.push([x, y]); } };
+  if (pos.loc) {
+    for (const [x, y] of streetCellsByDoors(room, pos.loc)) seed(x, y, null);
+  } else seed(pos.x, pos.y, 'start');
+  const build = (x, y) => {
+    const cells = []; let cur = [x, y];
+    while (cur) { cells.unshift(cur); cur = prev.get(key(cur[0], cur[1])); if (cur === 'start') break; }
+    if (!pos.loc && cells.length && cells[0][0] === pos.x && cells[0][1] === pos.y) cells.shift();
+    return cells;
+  };
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [slot, r] of Object.entries(BOARD.locs)) {
+      const locId = room.edition.slotToLoc[slot] || slot;
+      if (pos.loc === locId || out.has(locId)) continue;
+      for (const [dx, dy] of r.doors) {
+        if (Math.abs(dx - x) + Math.abs(dy - y) === 1) out.set(locId, [...build(x, y), [dx, dy]]);
+      }
+    }
+    for (const [ox, oy] of DIRS) {
+      const nx = x + ox, ny = y + oy;
+      if (isStreet(nx, ny)) seed(nx, ny, [x, y]);
+    }
+  }
+  return out;
+}
+function aiChooseSuggestion(room, player, locId) {
+  const params = aiParams(player);
+  const ed = room.edition;
+  const cand = aiCandidates(room, player);
+  const pickFrom = (cands, all, prefix) => {
+    if (Math.random() < params.randomPlay) return all[crypto.randomInt(all.length)].id;
+    const pool = cands.length ? cands : all.map(x => prefix + x.id);
+    return pool[crypto.randomInt(pool.length)].slice(2);
+  };
+  let suspect = pickFrom(cand.suspects, ed.suspects, 'S:');
+  let object = pickFrom(cand.objects, ed.objects, 'O:');
+  const ownOf = prefix => player.hand.find(c => c.startsWith(prefix));
+  if (cand.suspects.length === 1 && ownOf('S:')) suspect = ownOf('S:').slice(2);
+  if (cand.objects.length === 1 && ownOf('O:')) object = ownOf('O:').slice(2);
+  if (params.enumerate) {
+    // sugere o trio que mais corta os envelopes possíveis: prefere
+    // suspeito/objeto que aparecem em cerca de metade das hipóteses
+    const possible = aiPossibleEnvelopes(room, player);
+    if (possible && possible.length > 1) {
+      const score = (idx, id) => {
+        const n = possible.filter(t => t[idx] === id).length;
+        return -Math.abs(n - possible.length / 2);
+      };
+      const best = (idx, cands, fallback) => cands.length
+        ? cands.slice().sort((a, b) => score(idx, b) - score(idx, a))[0].slice(2) : fallback;
+      suspect = best(0, cand.suspects, suspect);
+      object = best(1, cand.objects, object);
+    }
+  }
+  return { suspect, object, location: locId };
+}
+function aiChooseShowCard(room, player, matches, suggesterToken) {
+  const params = aiParams(player);
+  if (Math.random() < params.randomPlay) return matches[crypto.randomInt(matches.length)];
+  // mostra de preferência uma carta que esse jogador já viu de mim
+  const seen = player.brain ? player.brain.shownByMe.get(suggesterToken) : null;
+  const repeat = seen ? matches.filter(c => seen.has(c)) : [];
+  if (repeat.length) return repeat[0];
+  return matches[0];
+}
+/* Um passo da IA por vez; o motorista agenda o próximo. Toda ação
+ * passa por handleMessage — as mesmas validações do jogador humano. */
+function aiStep(room, player) {
+  const pos = room.pawnPos[player.charId];
+  const myLoc = pos && pos.loc ? pos.loc : null;
+  const cand = aiCandidates(room, player);
+  const unknownLocs = new Set(cand.locations.map(id => id.slice(2)));
+  const params = aiParams(player);
+
+  if (room.turnPhase === 'roll') {
+    const acc = aiAccusation(room, player);
+    if (acc) { handleMessage(room, player, { type: 'accuse', suspect: acc[0].slice(2), object: acc[1].slice(2), location: acc[2].slice(2) }); return; }
+    const dest = myLoc ? passageDest(room, myLoc) : null;
+    const wantStay = myLoc && (unknownLocs.has(myLoc) || Math.random() < params.randomPlay * 0.5);
+    if (wantStay) { handleMessage(room, player, { type: 'stay' }); return; }
+    if (dest && unknownLocs.has(dest) && Math.random() >= params.randomPlay) {
+      handleMessage(room, player, { type: 'use_passage' }); return;
+    }
+    handleMessage(room, player, { type: 'roll' });
+    return;
+  }
+  if (room.turnPhase === 'move') {
+    if (myLoc && room.stepsTaken === 0 && unknownLocs.has(myLoc)) {
+      handleMessage(room, player, { type: 'stay' }); return;
+    }
+    const paths = aiPathsToLocations(room, player);
+    let targets = [...paths.entries()]
+      .filter(([locId]) => unknownLocs.has(locId))
+      .sort((a, b) => a[1].length - b[1].length);
+    if (!targets.length || Math.random() < params.randomPlay) {
+      const all = [...paths.entries()].sort((a, b) => a[1].length - b[1].length);
+      targets = all.length ? [all[crypto.randomInt(Math.min(all.length, 4))]] : [];
+    }
+    if (!targets.length) { handleMessage(room, player, { type: 'end_turn' }); return; }
+    const cells = targets[0][1];
+    const step = cells.slice(0, room.moveLeft);
+    if (!step.length) { handleMessage(room, player, { type: 'end_turn' }); return; }
+    handleMessage(room, player, { type: 'path', cells: step });
+    // se andou mas não entrou em local nenhum e gastou o dado, passa
+    if (room.phase === 'playing' && room.turnPhase === 'move' && currentPlayer(room) === player && room.moveLeft <= 0) {
+      handleMessage(room, player, { type: 'end_turn' });
+    }
+    return;
+  }
+  if (room.turnPhase === 'act') {
+    const acc = aiAccusation(room, player);
+    if (acc) { handleMessage(room, player, { type: 'accuse', suspect: acc[0].slice(2), object: acc[1].slice(2), location: acc[2].slice(2) }); return; }
+    if (myLoc && !room.suggestedThisTurn) {
+      const sug = aiChooseSuggestion(room, player, myLoc);
+      handleMessage(room, player, { type: 'suggest', suspect: sug.suspect, object: sug.object });
+      return;
+    }
+    handleMessage(room, player, { type: 'end_turn' });
+  }
+}
+function maybeDriveAI(room) {
+  if (!room || room.mode !== 'solo' || room.phase !== 'playing') return;
+  if (room.aiTimer) return;
+  const pendingShower = room.pending
+    ? room.players.find(p => p.token === room.pending.currentToken) : null;
+  const cur = currentPlayer(room);
+  const aiToAct = (pendingShower && pendingShower.ai) ? pendingShower
+    : (cur && cur.ai && !cur.eliminated && !room.pending) ? cur : null;
+  if (!aiToAct) return;
+  room.aiTimer = setTimeout(() => {
+    room.aiTimer = null;
+    if (!rooms.has(room.code) || room.phase !== 'playing') return;
+    /* trava de segurança: se a mesa não mudar por vários passos da IA
+     * (caminho recusado, por exemplo), ela passa a vez em vez de travar */
+    const sig = [room.turnIdx, room.turnPhase, room.moveLeft, room.suggestedThisTurn,
+      room.pending ? room.pending.currentToken : '', JSON.stringify(room.pawnPos)].join('|');
+    room.aiStuck = (room.aiStuckSig === sig) ? (room.aiStuck || 0) + 1 : 0;
+    room.aiStuckSig = sig;
+    try {
+      if (room.aiStuck >= 6 && !room.pending) {
+        const c = currentPlayer(room);
+        if (c && c.ai && ['move', 'act'].includes(room.turnPhase)) handleMessage(room, c, { type: 'end_turn' });
+        else if (c && c.ai) handleMessage(room, c, { type: 'roll' });
+        room.aiStuck = 0;
+      } else if (room.pending) {
+        const shower = room.players.find(p => p.token === room.pending.currentToken);
+        if (shower && shower.ai) {
+          const card = aiChooseShowCard(room, shower, room.pending.matches, room.pending.suggesterToken);
+          handleMessage(room, shower, { type: 'disprove', card });
+        }
+      } else {
+        const c = currentPlayer(room);
+        if (c && c.ai && !c.eliminated) aiStep(room, c);
+      }
+    } catch (e) { console.error('IA:', e); }
+    maybeDriveAI(room);
+  }, AI_DELAY_MS);
+  if (room.aiTimer.unref) room.aiTimer.unref();
+}
+
 function handleMessage(room, player, msg) {
   const t = msg.type;
   if (t === 'set_profile') {
@@ -710,6 +1134,31 @@ function handleMessage(room, player, msg) {
       log(room, 'A mesa voltou ao saguão.');
       sendState(room);
     }
+    return;
+  }
+  if (t === 'start_solo') {
+    /* Single player: o humano (anfitrião) escolhe personagem, quantos
+     * oponentes de IA (2–5) e a dificuldade; as IAs sentam à mesa com
+     * os personagens restantes e a partida começa na hora. Vale para
+     * qualquer edição — a sala já nasceu na edição escolhida. */
+    if (room.mode !== 'solo' || room.hostToken !== player.token || room.phase !== 'lobby') return;
+    if (typeof msg.name === 'string' && msg.name.trim()) player.name = msg.name.trim().slice(0, 24);
+    if (msg.charId && room.edition.suspects.some(s => s.id === msg.charId)) player.charId = msg.charId;
+    if (!player.charId) return;
+    const opponents = Math.min(5, Math.max(2, parseInt(msg.opponents, 10) || 3));
+    const difficulty = AI_DIFFICULTIES[msg.difficulty] ? msg.difficulty : 'normal';
+    room.players = room.players.filter(p => !p.ai);
+    const free = shuffle(room.edition.suspects.filter(s => s.id !== player.charId));
+    for (let i = 0; i < opponents && i < free.length; i++) {
+      const s = free[i];
+      room.players.push({
+        token: crypto.randomBytes(12).toString('hex'),
+        name: s.name + ' (IA)', charId: s.id, hand: [], eliminated: false,
+        hints: 0, ws: null, ai: true, difficulty,
+      });
+    }
+    log(room, `Partida sozinho contra a IA: ${opponents} oponente(s), dificuldade ${AI_DIFFICULTIES[difficulty].label}.`);
+    startGame(room);
     return;
   }
   if (room.phase !== 'playing') return;
@@ -896,7 +1345,7 @@ function handleMessage(room, player, msg) {
     const triple = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + locId];
     log(room, `${player.name} sugeriu: ${room.edition.cardById[triple[0]].name} com ${room.edition.cardById[triple[1]].name} em ${room.edition.cardById[triple[2]].name}.`);
     if (room.mode === 'local') beginLocalDisproof(room, player, triple);
-    else beginDisproof(room, player, triple);
+    else { aiObserveSuggestion(room, player, triple); beginDisproof(room, player, triple); }
     return;
   }
   if (t === 'disprove') {
@@ -917,6 +1366,7 @@ function handleMessage(room, player, msg) {
       endGame(room, player, `${player.name} acusou e acertou: ${guess.map(g => room.edition.cardById[g].name).join(' · ')}.`);
     } else {
       player.eliminated = true;
+      aiObserve(room, (ai, brain) => { brain.excludedCombos.push(guess.slice()); });
       log(room, `${player.name} acusou errado e está fora da investigação (mas continua desmentindo).`);
       const alive = turnOrder(room).filter(p => !p.eliminated);
       if (alive.length === 1) { endGame(room, alive[0], `${alive[0].name} é o último investigador em pé.`); return; }
@@ -960,6 +1410,12 @@ server.on('upgrade', (req, socket) => {
       const code = newCode();
       const room = { code, mode: 'online', hostToken: null, ownerToken: null, ownerWs: null, players: [], phase: 'lobby', log: [], pawnPos: {}, publicCards: [], envelope: null, turnIdx: 0, turnPhase: 'roll', turnCount: 0, dice: null, moveLeft: 0, stepsTaken: 0, pathStack: [], usedPassage: false, enteredLoc: null, suggestedThisTurn: false, pending: null, winner: null, lastShown: null, edition: EDITIONS[msg.edition] || DEFAULT_EDITION };
       rooms.set(code, room);
+      if (msg.mode === 'solo') {
+        room.mode = 'solo';
+        rooms.set(code, room);
+        joinRoom(room, ws, msg);
+        return;
+      }
       if (msg.mode === 'local') {
         /* v6: sala de um celular só — quem cria é o APARELHO DONO, não um
          * jogador; os jogadores entram como assentos via 'add_seat'. */
@@ -979,6 +1435,7 @@ server.on('upgrade', (req, socket) => {
       const room = rooms.get(String(msg.code || '').toUpperCase());
       if (!room) { ws.send(JSON.stringify({ type: 'error', message: 'Sala não encontrada. Confira o código.' })); return; }
       if (room.mode === 'local') { ws.send(JSON.stringify({ type: 'error', message: 'Esta sala é de um celular só: a partida acontece no aparelho de quem criou a sala.' })); return; }
+      if (room.mode === 'solo') { ws.send(JSON.stringify({ type: 'error', message: 'Esta é uma partida sozinho contra a IA: só o jogador dela entra.' })); return; }
       joinRoom(room, ws, msg);
       return;
     }
@@ -1004,10 +1461,17 @@ server.on('upgrade', (req, socket) => {
         sendTo(player, { type: 'disprove_prompt', matches: room.pending.matches, suggesterName: (room.players.find(p => p.token === room.pending.suggesterToken) || {}).name });
       }
       sendState(room);
+      maybeDriveAI(room);
       return;
     }
     /* ----- v8: Sair (botão Sair do cliente) ----- */
     if (msg.type === 'leave') {
+      if (conn.room && conn.room.mode === 'solo') {
+        if (conn.room.aiTimer) clearTimeout(conn.room.aiTimer);
+        rooms.delete(conn.room.code);
+        conn.room = null; conn.player = null;
+        return;
+      }
       if (conn.localOwner && conn.room && conn.room.mode === 'local') {
         // um celular só: sair encerra a partida local — a sala se dissolve
         rooms.delete(conn.room.code);
