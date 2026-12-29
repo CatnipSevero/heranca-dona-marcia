@@ -305,9 +305,92 @@
   .snd-row input[type=range]{flex:1; accent-color:#a07d2c}
   .snd-mini{display:flex; justify-content:flex-end; margin:2px 0 6px}
   .snd-mini button{width:auto; padding:6px 12px; margin:0; font-size:13.5px}
+  /* ----- edição pedagógica em inglês: as artes das cartas trazem nome/papel
+     gravados em português na faixa inferior; na edição EN uma legenda em
+     inglês cobre essa faixa (sem regenerar rosto nenhum). Nas miniaturas,
+     a faixa é recortada para fora do quadro. ----- */
+  .en-cap{position:absolute; left:0; right:0; bottom:0; min-height:21.5%;
+       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+       background:linear-gradient(180deg,#241239,#180b2b); color:#e8c877; text-align:center;
+       padding:4px 6px; pointer-events:none; border-top:1px solid #c9a44a}
+  .en-cap b{font-size:14px; letter-spacing:1.2px; text-transform:uppercase; line-height:1.15}
+  .en-cap i{font-size:12px; color:#d9c9a3; line-height:1.1}
+  .pcard.mini .en-cap b{font-size:10.5px; letter-spacing:.6px}
+  .pcard.mini .en-cap i{font-size:9.5px}
+  .en-wrap{position:relative; display:block; width:fit-content; max-width:100%; margin:0 auto}
+  .en-wrap .en-cap b{font-size:16px}
+  .en-crop{display:inline-block; overflow:hidden; flex:none; border-radius:3px; vertical-align:middle}
+  .en-crop img{display:block; width:128% !important; height:auto !important; max-width:none; margin-left:-14%}
+  #modal-card .en-wrap .bigart{margin:0}
+  .shown .en-wrap img.shown-art{margin:0 auto}
+  .trip .en-wrap{width:29%; max-width:104px}
+  .trip .en-wrap img{width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:5px; border:2px solid var(--gold); display:block}
+  .trip .en-cap b{font-size:10px; letter-spacing:.4px}
+  .trip .en-cap i{font-size:9px}
+  .col-item .en-cap b{font-size:11px; letter-spacing:.6px}
+  .col-item .en-cap i{font-size:10px}
+  .col-grid.people .col-item .en-cap b{font-size:13px}
+  table.doss .en-crop{margin-right:8px}
+  /* ----- v8.5.1: abertura robusta — overlay de carregamento presente já
+     no HTML estático (antes de qualquer JS do jogo): quem abre num
+     aparelho lento ou com a conexão fraca vê "carregando", nunca uma
+     tela branca silenciosa. O script do jogo o dispensa assim que está
+     pronto (sem flash longo); se o JS travar/falhar, o scriptzinho de
+     abertura troca o spinner por mensagem clara + botão de recarregar. */
+  #boot-overlay{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+       padding:24px; text-align:center; color:var(--paper);
+       background:#14100b radial-gradient(ellipse at 50% 0%, #33291d 0%, #14100b 65%);
+       transition:opacity .18s ease}
+  #boot-overlay.boot-done{opacity:0; pointer-events:none}
+  .boot-box{max-width:340px; width:100%}
+  .boot-spin{width:44px; height:44px; margin:0 auto 16px; border-radius:50%;
+       border:4px solid #55462a; border-top-color:var(--gold2); animation:bootspin .9s linear infinite}
+  @keyframes bootspin{to{transform:rotate(360deg)}}
+  .boot-title{font-size:21px; letter-spacing:.5px; color:#eccf7d; margin:0 0 8px}
+  .boot-msg{font-size:15.5px; line-height:1.5; color:#e8d9b0; margin:0}
+  #boot-reload{display:none; margin-top:18px}
+  #boot-overlay.boot-error .boot-spin{display:none}
+  #boot-overlay.boot-error #boot-reload{display:block}
+  /* aviso persistente da home (retomando partida / sessão antiga encerrada):
+     não some sozinho como o .err — fica até a pessoa agir ou a partida voltar */
+  .notice{background:var(--teal); color:#eef6f6; padding:10px; border-radius:4px; text-align:center;
+       font-size:15px; line-height:1.45; margin:8px 0; display:none}
 </style>
 </head>
 <body>
+<div id="boot-overlay" role="status" aria-live="polite">
+  <div class="boot-box">
+    <div class="boot-spin" aria-hidden="true"></div>
+    <p class="boot-title" id="boot-title">A Herança de Dona Márcia</p>
+    <p class="boot-msg" id="boot-msg">Carregando o caso…</p>
+    <button type="button" id="boot-reload">Recarregar</button>
+    <noscript><style>.boot-spin{display:none}</style><p class="boot-msg" style="margin-top:10px">Este jogo precisa de JavaScript ligado neste aparelho.<br>This game needs JavaScript turned on on this device.</p></noscript>
+  </div>
+</div>
+<script>
+/* Abertura robusta (v8.5.1): roda ANTES do script do jogo, direto no HTML.
+ * A língua segue a face salva neste aparelho (dm_face). Se o script do
+ * jogo não marcar __dmBoot.ready em 8 s (travou, falhou, rede cortou o
+ * resto da página), o overlay vira mensagem clara com botão de
+ * recarregar — nunca tela branca silenciosa. */
+(function () {
+  var en = false;
+  try { en = localStorage.getItem('dm_face') === 'amethyst-en'; } catch (e) {}
+  if (en) {
+    document.getElementById('boot-title').textContent = 'The Case of the Amethyst Express';
+    document.getElementById('boot-msg').textContent = 'Loading the case…';
+    document.getElementById('boot-reload').textContent = 'Reload';
+  }
+  document.getElementById('boot-reload').onclick = function () { location.reload(); };
+  window.__dmBoot = { ready: false, en: en, timer: setTimeout(function () {
+    if (window.__dmBoot.ready) return;
+    document.getElementById('boot-overlay').classList.add('boot-error');
+    document.getElementById('boot-msg').textContent = en
+      ? 'The game took too long to open. Check your connection and reload — if you were in a game, your place is saved on this phone.'
+      : 'O jogo demorou demais para abrir. Confira a conexão e recarregue — se você estava numa partida, seu lugar está guardado neste aparelho.';
+  }, 8000) };
+})();
+</script>
 <div class="wrap">
 
   <!-- INÍCIO -->
@@ -320,54 +403,67 @@
     <img id="home-victim" src="img/avo.webp" alt="Dona Márcia" style="width:110px;height:146px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 10px;border:2px solid var(--gold)">
     <p class="small" id="home-premise">Dona Márcia anunciou um testamento novo no jantar — e foi achada morta antes da meia-noite. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.</p>
     <div id="home-err" class="err"></div>
-    <h2 style="text-align:left">Visual</h2>
-    <p class="sec-d">A pele deste aparelho: o tabuleiro e todas as telas vestem a sua escolha, que fica guardada aqui e vale na hora. Cada jogador vê a sua — dá para estar na mesma sala com tabuleiros diferentes.</p>
+    <div id="home-notice" class="notice" role="status"></div>
+    <h2 style="text-align:left" id="h-visual">Visual</h2>
+    <p class="sec-d" id="h-visual-d">A pele deste aparelho: o tabuleiro e todas as telas vestem a sua escolha, que fica guardada aqui e vale na hora. Cada jogador vê a sua — dá para estar na mesma sala com tabuleiros diferentes.</p>
     <div class="skin-pick">
       <button type="button" class="sec skin-btn" data-skin="classico">Clássico</button>
       <button type="button" class="sec skin-btn" data-skin="luxo">Luxo Noturno</button>
     </div>
-    <p class="sec-d" style="margin-top:10px">E há outro caso esperando: o <b>Expresso Ametista</b> é uma EDIÇÃO inteira nova — outro cenário (um trem de luxo parado na serra, 1958), outros suspeitos, outros objetos e lugares, e um sistema de bilhetes anônimos que sussurram dicas raras no ouvido de quem joga. Quem cria a sala escolhe a edição; quem entra, joga a edição da sala.</p>
+    <p class="sec-d" id="h-ametista-d" style="margin-top:10px">E há outro caso esperando: o <b>Expresso Ametista</b> é uma EDIÇÃO inteira nova — outro cenário (um trem de luxo parado na serra, 1958), outros suspeitos, outros objetos e lugares, e um sistema de bilhetes anônimos que sussurram dicas raras no ouvido de quem joga. Quem cria a sala escolhe a edição; quem entra, joga a edição da sala.</p>
     <div class="skin-pick">
       <button type="button" class="sec skin-btn" data-face="ametista">🚂 Expresso Ametista</button>
       <button type="button" class="sec skin-btn" data-face="hogwarts">🧙 Hogwarts</button>
     </div>
-    <p class="sec-d" style="margin-top:10px">E o castelo também abriu as portas: <b>🧙 Hogwarts</b> é uma <b>edição de fã — só para uso em família</b>, sem qualquer fim comercial. Numa noite de lua cheia, Dumbledore foi achado ao pé da Torre de Astronomia, e oito pessoas tinham motivo, meio e oportunidade. Sem bilhetes anônimos nesta edição: os sussurros são só do Expresso.</p>
-    <h2 style="text-align:left">Som</h2>
-    <p class="sec-d">A narração da abertura, o ambiente de cada edição (o mar, o trem, o castelo) e os sons da mesa — dado, passos, cartas, portas. A escolha fica guardada neste aparelho; o som desperta no seu primeiro toque.</p>
+    <p class="sec-d" id="h-en-d" style="margin-top:10px">🇬🇧 <b>English Edition (pedagógica)</b>: o mesmo caso do Expresso Ametista, <b>todo em inglês</b> — interface, cartas, bilhetes e narração — para aprender inglês jogando: <i>suspect, clue, evidence, suggest, accuse, envelope</i>.</p>
+    <div class="skin-pick">
+      <button type="button" class="sec skin-btn" data-face="amethyst-en">🚂 The Case of the Amethyst Express — English Edition</button>
+    </div>
+    <p class="sec-d" id="h-hogwarts-d" style="margin-top:10px">E o castelo também abriu as portas: <b>🧙 Hogwarts</b> é uma <b>edição de fã — só para uso em família</b>, sem qualquer fim comercial. Numa noite de lua cheia, Dumbledore foi achado ao pé da Torre de Astronomia, e oito pessoas tinham motivo, meio e oportunidade. Sem bilhetes anônimos nesta edição: os sussurros são só do Expresso.</p>
+    <h2 style="text-align:left" id="h-som">Som</h2>
+    <p class="sec-d" id="h-som-d">A narração da abertura, o ambiente de cada edição (o mar, o trem, o castelo) e os sons da mesa — dado, passos, cartas, portas. A escolha fica guardada neste aparelho; o som desperta no seu primeiro toque.</p>
     <div class="snd-row">
       <button type="button" class="sec" id="btn-snd-toggle">🔊 Som ligado</button>
       <input type="range" id="snd-vol" min="0" max="100" value="80" aria-label="Volume">
     </div>
-    <h2 style="text-align:left">Jogar sozinho contra a IA 🤖</h2>
-    <p class="sec-d">Você contra 2 a 5 investigadores controlados pelo computador, em qualquer edição: eles andam pelo tabuleiro, sugerem, desmentem, anotam o que a mesa revela e acusam quando têm certeza — e acusação errada elimina a IA também, sem segunda chance. Escolha a edição acima e entre.</p>
+    <h2 style="text-align:left" id="h-solo">Jogar sozinho contra a IA 🤖</h2>
+    <p class="sec-d" id="h-solo-d">Você contra 2 a 5 investigadores controlados pelo computador, em qualquer edição: eles andam pelo tabuleiro, sugerem, desmentem, anotam o que a mesa revela e acusam quando têm certeza — e acusação errada elimina a IA também, sem segunda chance. Escolha a edição acima e entre.</p>
     <button id="btn-create-solo">Jogar sozinho contra a IA</button>
-    <h2 style="text-align:left">Cada um no seu celular</h2>
-    <p class="sec-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
+    <h2 style="text-align:left" id="h-multi">Cada um no seu celular</h2>
+    <p class="sec-d" id="h-multi-d">A sala ganha um código e cada jogador entra do próprio aparelho.</p>
     <button id="btn-create">Criar sala</button>
     <input type="text" id="join-code" placeholder="Código da sala (ex.: KXQZ)" maxlength="4" style="text-transform:uppercase;text-align:center;letter-spacing:4px">
     <button id="btn-join" class="sec">Entrar com código</button>
-    <h2 style="text-align:left">Um celular só 📱</h2>
-    <p class="sec-d">A partida inteira acontece neste aparelho, que roda de mão em mão. Uma tela de transição cobre tudo a cada troca: ninguém vê as cartas de ninguém.</p>
+    <h2 style="text-align:left" id="h-local">Um celular só 📱</h2>
+    <p class="sec-d" id="h-local-d">A partida inteira acontece neste aparelho, que roda de mão em mão. Uma tela de transição cobre tudo a cada troca: ninguém vê as cartas de ninguém.</p>
     <button id="btn-create-local">Criar partida neste celular</button>
-    <h2 style="text-align:left">O arquivo do caso</h2>
+    <h2 style="text-align:left" id="h-col">O arquivo do caso</h2>
     <p class="sec-d" id="col-sec-d">Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Porto Sereno. Cada peça guarda uma história.</p>
     <button id="btn-collections" class="sec">📚 Coleções</button>
+    <div id="home-howto" class="hidden">
+      <h2 style="text-align:left">How to play — learn English on the train 🇬🇧</h2>
+      <p class="sec-d">One <b>suspect</b>, one <b>object</b> and one <b>place</b> are hidden in the <b>envelope</b>. That is the truth. Your job: find the <b>clues</b> and use the <b>evidence</b>.</p>
+      <p class="sec-d"><b>1. Roll the die</b> and <b>move</b> your pawn. Enter a car (a room on the train).<br>
+      <b>2. Suggest</b>: say a suspect and an object — “I suggest Vera Lins, with the crystal ball, in the Bar Car.” The other players must <b>show you a card</b> if they have one of those cards. Cross it out in your <b>notebook</b> (your dossier).<br>
+      <b>3. Accuse</b> only when you are sure: a wrong accusation puts you <b>out of the investigation</b> — no second chance!<br>
+      <b>Words to know:</b> <i>suspect</i> = a person who may have done it · <i>clue</i> = a sign that helps you · <i>evidence</i> = proof · <i>suggest</i> = say an idea to test it · <i>accuse</i> = say “you did it!” · <i>envelope</i> = the closed paper with the answer · <i>secret passage</i> = a hidden way between two places · <i>anonymous note</i> = a secret message with no name · <i>your turn</i> = now you play · <i>public clues</i> = cards everybody can see.</p>
+    </div>
   </section>
 
   <!-- LOBBY -->
   <section id="scr-lobby" class="sheet hidden">
-    <div class="center"><span class="stamp">SAGUÃO</span></div>
-    <h1>Sala <span id="lob-code-txt"></span></h1>
-    <p class="sub">Compartilhe o código com a família:</p>
+    <div class="center"><span class="stamp" id="lob-stamp">SAGUÃO</span></div>
+    <h1><span id="lob-room-word">Sala</span> <span id="lob-code-txt"></span></h1>
+    <p class="sub" id="lob-sub">Compartilhe o código com a família:</p>
     <div class="code" id="lob-code"></div>
-    <h2>Quem é você?</h2>
-    <p class="sec-d">O nome que a família vai ver na mesa.</p>
+    <h2 id="lob-who">Quem é você?</h2>
+    <p class="sec-d" id="lob-who-d">O nome que a família vai ver na mesa.</p>
     <input type="text" id="my-name" placeholder="Seu nome (ex.: Tia, Primo, Pai…)" maxlength="24">
-    <h2>Escolha seu personagem</h2>
-    <p class="sec-d">O suspeito que você vai representar — e defender — nesta partida.</p>
+    <h2 id="lob-char">Escolha seu personagem</h2>
+    <p class="sec-d" id="lob-char-d">O suspeito que você vai representar — e defender — nesta partida.</p>
     <div class="chars" id="char-grid"></div>
-    <h2>Na sala</h2>
-    <p class="sec-d">Quem já entrou e qual personagem cada um pegou.</p>
+    <h2 id="lob-inroom">Na sala</h2>
+    <p class="sec-d" id="lob-inroom-d">Quem já entrou e qual personagem cada um pegou.</p>
     <div class="plist" id="lob-players"></div>
     <button id="btn-start" class="hidden">Iniciar o caso</button>
     <p class="small" id="lob-hint"></p>
@@ -376,36 +472,36 @@
 
   <!-- SINGLE PLAYER CONTRA IA -->
   <section id="scr-solo" class="sheet hidden">
-    <div class="center"><span class="stamp">SOZINHO CONTRA A IA</span></div>
+    <div class="center"><span class="stamp" id="solo-stamp">SOZINHO CONTRA A IA</span></div>
     <h1 id="solo-title">O caso é seu</h1>
     <p class="sub" id="solo-sub">Escolha quem você é, quantos oponentes a máquina senta à mesa e o quanto eles pensam.</p>
-    <h2>Quem é você?</h2>
+    <h2 id="solo-who">Quem é você?</h2>
     <input type="text" id="solo-name" placeholder="Seu nome (ex.: Juan)" maxlength="24">
-    <h2>Escolha seu personagem</h2>
-    <p class="sec-d">O suspeito que você vai representar — os oponentes pegam personagens restantes, ao acaso.</p>
+    <h2 id="solo-char">Escolha seu personagem</h2>
+    <p class="sec-d" id="solo-char-d">O suspeito que você vai representar — os oponentes pegam personagens restantes, ao acaso.</p>
     <div class="chars" id="solo-grid"></div>
-    <h2>Oponentes de IA</h2>
-    <p class="sec-d">De 2 a 5 investigadores da máquina. Mais gente à mesa, mais cartas circulando — e mais rápido o caso anda.</p>
+    <h2 id="solo-opp-h">Oponentes de IA</h2>
+    <p class="sec-d" id="solo-opp-d">De 2 a 5 investigadores da máquina. Mais gente à mesa, mais cartas circulando — e mais rápido o caso anda.</p>
     <div class="pick-row" id="solo-opponents"></div>
-    <h2>Dificuldade</h2>
-    <p class="sec-d"><b>Fácil</b>: a IA esquece parte do que vê e acusa por palpite — pode cair sozinha. <b>Normal</b>: caderno completo, só acusa com certeza. <b>Difícil</b>: ela enumera todos os envelopes possíveis e sugere para apertar o cerco.</p>
+    <h2 id="solo-diff-h">Dificuldade</h2>
+    <p class="sec-d" id="solo-diff-d"><b>Fácil</b>: a IA esquece parte do que vê e acusa por palpite — pode cair sozinha. <b>Normal</b>: caderno completo, só acusa com certeza. <b>Difícil</b>: ela enumera todos os envelopes possíveis e sugere para apertar o cerco.</p>
     <div class="pick-row" id="solo-difficulty"></div>
     <div id="solo-err" class="err"></div>
     <button id="btn-start-solo">Iniciar o caso</button>
-    <p class="small">Vale em todas as edições: Porto Sereno (Clássico ou Luxo Noturno), Expresso Ametista — com os bilhetes anônimos também para a IA — e Hogwarts, edição de fã só para a família.</p>
+    <p class="small" id="solo-note">Vale em todas as edições: Porto Sereno (Clássico ou Luxo Noturno), Expresso Ametista — com os bilhetes anônimos também para a IA — e Hogwarts, edição de fã só para a família.</p>
     <div class="exit-zone"><button id="btn-exit-solo" class="sec exit-btn">Sair</button></div>
   </section>
 
   <!-- CADASTRO — MODO DE UM CELULAR SÓ (v6) -->
   <section id="scr-setup" class="sheet hidden">
-    <div class="center"><span class="stamp">UM CELULAR SÓ</span></div>
-    <h1>Quem vai jogar?</h1>
-    <p class="sub">Cadastre de 2 a 8 jogadores neste aparelho — incluindo você.</p>
-    <h2>Na mesa</h2>
-    <p class="sec-d">Quem já foi cadastrado e o personagem de cada um.</p>
+    <div class="center"><span class="stamp" id="setup-stamp">UM CELULAR SÓ</span></div>
+    <h1 id="setup-title">Quem vai jogar?</h1>
+    <p class="sub" id="setup-sub">Cadastre de 2 a 8 jogadores neste aparelho — incluindo você.</p>
+    <h2 id="setup-table-h">Na mesa</h2>
+    <p class="sec-d" id="setup-table-d">Quem já foi cadastrado e o personagem de cada um.</p>
     <div id="setup-seats"></div>
-    <h2>Adicionar jogador</h2>
-    <p class="sec-d">O nome de quem vai jogar e o personagem dela — cada personagem só pode ser escolhido uma vez.</p>
+    <h2 id="setup-add-h">Adicionar jogador</h2>
+    <p class="sec-d" id="setup-add-d">O nome de quem vai jogar e o personagem dela — cada personagem só pode ser escolhido uma vez.</p>
     <input type="text" id="seat-name" placeholder="Nome de quem vai jogar (ex.: Mãe, Primo…)" maxlength="24">
     <div class="chars" id="setup-grid"></div>
     <button id="btn-add-seat" class="sec">Adicionar à mesa</button>
@@ -413,7 +509,7 @@
     <button id="btn-start-local">Iniciar o caso</button>
     <p class="small" id="setup-hint"></p>
     <div class="exit-zone"><button id="btn-exit-setup" class="sec exit-btn">Sair</button></div>
-    <p class="small">Durante a partida, o celular roda de mão em mão: a cada troca, uma tela de transição cobre tudo e só abre para quem deve jogar.</p>
+    <p class="small" id="setup-note">Durante a partida, o celular roda de mão em mão: a cada troca, uma tela de transição cobre tudo e só abre para quem deve jogar.</p>
   </section>
 
   <!-- JOGO -->
@@ -425,7 +521,7 @@
     <div id="mesa" class="mesa" aria-label="Jogadores na mesa"></div>
 
     <div class="gsec">
-      <h2>🗺️ O tabuleiro</h2>
+      <h2 id="board-h">🗺️ O tabuleiro</h2>
       <p class="sec-d" id="board-sec-d">É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.</p>
       <div id="board-wrap">
         <div id="board-zoom">
@@ -445,33 +541,33 @@
     </div>
 
     <div class="gsec">
-      <h2>🎲 Ações</h2>
-      <p class="sec-d">Os botões do seu turno ficam aqui: rolar o dado, andar, sugerir, acusar ou passar a vez. O aviso no topo da tela diz de quem é a vez.</p>
+      <h2 id="actions-h">🎲 Ações</h2>
+      <p class="sec-d" id="actions-d">Os botões do seu turno ficam aqui: rolar o dado, andar, sugerir, acusar ou passar a vez. O aviso no topo da tela diz de quem é a vez.</p>
       <div id="action-panel"></div>
     </div>
 
     <div class="gsec">
-      <h2>🃏 Suas cartas</h2>
-      <p class="sec-d">As cartas que você recebeu no início da partida — só você vê esta área. Toque numa carta para vê-la ampliada.</p>
+      <h2 id="cards-h">🃏 Suas cartas</h2>
+      <p class="sec-d" id="cards-d">As cartas que você recebeu no início da partida — só você vê esta área. Toque numa carta para vê-la ampliada.</p>
       <div class="hand" id="my-cards"></div>
     </div>
 
     <div class="gsec" id="pub-cards-wrap">
-      <h2>👀 Pistas públicas</h2>
-      <p class="sec-d">Cartas que sobraram na distribuição: todo mundo pode ver — elas não estão na mão de ninguém nem no envelope.</p>
+      <h2 id="pub-h">👀 Pistas públicas</h2>
+      <p class="sec-d" id="pub-d">Cartas que sobraram na distribuição: todo mundo pode ver — elas não estão na mão de ninguém nem no envelope.</p>
       <div class="hand pub" id="pub-cards"></div>
     </div>
 
     <div class="gsec">
-      <h2>📋 Seu dossiê</h2>
-      <p class="sec-d">Sua folha de investigação: toque numa linha para riscar o que você já descartou. Suas cartas e as pistas públicas já vêm riscadas.</p>
+      <h2 id="dossier-h">📋 Seu dossiê</h2>
+      <p class="sec-d" id="dossier-d">Sua folha de investigação: toque numa linha para riscar o que você já descartou. Suas cartas e as pistas públicas já vêm riscadas.</p>
       <div id="dossier"></div>
       <button class="sec" id="btn-clear-marks">Limpar minhas marcas</button>
     </div>
 
     <div class="gsec">
-      <h2>🕰️ Registro da partida</h2>
-      <p class="sec-d">O que já aconteceu na mesa: quem andou, quem sugeriu e quem desmentiu quem — sem nunca revelar as cartas.</p>
+      <h2 id="log-h">🕰️ Registro da partida</h2>
+      <p class="sec-d" id="log-d">O que já aconteceu na mesa: quem andou, quem sugeriu e quem desmentiu quem — sem nunca revelar as cartas.</p>
       <div class="logbox" id="logbox"></div>
     </div>
 
@@ -482,8 +578,8 @@
   <!-- COLEÇÕES (v8): o arquivo do caso — galeria e leitura, sem entrar em sala -->
   <section id="scr-collections" class="sheet hidden">
     <div id="col-gallery">
-      <div class="center"><span class="stamp">ARQUIVO DO CASO</span></div>
-      <h1>Coleções</h1>
+      <div class="center"><span class="stamp" id="col-stamp">ARQUIVO DO CASO</span></div>
+      <h1 id="col-title">Coleções</h1>
       <p class="sub" id="col-sub">As pessoas, os objetos e os lugares de Porto Sereno — toque numa peça para ler a história dela.</p>
       <div id="col-groups"></div>
       <button id="btn-collections-back" class="sec">← Voltar ao menu</button>
@@ -502,14 +598,14 @@
 <!-- v6: TELA DE TRANSIÇÃO — cobre tudo; nada do jogador anterior existe atrás dela -->
 <div id="ov-handoff" class="cov hidden">
   <div class="inner">
-    <div class="center"><span class="stamp">PASSE O CELULAR</span></div>
+    <div class="center"><span class="stamp" id="ho-stamp">PASSE O CELULAR</span></div>
     <img class="face" id="ho-img" src="" alt="">
-    <p class="pass">📱 Passe o celular para</p>
+    <p class="pass" id="ho-pass">📱 Passe o celular para</p>
     <div class="who" id="ho-name"></div>
     <div class="whochar" id="ho-char"></div>
     <p class="ctx" id="ho-ctx"></p>
     <button class="big" id="btn-handoff"></button>
-    <p class="lock">🔒 A tela anterior está escondida — ninguém vê as cartas de ninguém.</p>
+    <p class="lock" id="ho-lock">🔒 A tela anterior está escondida — ninguém vê as cartas de ninguém.</p>
     <button type="button" class="exit-link" id="btn-exit-handoff">Sair da partida</button>
   </div>
 </div>
@@ -518,12 +614,12 @@
 <div id="ov-check" class="cov hidden">
   <div class="inner">
     <div class="sheet">
-      <div class="center"><span class="stamp">SIGILO</span></div>
+      <div class="center"><span class="stamp" id="ck-stamp">SIGILO</span></div>
       <h1 style="font-size:19px" id="ck-title"></h1>
       <p id="ck-txt"></p>
       <div class="trip" id="ck-trip"></div>
       <div id="ck-body"></div>
-      <p class="small">Só toque quando o aparelho estiver com você — e com ninguém olhando.</p>
+      <p class="small" id="ck-note">Só toque quando o aparelho estiver com você — e com ninguém olhando.</p>
       <div class="center"><button type="button" class="exit-link" id="btn-exit-check">Sair da partida</button></div>
     </div>
   </div>
@@ -533,7 +629,7 @@
 <div id="ov-shown" class="cov hidden">
   <div class="inner">
     <div class="sheet">
-      <div class="center"><span class="stamp">SÓ PARA VOCÊ</span></div>
+      <div class="center"><span class="stamp" id="sh-stamp">SÓ PARA VOCÊ</span></div>
       <h1 style="font-size:19px" id="sh-title"></h1>
       <div class="shown" id="sh-body"></div>
       <button id="btn-shown-continue">Continuar minha vez</button>
@@ -545,10 +641,10 @@
 <!-- MODAL DESMENTIDO -->
 <div id="modal-disprove" class="modal hidden">
   <div class="sheet">
-    <div class="center"><span class="stamp">SIGILO</span></div>
-    <h1 style="font-size:19px">Você pode desmentir</h1>
+    <div class="center"><span class="stamp" id="disprove-stamp">SIGILO</span></div>
+    <h1 style="font-size:19px" id="disprove-title">Você pode desmentir</h1>
     <p id="disprove-txt"></p>
-    <p class="small">Escolha UMA carta para mostrar — só quem sugeriu vai vê-la.</p>
+    <p class="small" id="disprove-note">Escolha UMA carta para mostrar — só quem sugeriu vai vê-la.</p>
     <div id="disprove-opts"></div>
     <div class="center"><button type="button" class="exit-link" id="btn-exit-disprove">Sair da partida</button></div>
   </div>
@@ -557,10 +653,10 @@
 <!-- MODAL CARTA MOSTRADA -->
 <div id="modal-shown" class="modal hidden">
   <div class="sheet">
-    <div class="center"><span class="stamp">SÓ PARA VOCÊ</span></div>
-    <h1 style="font-size:19px">Carta mostrada</h1>
+    <div class="center"><span class="stamp" id="shown-stamp">SÓ PARA VOCÊ</span></div>
+    <h1 style="font-size:19px" id="shown-title">Carta mostrada</h1>
     <div class="shown" id="shown-txt"></div>
-    <p class="small">Ela já foi riscada no seu dossiê (você pode desmarcar se quiser).</p>
+    <p class="small" id="shown-note">Ela já foi riscada no seu dossiê (você pode desmarcar se quiser).</p>
     <button id="btn-shown-ok">Anotado</button>
   </div>
 </div>
@@ -568,10 +664,10 @@
 <!-- MODAL DICA (Fase A): o bilhete anônimo do Expresso Ametista — privado -->
 <div id="modal-hint" class="modal hidden">
   <div class="sheet">
-    <div class="center"><span class="stamp">BILHETE ANÔNIMO</span></div>
-    <h1 style="font-size:19px">Um bilhete sob a sua porta</h1>
+    <div class="center"><span class="stamp" id="hint-stamp">BILHETE ANÔNIMO</span></div>
+    <h1 style="font-size:19px" id="hint-title">Um bilhete sob a sua porta</h1>
     <div class="shown" id="hint-txt"></div>
-    <p class="small">A carta foi riscada no seu dossiê. Queime depois de ler — ninguém mais sabe deste bilhete.</p>
+    <p class="small" id="hint-note">A carta foi riscada no seu dossiê. Queime depois de ler — ninguém mais sabe deste bilhete.</p>
     <button id="btn-hint-ok">Queimar o bilhete</button>
   </div>
 </div>
@@ -579,8 +675,8 @@
 <!-- MODAL CARTA AMPLIADA (v5) -->
 <div id="modal-card" class="modal hidden">
   <div class="sheet">
-    <div class="center"><span class="stamp">CARTA</span></div>
-    <img class="bigart" id="bc-art" src="" alt="">
+    <div class="center"><span class="stamp" id="bc-stamp">CARTA</span></div>
+    <span class="en-wrap" id="bc-wrap"><img class="bigart" id="bc-art" src="" alt=""><span class="en-cap hidden" id="bc-cap"></span></span>
     <p class="small bc-pawn hidden" id="bc-pawn"></p>
     <button id="btn-card-close">Fechar</button>
   </div>
@@ -589,8 +685,8 @@
 <!-- MODAL SAIR (v8): confirmação antes de abandonar sala/partida -->
 <div id="modal-exit" class="modal hidden">
   <div class="sheet">
-    <div class="center"><span class="stamp">SAIR</span></div>
-    <h1 style="font-size:19px">Tem certeza?</h1>
+    <div class="center"><span class="stamp" id="exit-stamp">SAIR</span></div>
+    <h1 style="font-size:19px" id="exit-title">Tem certeza?</h1>
     <p id="exit-txt"></p>
     <button id="btn-exit-confirm" class="danger">Sair</button>
     <button id="btn-exit-cancel" class="sec">Ficar</button>
@@ -611,13 +707,29 @@ let setupChar = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* v8.5.1 — progresso salvo continuamente + sessão velha tratada:
+ * sockGen invalida sockets antigos (ex.: a retomada que o jogador
+ * abandonou ao criar outra partida não ressuscita por cima dela) e
+ * resumePending marca "tentando retomar a partida guardada" para a
+ * home avisar em vez de fingir que nada está acontecendo. */
+let sockGen = 0, resumePending = false;
+function saveSession() {
+  if (!myCode || !myToken) return;
+  try { localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken, mode: MODE })); } catch {}
+}
+function showHomeNotice(msg) { const n = $('home-notice'); if (n) { n.textContent = msg; n.style.display = 'block'; } }
+function hideHomeNotice() { const n = $('home-notice'); if (n) n.style.display = 'none'; }
+function abandonResume() { resumePending = false; hideHomeNotice(); }
+
 function connect(after) {
+  const gen = ++sockGen;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(proto + '//' + location.host);
-  ws.onopen = () => after && after();
-  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
-  ws.onclose = () => { setTimeout(() => {
-    if (!myCode || !myToken) return;
+  const sock = new WebSocket(proto + '//' + location.host);
+  ws = sock;
+  sock.onopen = () => { if (gen === sockGen && after) after(); };
+  sock.onmessage = ev => { if (gen !== sockGen) return; let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
+  sock.onclose = () => { if (gen !== sockGen) return; setTimeout(() => {
+    if (gen !== sockGen || !myCode || !myToken) return;
     if (MODE === 'local') connect(() => send({ type: 'resume_local', code: myCode, token: myToken }));
     else connect(() => send({ type: 'resume', code: myCode, token: myToken }));
   }, 1500); };
@@ -630,35 +742,67 @@ function send(o) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
 }
 
+/* Sessão velha: a sala sumiu do servidor (restart, Render dormindo e
+ * acordando sem as salas em memória). Limpa SÓ a sessão morta — para
+ * recarregar não tentar de novo em loop — e volta à home com aviso
+ * claro e persistente. As marcas do dossiê (dm_marks_*) NÃO são
+ * apagadas: são do jogador, não da sala. */
+function handleDeadSession() {
+  resumePending = false;
+  try {
+    localStorage.removeItem('dm_session');
+    localStorage.removeItem('dm_local_flow');
+  } catch {}
+  S = null; LS = null; myToken = null; myCode = null; MODE = 'online';
+  LM.state = 'setup'; LM.viewSeat = null; LM.flow = null; LM.handoffFor = null; LM.handoffCtx = null;
+  hideModals(); hideOverlays();
+  document.body.classList.remove('locked');
+  try { if (ws) ws.close(); } catch {}
+  applySkin(); // a home volta na edição/língua escolhida neste aparelho
+  show('scr-home');
+  showHomeNotice(T(
+    'Sua partida anterior não está mais no servidor (ele pode ter reiniciado). Suas marcas do dossiê continuam guardadas neste aparelho — comece uma partida nova quando quiser.',
+    'Your previous game is no longer on the server (it may have restarted). Your notebook marks are still saved on this phone — start a new game whenever you are ready.'));
+}
+
 function onMsg(m) {
-  if (m.type === 'error') { showErr(m.message); return; }
+  if (m.type === 'error') {
+    if (m.errorCode === 'session_expired') { handleDeadSession(); return; }
+    showErr(m.message); return;
+  }
   /* v8: depois de Sair, myToken é nulo — qualquer mensagem tardia da sala
    * antiga é ignorada, para a sessão encerrada não ressuscitar na tela. */
   if (!myToken && m.type !== 'joined') return;
   if (m.type === 'joined') {
     myToken = m.token; myCode = m.code;
     MODE = m.mode === 'local' ? 'local' : 'online';
-    localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken, mode: MODE }));
+    abandonResume();
+    saveSession();
     return;
   }
-  if (m.type === 'local_state') { LS = m; MODE = 'local'; if (m.code) myCode = m.code; syncLocal(); return; }
+  if (m.type === 'local_state') { LS = m; MODE = 'local'; if (m.code) myCode = m.code; abandonResume(); saveSession(); syncLocal(); return; }
   if (m.type === 'hint') { onHint(m); return; }
   if (m.type === 'pawn_path') { startPawnAnim(m.charId, m.cells); return; }
   if (m.type === 'disprove_prompt') { showDisprove(m); return; }
   if (m.type === 'card_shown') {
     sndPlay('sfx/carta', 0.8);
     const c = cardParts(m.card);
-    $('shown-txt').innerHTML = esc(m.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">';
+    $('shown-txt').innerHTML = esc(dispName(m.fromName)) + T(' mostrou a você:', ' showed you this card:') + '<br>' + enWrapArt(m.card, '<img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">');
     $('modal-shown').classList.remove('hidden');
     setMark(m.card, true);
     return;
   }
-  if (m.type === 'state') { S = m; if (m.you) { myToken = m.you.token; } render(); }
+  if (m.type === 'state') { S = m; if (m.you) { myToken = m.you.token; } if (m.code) myCode = m.code; abandonResume(); saveSession(); render(); }
 }
 
 function cardName(id) {
-  if (!S) return id;
   const [t, ref] = id.split(':');
+  if (isEN()) {
+    if (t === 'S' && EN_SUSPECTS[ref]) return EN_SUSPECTS[ref].name + ' — ' + EN_SUSPECTS[ref].role;
+    if (t === 'O' && EN_OBJECTS[ref]) return EN_OBJECTS[ref];
+    if (t === 'L' && EN_LOCATIONS[ref]) return EN_LOCATIONS[ref];
+  }
+  if (!S) return id;
   if (t === 'S') { const s = S.catalog.suspects.find(x => x.id === ref); return s ? s.name + ' — ' + s.role : id; }
   if (t === 'O') { const o = S.catalog.objects.find(x => x.id === ref); return o ? o.name : id; }
   const l = S.catalog.locations.find(x => x.id === ref); return l ? l.name : id;
@@ -669,7 +813,7 @@ function locById(id) { return S.catalog.locations.find(x => x.id === id); }
 /* ---------- v5.1: artes de carta (sem selo de tipo — o tipo é óbvio pelo desenho) ---------- */
 /* Fase A: a pasta das artes segue a EDIÇÃO DA SALA — numa sala Ametista,
  * as cartas vêm de img/ametista/ (mesmos nomes de arquivo, outra pasta). */
-function artDir() { return S && S.edition === 'expresso-ametista' ? 'img/ametista/' : S && S.edition === 'hogwarts' ? 'img/hogwarts/' : 'img/'; }
+function artDir() { return S && (S.edition === 'expresso-ametista' || S.edition === 'amethyst-express-en') ? 'img/ametista/' : S && S.edition === 'hogwarts' ? 'img/hogwarts/' : 'img/'; }
 const CARD_ART = {
   S: ref => artDir() + 'card-pessoa-' + ref + '.webp',
   O: ref => artDir() + 'card-objeto-' + ref + '.webp',
@@ -678,14 +822,14 @@ const CARD_ART = {
 function cardParts(id) {
   const [t, ref] = id.split(':');
   let color = '', colorName = '';
-  if (t === 'S') { const s = suspectById(ref); if (s) { color = s.color; colorName = s.colorName; } }
+  if (t === 'S') { const s = suspectById(ref); if (s) { color = s.color; colorName = isEN() && EN_SUSPECTS[ref] ? EN_SUSPECTS[ref].colorName : s.colorName; } }
   return { type: t, ref, art: CARD_ART[t](ref), name: cardName(id), color, colorName };
 }
 function pcardHTML(id, mini) {
   const c = cardParts(id);
   const dot = c.color ? `<span class="pawn-dot" style="background:${esc(c.color)}" aria-hidden="true"></span>` : '';
-  const label = c.colorName ? c.name + ' · peão ' + c.colorName : c.name;
-  return `<button type="button" class="pcard ${mini ? 'mini' : ''}" data-view-card="${id}" aria-label="Ampliar carta: ${esc(label)}" title="${esc(label)}"><img src="${c.art}" alt="" loading="lazy">${dot}</button>`;
+  const label = c.colorName ? c.name + T(' · peão ', ' · pawn: ') + c.colorName : c.name;
+  return `<button type="button" class="pcard ${mini ? 'mini' : ''}" data-view-card="${id}" aria-label="${T('Ampliar carta: ', 'See card big: ')}${esc(label)}" title="${esc(label)}"><img src="${c.art}" alt="" loading="lazy">${dot}${enCapHTML(id)}</button>`;
 }
 function bindCardViews(root) {
   root.querySelectorAll('[data-view-card]').forEach(el => {
@@ -696,17 +840,21 @@ function openCard(id) {
   const c = cardParts(id);
   $('bc-art').src = c.art;
   $('bc-art').alt = c.name;
+  const cap = $('bc-cap');
+  if (cap) { cap.innerHTML = isEN() ? enCapHTML(id).replace(/^<span class="en-cap">|<\/span>$/g, '') : ''; cap.classList.toggle('hidden', !isEN()); }
   const pawn = $('bc-pawn');
   if (c.color) {
-    pawn.innerHTML = '<span class="pawn-dot" style="background:' + esc(c.color) + '"></span>Peão ' + esc(c.colorName);
+    pawn.innerHTML = '<span class="pawn-dot" style="background:' + esc(c.color) + '"></span>' + T('Peão ', 'Pawn: ') + esc(c.colorName);
     pawn.classList.remove('hidden');
   } else { pawn.innerHTML = ''; pawn.classList.add('hidden'); }
   $('modal-card').classList.remove('hidden');
 }
 
+let errTimer = null;
 function showErr(msg) {
-  const e = $('home-err'); e.textContent = msg; e.style.display = 'block';
-  setTimeout(() => e.style.display = 'none', 5000);
+  const e = $('home-err'); e.textContent = trErr(msg); e.style.display = 'block';
+  if (errTimer) clearTimeout(errTimer);
+  errTimer = setTimeout(() => e.style.display = 'none', 5000);
 }
 
 /* ---------- Fase A: a DICA do Expresso Ametista (bilhete anônimo) ----------
@@ -723,9 +871,15 @@ function onHint(m) {
 }
 function showHint(m) {
   sndPlay('sfx/papel', 0.85);
-  sndPlay('narracao/bilhete-sussurro', 0.95, 650);
+  /* o sussurro gravado é da edição em português (anterior à EN): na
+   * English Edition ele não toca — nada de voz em PT vazando, e nenhuma
+   * voz nova é inventada sem aprovação. */
+  if (!isEN()) sndPlay('narracao/bilhete-sussurro', 0.95, 650);
   const c = cardParts(m.card);
-  $('hint-txt').innerHTML = esc(m.text) + '<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '" style="margin-top:10px">';
+  const hintText = isEN()
+    ? 'An anonymous note slipped under your door: \u201cThe case does NOT involve: ' + c.name + '. Burn after reading.\u201d'
+    : m.text;
+  $('hint-txt').innerHTML = esc(hintText) + '<br>' + enWrapArt(m.card, '<img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '" style="margin-top:10px">');
   $('modal-hint').classList.remove('hidden');
   setMark(m.card, true); // a carta do bilhete já entra riscada no dossiê
 }
@@ -1110,11 +1264,91 @@ const COLECOES_HOGWARTS = {
   ]
  }
 };
-function activeCollections() { return HOME_EDITION === 'expresso-ametista' ? COLECOES_AMETISTA : HOME_EDITION === 'hogwarts' ? COLECOES_HOGWARTS : COLECOES; }
+
+/* ---------- Edição EN: Coleções do Amethyst Express em inglês ----------
+ * Mesmas peças e artes das Coleções do Ametista, histórias reescritas em
+ * inglês claro e curto (andaime didático, sem declarar culpado). */
+const COLECOES_AMETISTA_EN = {
+ "personagens": {
+  "titulo": "Characters",
+  "frase": "The eight suspects in the case — who they are, how they knew the Great Otavio, and what each one is hiding.",
+  "itens": [
+   { "card": "S:vera", "nome": "Vera Lins", "sub": "the Illusionist", "arte": "img/ametista/card-pessoa-vera.webp",
+     "historia": "Vera is an illusionist and Otavio Reis's old assistant. The impossible trick that made the Great Otavio famous was born in her hands, when she was the young woman he called onto the stage — and he never shared the credit or the money. That night, Vera was travelling on the train as a passenger, with the double-bottom top hat in her luggage and twenty years of silence on her tongue." },
+   { "card": "S:tomas", "nome": "Tomás Reis", "sub": "the Nephew", "arte": "img/ametista/card-pessoa-tomas.webp",
+     "historia": "Tomas is Otavio's nephew and only heir. He learned to bet before he learned to work: he owes money in three cities, and only the inheritance can pay it. He travelled on the Express counting the days to the reading of the will — and counting, in the dark of the Game Room, how long a man of his uncle's age could still live." },
+   { "card": "S:odette", "nome": "Madame Odette", "sub": "the Fortune Teller", "arte": "img/ametista/card-pessoa-odette.webp",
+     "historia": "Madame Odette tells fortunes in grand salons, and people say she never gets a prediction wrong. That night, in the Bar Car, with the crystal ball on the table and witnesses all around, she announced: 'a death before midnight'. A prophecy, or a warning? Odette says the cards speak to her. The whole train heard her." },
+   { "card": "S:heitor", "nome": "Heitor Prado", "sub": "the Train Engineer", "arte": "img/ametista/card-pessoa-heitor.webp",
+     "historia": "Heitor has driven the Express for thirty years. His brother was Otavio's partner in the street-theatre days — until the trick that went wrong ruined the partner and made the illusionist rich. Heitor never forgave and never forgot: he knows every valve, every timetable, every door — and where the train stopped that night was his decision." },
+   { "card": "S:ligia", "nome": "Lígia Barros", "sub": "the Singer", "arte": "img/ametista/card-pessoa-ligia.webp",
+     "historia": "Ligia is the singer whose voice closed the nights in the Bar Car. Before the stages, there was a past she buried, with a name and an address — and Otavio, who found her in a small-town cabaret, kept that secret like a bill to be paid: he charged her dearly, in money and in silence, never to tell it." },
+   { "card": "S:anselmo", "nome": "Dr. Anselmo Freire", "sub": "the Doctor", "arte": "img/ametista/card-pessoa-anselmo.webp",
+     "historia": "Dr. Anselmo is the train doctor, in charge of the infirmary and the prescriptions on board. He prescribed the sleeping medicine that helped Otavio rest after the shows — and he was the one taking, bottle by bottle, the medicines missing from the infirmary stock. If the train doctor were found out, he would lose his licence, his name and his freedom." },
+   { "card": "S:rui", "nome": "Rui Tavares", "sub": "the Journalist", "arte": "img/ametista/card-pessoa-rui.webp",
+     "historia": "Rui is a journalist. For a year he has investigated the fraud behind the 'impossible trick': how the Amethyst vanished and came back, and where the ticket money went. His story was ready, dated and safe in his folder — it only needed an ending. A published scandal is worth more with the illusionist alive to answer. Or maybe not." },
+   { "card": "S:cecilia", "nome": "Cecília Andrade", "sub": "the Train Chief", "arte": "img/ametista/card-pessoa-cecilia.webp",
+     "historia": "Cecília is the train chief, the highest authority on board after the engineer. She keeps the master key that opens every cabin, and the record book of who walked the corridors. When she was young, she was engaged to Otavio — he left her for the stage and for fame. Cecilia never married. And she never stopped knowing, night after night, in which cabin he slept." }
+  ]
+ },
+ "objetos": {
+  "titulo": "Objects",
+  "frase": "The eight signature objects: each one carries its owner's trade — and shadow.",
+  "itens": [
+   { "card": "O:cartola", "nome": "Trick Top Hat", "sub": "the Illusionist's object", "arte": "img/ametista/card-objeto-cartola.webp",
+     "historia": "Vera's top hat has a secret compartment under the lining — the heart of the trick that made Otavio famous: the Amethyst 'vanished' in front of a thousand people and slept, all through the show, two centimetres from her fingers. A hat like this can hold more than a rabbit: it can hold a 40-carat gem." },
+   { "card": "O:corta-charutos", "nome": "Silver Cigar Cutter", "sub": "the Nephew's object", "arte": "img/ametista/card-objeto-corta-charutos.webp",
+     "historia": "A banker gave this cutter to Tomas, in the days when banks still gave him credit. The round blade cuts the end of a cigar in one clean, final stroke — and it also cuts cords, seals and wax, with no effort at all. Tomas smokes cigars he cannot pay for, with an instrument worth more than his bank balance." },
+   { "card": "O:bola", "nome": "Crystal Ball", "sub": "the Fortune Teller's object", "arte": "img/ametista/card-objeto-bola.webp",
+     "historia": "Madame Odette's ball is solid rock crystal, with no bubbles, inherited from her grandmother. It weighs almost two kilos — in a fortune teller's hands, an oracle; lifted with two hands, something else. Odette swears she only uses it to see. The whole train saw it on the Bar Car table that night." },
+   { "card": "O:chave-inglesa", "nome": "Wrench", "sub": "the Train Engineer's object", "arte": "img/ametista/card-objeto-chave-inglesa.webp",
+     "historia": "Heitor's wrench is an engineer's tool: adjustable, heavy, with a handle worn by thirty years of the same hand. It opens valves, tightens boiler nuts and loosens whatever is stuck. It smells of oil and steam, and it never leaves the toolbox in the cab. Almost never." },
+   { "card": "O:champanhe", "nome": "Champagne Bottle", "sub": "the Singer's object", "arte": "img/ametista/card-objeto-champanhe.webp",
+     "historia": "The bottle Ligia opens at the end of every performance, while the last note is still in the air. Real champagne, from the train cellar, with the golden foil perfect until the moment it pops. A full bottle is heavy, cold and slippery — and the cork, when it flies, makes the sound most like a gunshot that a bar car knows." },
+   { "card": "O:eter", "nome": "Bottle of Ether", "sub": "the Doctor's object", "arte": "img/ametista/card-objeto-eter.webp",
+     "historia": "The infirmary ether sleeps in an amber glass bottle, with a ground-glass stopper, far from the light. A few drops on a handkerchief are enough to put a person to sleep in less than a minute — no noise, no fight, no mark. The train stock is counted bottle by bottle. On that journey, Dr. Anselmo's count did not add up." },
+   { "card": "O:camera", "nome": "Camera", "sub": "the Journalist's object", "arte": "img/ametista/card-objeto-camera.webp",
+     "historia": "Rui's camera is a bellows camera, discreet and silent, and he carries it wherever the investigation goes. The plates it keeps are worth more than the written story: they prove who came in, who went out, and at what time. That night, the journalist photographed the whole train — including what should never have happened." },
+   { "card": "O:chave-mestra", "nome": "Master Key", "sub": "the Train Conductor's object", "arte": "img/ametista/card-objeto-chave-mestra.webp",
+     "historia": "Cecilia's master key opens every cabin, the infirmary, the games room and the suite. There is only one, and it lives on the train chief's belt, next to the record of who borrows it. A door locked from inside, on a train, is a problem of physics — or of who has the key." }
+  ]
+ },
+ "lugares": {
+  "titulo": "Places",
+  "frase": "The eleven places of the Amethyst Express — what the walls of each car saw that night.",
+  "itens": [
+   { "card": "L:suite", "nome": "The Great Otávio's Suite", "sub": "the scene of the crime", "arte": "img/ametista/card-lugar-suite.webp",
+     "historia": "The biggest cabin on the train, in the sleeping car: a wide bed, a dressing table and the velvet case where the Amethyst slept between shows. Otavio was found here at midnight, with the door locked from inside. A false panel in the wall — an illusionist's secret — joins the suite to the Station Platform, without using the corridor." },
+   { "card": "L:biblioteca", "nome": "Library Car", "sub": "the Journalist's refuge", "arte": "img/ametista/card-lugar-biblioteca.webp",
+     "historia": "The quietest car on the Express: mahogany shelves, leather armchairs and the globe Otavio turned before every journey. Rui Tavares spent the night here, among the old newspapers and his investigation folder, far from the ears of the bar." },
+   { "card": "L:enfermaria", "nome": "Infirmary", "sub": "the Doctor's post", "arte": "img/ametista/card-lugar-enfermaria.webp",
+     "historia": "Dr. Anselmo's post: a bed, a glass cabinet and the bottles counted one by one. Anyone who felt ill that night — and someone did — would be brought here, along the corridor, without attracting attention." },
+   { "card": "L:jogos", "nome": "Game Room", "sub": "the Nephew's territory", "arte": "img/ametista/card-lugar-jogos.webp",
+     "historia": "Cards, roulette and debts written in pencil in the croupier's notebook. Tomas Reis lost here, that night, what he did not have — again. A service corridor, behind the bottle panel, joins the Game Room to the Baggage Car, without passing the passengers." },
+   { "card": "L:bagagens", "nome": "Baggage Car", "sub": "where the tricks sleep", "arte": "img/ametista/card-lugar-bagagens.webp",
+     "historia": "Suitcases, trunks and the Great Otavio's stage trunk, with the tricks of a whole life. The crew's service corridor arrives here from the Game Room — it is how dirty laundry and secrets travel without being seen." },
+   { "card": "L:cabine", "nome": "Engineer's Cabin", "sub": "the iron heart of the train", "arte": "img/ametista/card-lugar-cabine.webp",
+     "historia": "The iron heart of the Express: boiler, brass valves and the furnace Heitor has fed for thirty years. From here come the speed, the stop and the whistle. That night, the order to stop at Serra Alta and not leave until morning came from here." },
+   { "card": "L:salao", "nome": "Observation Lounge", "sub": "the tail of the Express", "arte": "img/ametista/card-lugar-salao.webp",
+     "historia": "The tail of the train: armchairs facing the great window, where you watch the mountains vanish into the night. Madame Odette likes to tell fortunes here, where the train seems to float over the valley — and where nobody pays attention to who comes in or goes out." },
+   { "card": "L:restaurante", "nome": "Dining Car", "sub": "where the will was announced", "arte": "img/ametista/card-lugar-restaurante.webp",
+     "historia": "Cream tablecloths, silver cutlery and dinner served in four courses, while the train was still moving. At the table, between the soup and the fish, Otavio announced he would change his will on Monday. Nobody touched the dessert." },
+   { "card": "L:cozinha", "nome": "Kitchen", "sub": "the silent brigade", "arte": "img/ametista/card-lugar-cozinha.webp",
+     "historia": "Copper pans, steam and the silent brigade that fed the whole train. The dishes come out of the kitchen — and so, through a narrow little door, does anyone who does not want to be seen in the passengers' corridor." },
+   { "card": "L:bar", "nome": "Bar Car", "sub": "the Singer's stage", "arte": "img/ametista/card-lugar-bar.webp",
+     "historia": "Ligia Barros's stage and the train's confessional: a mahogany counter, crystal glasses and the last song of the night. Here Madame Odette predicted a death before midnight, in front of everyone. Here Otavio drank his last champagne." },
+   { "card": "L:plataforma", "nome": "Station Platform", "sub": "Serra Alta, under the fog", "arte": "img/ametista/card-lugar-plataforma.webp",
+     "historia": "The stone platform of Serra Alta, with brass lamps lit over the fog. The train stopped because of the landslide and nobody could leave — but the platform, technically, is still the train. A false panel in the wall of Otavio's suite comes down to here without touching the corridor." }
+  ]
+ }
+};
+function activeCollections() { return HOME_EDITION === 'amethyst-express-en' ? COLECOES_AMETISTA_EN : HOME_EDITION === 'expresso-ametista' ? COLECOES_AMETISTA : HOME_EDITION === 'hogwarts' ? COLECOES_HOGWARTS : COLECOES; }
 
 function renderCollections() {
   const COL = activeCollections();
-  $('col-sub').textContent = HOME_EDITION === 'expresso-ametista'
+  $('col-sub').textContent = HOME_EDITION === 'amethyst-express-en'
+    ? 'The people, the objects and the cars of the Amethyst Express — touch a piece to read its story.'
+    : HOME_EDITION === 'expresso-ametista'
     ? 'As pessoas, os objetos e os vagões do Expresso Ametista — toque numa peça para ler a história dela.'
     : HOME_EDITION === 'hogwarts'
     ? 'As pessoas, os objetos e os lugares de Hogwarts — toque numa peça para ler a história dela.'
@@ -1123,7 +1357,7 @@ function renderCollections() {
     <h2>${esc(g.titulo)}</h2>
     <p class="sec-d">${esc(g.frase)}</p>
     <div class="col-grid ${key === 'personagens' ? 'people' : ''}">
-      ${g.itens.map(it => `<button type="button" class="col-item" data-col="${it.card}" aria-label="Ler a história: ${esc(it.nome)}"><img src="${it.arte}" alt="" loading="lazy"></button>`).join('')}
+      ${g.itens.map(it => `<button type="button" class="col-item" data-col="${it.card}" aria-label="${T('Ler a história: ', 'Read the story: ')}${esc(it.nome)}"><img src="${it.arte}" alt="" loading="lazy">${enCapHTML(it.card)}</button>`).join('')}
     </div>`).join('');
   document.querySelectorAll('[data-col]').forEach(el => { el.onclick = () => openCollectionItem(el.dataset.col); });
   $('col-gallery').classList.remove('hidden');
@@ -1134,6 +1368,20 @@ function openCollectionItem(card) {
     const it = g.itens.find(x => x.card === card);
     if (!it) continue;
     $('col-read-stamp').textContent = g.titulo.toUpperCase();
+    let readWrap = $('col-read-wrap');
+    if (!readWrap) {
+      readWrap = document.createElement('span');
+      readWrap.id = 'col-read-wrap'; readWrap.className = 'en-wrap';
+      const img0 = $('col-read-img');
+      img0.parentNode.insertBefore(readWrap, img0);
+      readWrap.appendChild(img0);
+      const cap0 = document.createElement('span');
+      cap0.id = 'col-read-cap'; cap0.className = 'en-cap hidden';
+      readWrap.appendChild(cap0);
+    }
+    const readCap = $('col-read-cap');
+    readCap.innerHTML = isEN() ? enCapHTML(it.card).replace(/^<span class="en-cap">|<\/span>$/g, '') : '';
+    readCap.classList.toggle('hidden', !isEN());
     $('col-read-img').src = it.arte;
     $('col-read-img').alt = it.nome;
     $('col-read-name').textContent = it.nome;
@@ -1153,19 +1401,20 @@ function openCollectionItem(card) {
  * sessão salva: recarregar a página NÃO ressuscita a partida antiga. */
 function exitContextText() {
   if (MODE === 'local') return (LS && LS.phase === 'playing')
-    ? 'Encerrar a partida neste celular? O progresso desta partida se perde.'
-    : 'Sair e voltar ao menu? O cadastro desta mesa se perde.';
+    ? T('Encerrar a partida neste celular? O progresso desta partida se perde.', 'End the game on this phone? The progress of this game will be lost.')
+    : T('Sair e voltar ao menu? O cadastro desta mesa se perde.', 'Leave and go back to the menu? The players added at this table will be lost.');
   if (S && S.mode === 'solo') return S.phase === 'playing'
-    ? 'Encerrar a partida contra a IA? O progresso se perde.' : 'Voltar ao menu inicial?';
-  if (S && S.phase === 'lobby') return 'Sair da sala? Você deixa a mesa e precisa do código para entrar de novo.';
-  if (S && S.phase === 'ended') return 'Voltar ao menu inicial? A partida já terminou.';
-  return 'Sair da partida? O progresso desta partida se perde — a mesa continua sem você.';
+    ? T('Encerrar a partida contra a IA? O progresso se perde.', 'End the game against the AI? Your progress will be lost.') : T('Voltar ao menu inicial?', 'Go back to the main menu?');
+  if (S && S.phase === 'lobby') return T('Sair da sala? Você deixa a mesa e precisa do código para entrar de novo.', 'Leave the room? You leave the table and need the code to join again.');
+  if (S && S.phase === 'ended') return T('Voltar ao menu inicial? A partida já terminou.', 'Go back to the main menu? The game is already over.');
+  return T('Sair da partida? O progresso desta partida se perde — a mesa continua sem você.', 'Leave the game? Your progress in this game will be lost — the table goes on without you.');
 }
 function requestExit() {
   $('exit-txt').textContent = exitContextText();
   $('modal-exit').classList.remove('hidden');
 }
 function doExit() {
+  abandonResume();
   const code = myCode;
   try { send({ type: 'leave' }); } catch {}
   try {
@@ -1179,6 +1428,7 @@ function doExit() {
   hideModals(); hideOverlays();
   $('modal-exit').classList.add('hidden');
   document.body.classList.remove('locked');
+  applySkin(); // a home volta na edição/língua escolhida neste aparelho
   show('scr-home');
 }
 
@@ -1198,6 +1448,7 @@ function setMark(cardId, v) {
 
 /* ---------- telas ---------- */
 function show(id) {
+  applyLang();
   ['scr-home','scr-lobby','scr-setup','scr-solo','scr-game','scr-collections'].forEach(x => $(x).classList.toggle('hidden', x !== id));
   if (id === 'scr-home') sndStopAll(); // Fase B: fora da partida, o som descansa
 }
@@ -1208,8 +1459,10 @@ function render() {
    * desmentido não fica aberto sobre uma pergunta que já não existe */
   if (S.phase !== 'playing' || S.turnPhase !== 'disproof' || !S.you || S.pendingFor !== S.you.token)
     $('modal-disprove').classList.add('hidden');
-  if (!myCode && S.code) { myCode = S.code; localStorage.setItem('dm_session', JSON.stringify({ code: myCode, token: myToken })); }
+  if (!myCode && S.code) myCode = S.code;
+  saveSession(); // progresso contínuo: recarregar no meio retoma daqui (mode incluso)
   loadMarks();
+  if (isEN()) applyEditionChrome();
   if (S.phase === 'lobby' && S.mode === 'solo') { show('scr-solo'); renderSolo(); }
   else if (S.phase === 'lobby') { show('scr-lobby'); renderLobby(); }
   else { show('scr-game'); renderGame(); }
@@ -1219,23 +1472,24 @@ function render() {
 /* ---------- single player contra IA: tela de escolha ---------- */
 let soloChar = null, soloOpponents = 3, soloDifficulty = 'normal';
 function renderSolo() {
-  $('solo-title').textContent = S.edition === 'expresso-ametista' ? 'O Caso do Expresso Ametista'
+  $('solo-title').textContent = S.edition === 'amethyst-express-en' ? 'The Case of the Amethyst Express'
+    : S.edition === 'expresso-ametista' ? 'O Caso do Expresso Ametista'
     : S.edition === 'hogwarts' ? 'Hogwarts — Edição de Fã' : 'A Herança de Dona Márcia';
   if (!soloChar && S.you && S.you.charId) soloChar = S.you.charId;
   $('solo-grid').innerHTML = S.catalog.suspects.map(s => `
     <div class="char ${soloChar === s.id ? 'sel' : ''}" data-solo-char="${s.id}">
-      <img src="img/${s.img}" alt="${esc(s.name)}">
-      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div>
-      <div class="rl">${esc(s.role)}</div></div>`).join('');
+      <img src="img/${s.img}" alt="${esc(susName(s))}">
+      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(susName(s))}</div>
+      <div class="rl">${esc(susRole(s))}</div></div>`).join('');
   document.querySelectorAll('#solo-grid .char').forEach(el => {
     el.onclick = () => { soloChar = el.dataset.soloChar; renderSolo(); };
   });
   $('solo-opponents').innerHTML = [2, 3, 4, 5].map(n =>
-    `<button type="button" class="sec ${soloOpponents === n ? 'sel' : ''}" data-solo-opp="${n}">${n} oponentes</button>`).join('');
+    `<button type="button" class="sec ${soloOpponents === n ? 'sel' : ''}" data-solo-opp="${n}">${n} ${T('oponentes', 'opponents')}</button>`).join('');
   document.querySelectorAll('[data-solo-opp]').forEach(el => {
     el.onclick = () => { soloOpponents = Number(el.dataset.soloOpp); renderSolo(); };
   });
-  $('solo-difficulty').innerHTML = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([v, label]) =>
+  $('solo-difficulty').innerHTML = [['facil', T('Fácil', 'Easy')], ['normal', 'Normal'], ['dificil', T('Difícil', 'Hard')]].map(([v, label]) =>
     `<button type="button" class="sec ${soloDifficulty === v ? 'sel' : ''}" data-solo-diff="${v}">${label}</button>`).join('');
   document.querySelectorAll('[data-solo-diff]').forEach(el => {
     el.onclick = () => { soloDifficulty = el.dataset.soloDiff; renderSolo(); };
@@ -1251,9 +1505,9 @@ function renderLobby() {
     const mine = S.you && S.you.charId === s.id;
     const isTaken = taken[s.id] && !mine;
     return `<div class="char ${mine ? 'sel' : ''} ${isTaken ? 'taken' : ''}" data-char="${s.id}">
-      <img src="img/${s.img}" alt="${esc(s.name)}">
-      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div>
-      <div class="rl">${esc(s.role)}</div></div>`;
+      <img src="img/${s.img}" alt="${esc(susName(s))}">
+      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(susName(s))}</div>
+      <div class="rl">${esc(susRole(s))}</div></div>`;
   }).join('');
   document.querySelectorAll('#char-grid .char').forEach(el => {
     el.onclick = () => { send({ type: 'set_profile', name: $('my-name').value, charId: el.dataset.char }); };
@@ -1261,14 +1515,14 @@ function renderLobby() {
   if (S.you && document.activeElement !== $('my-name')) $('my-name').value = S.you.name === 'Investigador' ? '' : S.you.name;
   $('lob-players').innerHTML = S.players.map(p => {
     const s = p.charId ? suspectById(p.charId) : null;
-    return `<div>${p.connected ? '●' : '○'} <b>${esc(p.name)}</b> ${s ? '— ' + esc(s.name) + ' (' + esc(s.role) + ')' : '<span class="off">ainda escolhendo…</span>'} ${S.you && p.token === S.you.token ? '(você)' : ''}</div>`;
+    return `<div>${p.connected ? '●' : '○'} <b>${esc(dispName(p.name))}</b> ${s ? '— ' + esc(susName(s)) + ' (' + esc(susRole(s)) + ')' : '<span class="off">' + T('ainda escolhendo…', 'still choosing…') + '</span>'} ${S.you && p.token === S.you.token ? T('(você)', '(you)') : ''}</div>`;
   }).join('');
   const n = S.players.filter(p => p.charId).length;
   $('btn-start').classList.toggle('hidden', !S.isHost);
   $('btn-start').disabled = n < 2;
   $('lob-hint').textContent = S.isHost
-    ? (n < 2 ? 'O anfitrião inicia quando houver ao menos 2 personagens escolhidos (3+ é o ideal).' : 'Tudo pronto: toque em Iniciar o caso.')
-    : 'Aguardando o anfitrião iniciar… (' + n + ' personagem(ns) escolhido(s))';
+    ? (n < 2 ? T('O anfitrião inicia quando houver ao menos 2 personagens escolhidos (3+ é o ideal).', 'The host starts when at least 2 characters are chosen (3+ is ideal).') : T('Tudo pronto: toque em Iniciar o caso.', 'All ready: touch Start the case.'))
+    : T('Aguardando o anfitrião iniciar… (', 'Waiting for the host to start… (') + n + T(' personagem(ns) escolhido(s))', ' character(s) chosen)');
 }
 
 /* ================= TABULEIRO ================= */
@@ -1294,12 +1548,291 @@ let FACE = SKIN;
 let HOME_EDITION = 'porto-sereno';
 try {
   if (localStorage.getItem('dm_face') === 'ametista') { FACE = 'ametista'; HOME_EDITION = 'expresso-ametista'; }
+  if (localStorage.getItem('dm_face') === 'amethyst-en') { FACE = 'amethyst-en'; HOME_EDITION = 'amethyst-express-en'; }
   if (localStorage.getItem('dm_face') === 'hogwarts') { FACE = 'hogwarts'; HOME_EDITION = 'hogwarts'; }
 } catch {}
 function effFace() {
-  if (S && S.edition === 'expresso-ametista') return 'ametista';
+  if (S && (S.edition === 'expresso-ametista' || S.edition === 'amethyst-express-en')) return 'ametista';
   if (S && S.edition === 'hogwarts') return 'hogwarts';
+  if (FACE === 'amethyst-en') return S ? SKIN : 'ametista'; // numa sala PT, a pele local manda
   return FACE;
+}
+
+/* ================= EDIÇÃO PEDAGÓGICA EM INGLÊS =================
+ * 'amethyst-express-en': o mesmo caso do Expresso Ametista (mesmos ids,
+ * mesmas artes de img/ametista/, bilhetes ligados), com TODA a interface
+ * em inglês claro e didático para o aluno brasileiro aprender jogando.
+ * A língua ativa segue a EDIÇÃO ATIVA: a da sala (S/LS.edition, ou
+ * editionLang:'en' vindo do servidor) ou, fora de sala, a escolhida na
+ * tela inicial (HOME_EDITION). Nas outras edições, nada muda: T() devolve
+ * o texto português de sempre. */
+const EN_EDITION = 'amethyst-express-en';
+function isEN() {
+  if (S && S.edition) return S.edition === EN_EDITION || S.editionLang === 'en';
+  if (LS && LS.edition) return LS.edition === EN_EDITION || LS.editionLang === 'en';
+  return HOME_EDITION === EN_EDITION;
+}
+function T(pt, en) { return isEN() ? en : pt; }
+/* Nomes do catálogo em inglês (mesmos ids do Expresso Ametista). Se o
+ * servidor já mandar o catálogo traduzido, estes nomes vencem de qualquer
+ * forma — uma língua só na tela, sem português vazando pelo catálogo. */
+const EN_SUSPECTS = {
+  vera:    { name: 'Vera Lins',        role: 'the Illusionist',     colorName: 'red' },
+  tomas:   { name: 'Tomás Reis',       role: 'the Nephew',          colorName: 'blue' },
+  odette:  { name: 'Madame Odette',    role: 'the Fortune Teller',  colorName: 'purple' },
+  heitor:  { name: 'Heitor Prado',     role: 'the Train Engineer',  colorName: 'green' },
+  ligia:   { name: 'Lígia Barros',     role: 'the Singer',          colorName: 'pink' },
+  anselmo: { name: 'Dr. Anselmo Freire', role: 'the Doctor',        colorName: 'brown' },
+  rui:     { name: 'Rui Tavares',      role: 'the Journalist',      colorName: 'gray' },
+  cecilia: { name: 'Cecília Andrade',  role: 'the Train Chief', colorName: 'yellow' },
+};
+const EN_OBJECTS = {
+  'cartola': 'Trick Top Hat', 'corta-charutos': 'Silver Cigar Cutter',
+  'bola': 'Crystal Ball', 'chave-inglesa': 'Wrench', 'champanhe': 'Champagne Bottle',
+  'eter': 'Bottle of Ether', 'camera': 'Camera', 'chave-mestra': 'Master Key',
+};
+const EN_LOCATIONS = {
+  suite: "The Great Otávio's Suite", biblioteca: 'Library Car', enfermaria: 'Infirmary',
+  jogos: 'Game Room', bagagens: 'Baggage Car', cabine: "Engineer's Cabin",
+  salao: 'Observation Lounge', restaurante: 'Dining Car', cozinha: 'Kitchen',
+  bar: 'Bar Car', plataforma: 'Station Platform',
+};
+function susName(su) { return isEN() && EN_SUSPECTS[su.id] ? EN_SUSPECTS[su.id].name : su.name; }
+function susRole(su) { return isEN() && EN_SUSPECTS[su.id] ? EN_SUSPECTS[su.id].role : su.role; }
+function objName(o) { return isEN() && EN_OBJECTS[o.id] ? EN_OBJECTS[o.id] : o.name; }
+function locNameOf(l) { return isEN() && EN_LOCATIONS[l.id] ? EN_LOCATIONS[l.id] : l.name; }
+function locNameById(id) { const l = S && S.catalog ? locById(id) : null; return l ? locNameOf(l) : (isEN() && EN_LOCATIONS[id]) || id; }
+/* Nome de jogador vindo do servidor: a IA e o nome padrão ganham inglês. */
+function dispName(name) {
+  if (!isEN() || !name) return name;
+  if (name === 'Investigador') return 'Investigator';
+  return String(name).replace(/ \(IA\)$/, ' (AI)');
+}
+/* Legenda EN que cobre o nome/papel gravados em português na arte da carta. */
+function enCapHTML(id) {
+  if (!isEN()) return '';
+  const [t, ref] = id.split(':');
+  let main = '', sub = '';
+  if (t === 'S' && EN_SUSPECTS[ref]) { main = EN_SUSPECTS[ref].name; sub = EN_SUSPECTS[ref].role; }
+  else if (t === 'O') main = EN_OBJECTS[ref] || ref;
+  else if (t === 'L') main = EN_LOCATIONS[ref] || ref;
+  return `<span class="en-cap"><b>${esc(main)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</span>`;
+}
+function enWrapArt(id, imgHTML) {
+  return isEN() ? `<span class="en-wrap">${imgHTML}${enCapHTML(id)}</span>` : imgHTML;
+}
+function enCropArt(imgHTML, w, h) {
+  return isEN() ? `<span class="en-crop" style="width:${w}px;height:${h}px">${imgHTML}</span>` : imgHTML;
+}
+/* Erros do servidor: tradução de reserva (se ele já mandar em inglês, passa). */
+const EN_ERRORS = {
+  'Sala não encontrada. Confira o código.': 'Room not found. Check the code.',
+  'Esta sala é de um celular só: a partida acontece no aparelho de quem criou a sala.': 'This is a one-phone room: the game happens on the phone that created it.',
+  'Esta é uma partida sozinho contra a IA: só o jogador dela entra.': 'This is a solo game against the AI: only its player can join.',
+  'Sessão expirada. Crie a sala de novo.': 'Session expired. Create the room again.',
+  'Sessão expirada. Entre de novo na sala.': 'Session expired. Join the room again.',
+  'A partida já começou. Aguarde a próxima.': 'The game has already started. Wait for the next one.',
+  'Sala cheia (8 jogadores).': 'The room is full (8 players).',
+};
+function trErr(msg) { return isEN() && EN_ERRORS[msg] ? EN_ERRORS[msg] : msg; }
+/* Registro da partida: o servidor escreve o log; aqui ele é traduzido por
+ * padrão (nomes de cartas/lugares PT viram EN). Se o servidor já escrever
+ * em inglês nesta edição, nenhum padrão casa e o texto passa intacto. */
+const PT_TO_EN_NAMES = [
+  ['Vera Lins — a Ilusionista', 'Vera Lins — the Illusionist'], ['Tomás Reis — o Sobrinho', 'Tomás Reis — the Nephew'],
+  ['Madame Odette — a Vidente', 'Madame Odette — the Fortune Teller'], ['Heitor Prado — o Maquinista', 'Heitor Prado — the Train Engineer'],
+  ['Lígia Barros — a Cantora', 'Lígia Barros — the Singer'], ['Dr. Anselmo Freire — o Médico', 'Dr. Anselmo Freire — the Doctor'],
+  ['Rui Tavares — o Jornalista', 'Rui Tavares — the Journalist'], ['Cecília Andrade — a Chefe do Trem', 'Cecília Andrade — the Train Chief'],
+  ['Cartola de fundo duplo', 'Trick Top Hat'], ['Corta-charutos de prata', 'Silver Cigar Cutter'],
+  ['Bola de cristal', 'Crystal Ball'], ['Chave inglesa', 'Wrench'], ['Garrafa de champanhe', 'Champagne Bottle'],
+  ['Frasco de éter', 'Bottle of Ether'], ['Câmera fotográfica', 'Camera'], ['Chave mestra', 'Master Key'],
+  ['Suíte do Grande Otávio', "The Great Otávio's Suite"], ['Vagão-Biblioteca', 'Library Car'],
+  ['Sala de Jogos', 'Game Room'], ['Vagão de Bagagens', 'Baggage Car'], ['Cabine do Maquinista', "Engineer's Cabin"],
+  ['Salão de Observação', 'Observation Lounge'], ['Vagão-Restaurante', 'Dining Car'], ['Vagão-Bar', 'Bar Car'],
+  ['Plataforma da Estação', 'Station Platform'], ['Enfermaria', 'Infirmary'], ['Cozinha', 'Kitchen'],
+  
+  ['(a Ilusionista)', '(the Illusionist)'], ['(o Sobrinho)', '(the Nephew)'], ['(a Vidente)', '(the Fortune Teller)'],
+  ['(o Maquinista)', '(the Train Engineer)'], ['(a Cantora)', '(the Singer)'], ['(o Médico)', '(the Doctor)'],
+  ['(o Jornalista)', '(the Journalist)'], ['(a Chefe do Trem)', '(the Train Chief)'],
+  ['(IA)', '(AI)'],
+];
+function trLog(text) {
+  if (!isEN() || !text) return text;
+  let t = String(text);
+  t = t.replace(/^O caso começou: (\d+) investigadores, (\d+) pista\(s\) pública\(s\) sobre a mesa\. O Expresso Ametista está parado em Serra Alta e ninguém sai até de manhã — cada peão está no seu vagão de origem\.$/,
+    'The case has begun: $1 investigators, $2 public clue(s) on the table. The Amethyst Express is stopped at Serra Alta and nobody leaves until morning — every pawn starts in its home car.');
+  t = t.replace(/^Um bilhete anônimo circulou pelo trem\.$/, 'An anonymous note moved through the train.');
+  t = t.replace(/^Ninguém conseguiu desmentir a sugestão de (.+)\.$/, 'Nobody could disprove the suggestion by $1.');
+  t = t.replace(/^(.+) mostrou uma carta a (.+)\.$/, '$1 showed a card to $2.');
+  t = t.replace(/^O aparelho vai passar de mão em mão para conferir a sugestão de (.+)\.$/, 'The phone will pass from hand to hand to check the suggestion by $1.');
+  t = t.replace(/ O envelope continha: /, ' The envelope contained: ');
+  t = t.replace(/^A consulta se encerrou sem revelar nada: quem sugeriu saiu da mesa\.$/, 'The check ended with nothing revealed: the player who suggested left the table.');
+  t = t.replace(/^(.+) saiu da partida\.$/, '$1 left the game.');
+  t = t.replace(/^A mesa voltou ao saguão\.$/, 'The table went back to the lobby.');
+  t = t.replace(/^Partida sozinho contra a IA: (\d+) oponente\(s\), dificuldade (.+)\.$/, 'Solo game against the AI: $1 opponent(s), difficulty $2.');
+  t = t.replace(/difficulty Fácil/, 'difficulty Easy').replace(/difficulty Difícil/, 'difficulty Hard');
+  t = t.replace(/^(.+) não tem nenhuma das cartas da sugestão\.$/, '$1 has none of the suggested cards.');
+  t = t.replace(/^(.+) rolou o dado: (\d+)\.$/, '$1 rolled the die: $2.');
+  t = t.replace(/^(.+) ficou em (.+) para sugerir dali\.$/, '$1 stayed in $2 to suggest from there.');
+  t = t.replace(/^(.+) usou a passagem secreta: (.+) → (.+)\.$/, '$1 used the secret passage: $2 → $3.');
+  t = t.replace(/^(.+) percorreu o caminho e entrou em (.+)\.$/, '$1 walked the path and entered $2.');
+  t = t.replace(/^(.+) sugeriu: (.+) com (.+) em (.+)\.$/, '$1 suggested: $2, with $3, in $4.');
+  t = t.replace(/^(.+) acusou errado e está fora da investigação \(mas continua desmentindo\)\.$/, '$1 accused wrongly and is out of the investigation (but still shows cards).');
+  t = t.replace(/^(.+) acusou e acertou: (.+?)\.(?= |$)/, '$1 accused — and was right: $2.');
+  t = t.replace(/^(.+) é o último investigador em pé\./, '$1 is the last investigator standing.');
+  t = t.replace(/^Todos (saíram ou )?caíram\. O caso fica sem solução\./, 'Everyone is out. The case stays unsolved.');
+  t = t.replace(/^Sala de um celular só criada neste aparelho\.$/, 'One-phone room created on this device.');
+  t = t.replace(/^(.+) sentou à mesa como (.+) \((.+)\)\.$/, '$1 sat at the table as $2 ($3).');
+  t = t.replace(/^Um investigador entrou na sala\.$/, 'An investigator joined the room.');
+  t = t.replace(/quem sugeriu/g, 'the player who suggested');
+  for (const [pt, en] of PT_TO_EN_NAMES) t = t.split(pt).join(en);
+  return t;
+}
+/* Textos estáticos (HTML) nas duas línguas — applyLang troca tudo de uma
+ * vez e devolve o português intacto ao voltar a uma edição PT. */
+const STATIC_I18N = [
+  // [id, pt, en]  (innerHTML)
+  ['h-visual', 'Visual', 'Look'],
+  ['h-visual-d', 'A pele deste aparelho: o tabuleiro e todas as telas vestem a sua escolha, que fica guardada aqui e vale na hora. Cada jogador vê a sua — dá para estar na mesma sala com tabuleiros diferentes.',
+    'The look of this phone: the board and every screen wear your choice. It is saved here and works at once. Each player sees their own look — you can be in the same room with different boards.'],
+  ['h-ametista-d', 'E há outro caso esperando: o <b>Expresso Ametista</b> é uma EDIÇÃO inteira nova — outro cenário (um trem de luxo parado na serra, 1958), outros suspeitos, outros objetos e lugares, e um sistema de bilhetes anônimos que sussurram dicas raras no ouvido de quem joga. Quem cria a sala escolhe a edição; quem entra, joga a edição da sala.',
+    'Another case is waiting: the <b>Amethyst Express</b> is a whole new EDITION — a new place (a luxury train stopped in the mountains, 1958), new suspects, new objects and places, and anonymous notes that whisper rare clues to a player. The player who creates the room chooses the edition; if you join a room, you play that room\u2019s edition.'],
+  ['h-en-d', '🇬🇧 <b>English Edition (pedagógica)</b>: o mesmo caso do Expresso Ametista, <b>todo em inglês</b> — interface, cartas, bilhetes e narração — para aprender inglês jogando: <i>suspect, clue, evidence, suggest, accuse, envelope</i>.',
+    '🇬🇧 <b>English Edition</b>: the same Amethyst Express case, <b>all in English</b> — screens, cards, notes and narration — so you learn English by playing: <i>suspect, clue, evidence, suggest, accuse, envelope</i>.'],
+  ['h-hogwarts-d', 'E o castelo também abriu as portas: <b>🧙 Hogwarts</b> é uma <b>edição de fã — só para uso em família</b>, sem qualquer fim comercial. Numa noite de lua cheia, Dumbledore foi achado ao pé da Torre de Astronomia, e oito pessoas tinham motivo, meio e oportunidade. Sem bilhetes anônimos nesta edição: os sussurros são só do Expresso.',
+    'The castle is open too: <b>🧙 Hogwarts</b> is a <b>fan edition — for family use only</b>, never for sale. On a full-moon night, Dumbledore was found at the foot of the Astronomy Tower, and eight people had motive, means and opportunity. No anonymous notes in this edition: the whispers belong to the Express only.'],
+  ['h-som', 'Som', 'Sound'],
+  ['h-som-d', 'A narração da abertura, o ambiente de cada edição (o mar, o trem, o castelo) e os sons da mesa — dado, passos, cartas, portas. A escolha fica guardada neste aparelho; o som desperta no seu primeiro toque.',
+    'The opening narration, the ambience of each edition (the sea, the train, the castle) and the sounds of the table — die, steps, cards, doors. Your choice is saved on this phone; the sound wakes up at your first touch.'],
+  ['h-solo', 'Jogar sozinho contra a IA 🤖', 'Play solo against the AI 🤖'],
+  ['h-solo-d', 'Você contra 2 a 5 investigadores controlados pelo computador, em qualquer edição: eles andam pelo tabuleiro, sugerem, desmentem, anotam o que a mesa revela e acusam quando têm certeza — e acusação errada elimina a IA também, sem segunda chance. Escolha a edição acima e entre.',
+    'You against 2 to 5 computer investigators, in any edition: they move on the board, suggest, show cards, write down what the table reveals and accuse when they are sure — and a wrong accusation puts the AI out too, with no second chance. Choose the edition above and come in.'],
+  ['btn-create-solo', 'Jogar sozinho contra a IA', 'Play solo against the AI'],
+  ['h-multi', 'Cada um no seu celular', 'Everybody on their own phone'],
+  ['h-multi-d', 'A sala ganha um código e cada jogador entra do próprio aparelho.', 'The room gets a code and each player joins from their own phone.'],
+  ['btn-create', 'Criar sala', 'Create a room'],
+  ['btn-join', 'Entrar com código', 'Join with a code'],
+  ['h-local', 'Um celular só 📱', 'One phone only 📱'],
+  ['h-local-d', 'A partida inteira acontece neste aparelho, que roda de mão em mão. Uma tela de transição cobre tudo a cada troca: ninguém vê as cartas de ninguém.',
+    'The whole game happens on this phone, passed from hand to hand. A cover screen hides everything at each change: nobody sees anybody\u2019s cards.'],
+  ['btn-create-local', 'Criar partida neste celular', 'Create a game on this phone'],
+  ['h-col', 'O arquivo do caso', 'The case file'],
+  ['btn-collections', '📚 Coleções', '📚 Collections'],
+  ['lob-stamp', 'SAGUÃO', 'LOBBY'],
+  ['lob-room-word', 'Sala', 'Room'],
+  ['lob-sub', 'Compartilhe o código com a família:', 'Share the code with your family:'],
+  ['lob-who', 'Quem é você?', 'Who are you?'],
+  ['lob-who-d', 'O nome que a família vai ver na mesa.', 'The name your family will see at the table.'],
+  ['lob-char', 'Escolha seu personagem', 'Choose your character'],
+  ['lob-char-d', 'O suspeito que você vai representar — e defender — nesta partida.', 'The suspect you will play — and defend — in this game.'],
+  ['lob-inroom', 'Na sala', 'In the room'],
+  ['lob-inroom-d', 'Quem já entrou e qual personagem cada um pegou.', 'Who is already here, and which character each player took.'],
+  ['btn-start', 'Iniciar o caso', 'Start the case'],
+  ['btn-exit-lobby', 'Sair da sala', 'Leave the room'],
+  ['solo-stamp', 'SOZINHO CONTRA A IA', 'SOLO AGAINST THE AI'],
+  ['solo-sub', 'Escolha quem você é, quantos oponentes a máquina senta à mesa e o quanto eles pensam.', 'Choose who you are, how many opponents the machine sits at the table, and how hard they think.'],
+  ['solo-who', 'Quem é você?', 'Who are you?'],
+  ['solo-char', 'Escolha seu personagem', 'Choose your character'],
+  ['solo-char-d', 'O suspeito que você vai representar — os oponentes pegam personagens restantes, ao acaso.', 'The suspect you will play — the opponents take the other characters, at random.'],
+  ['solo-opp-h', 'Oponentes de IA', 'AI opponents'],
+  ['solo-opp-d', 'De 2 a 5 investigadores da máquina. Mais gente à mesa, mais cartas circulando — e mais rápido o caso anda.', 'From 2 to 5 machine investigators. More people at the table, more cards moving — and the case goes faster.'],
+  ['solo-diff-h', 'Dificuldade', 'Difficulty'],
+  ['solo-diff-d', '<b>Fácil</b>: a IA esquece parte do que vê e acusa por palpite — pode cair sozinha. <b>Normal</b>: caderno completo, só acusa com certeza. <b>Difícil</b>: ela enumera todos os envelopes possíveis e sugere para apertar o cerco.',
+    '<b>Easy</b>: the AI forgets part of what it sees and accuses on a guess — it may fall by itself. <b>Normal</b>: a complete notebook; it accuses only when sure. <b>Hard</b>: it lists every possible envelope and suggests to close the net.'],
+  ['btn-start-solo', 'Iniciar o caso', 'Start the case'],
+  ['solo-note', 'Vale em todas as edições: Porto Sereno (Clássico ou Luxo Noturno), Expresso Ametista — com os bilhetes anônimos também para a IA — e Hogwarts, edição de fã só para a família.',
+    'It works in every edition: Porto Sereno (Classic or Night Luxury), the Amethyst Express — with anonymous notes for the AI too —, the English Edition, and Hogwarts, a fan edition for the family only.'],
+  ['btn-exit-solo', 'Sair', 'Leave'],
+  ['setup-stamp', 'UM CELULAR SÓ', 'ONE PHONE ONLY'],
+  ['setup-title', 'Quem vai jogar?', 'Who is playing?'],
+  ['setup-sub', 'Cadastre de 2 a 8 jogadores neste aparelho — incluindo você.', 'Add 2 to 8 players on this phone — including you.'],
+  ['setup-table-h', 'Na mesa', 'At the table'],
+  ['setup-table-d', 'Quem já foi cadastrado e o personagem de cada um.', 'Who is already added, and each player\u2019s character.'],
+  ['setup-add-h', 'Adicionar jogador', 'Add a player'],
+  ['setup-add-d', 'O nome de quem vai jogar e o personagem dela — cada personagem só pode ser escolhido uma vez.', 'The player\u2019s name and their character — each character can be chosen only once.'],
+  ['btn-add-seat', 'Adicionar à mesa', 'Add to the table'],
+  ['btn-start-local', 'Iniciar o caso', 'Start the case'],
+  ['btn-exit-setup', 'Sair', 'Leave'],
+  ['setup-note', 'Durante a partida, o celular roda de mão em mão: a cada troca, uma tela de transição cobre tudo e só abre para quem deve jogar.',
+    'During the game, the phone goes from hand to hand: at each change, a cover screen hides everything and opens only for the player who must play.'],
+  ['board-h', '🗺️ O tabuleiro', '🗺️ The board'],
+  ['actions-h', '🎲 Ações', '🎲 Actions'],
+  ['actions-d', 'Os botões do seu turno ficam aqui: rolar o dado, andar, sugerir, acusar ou passar a vez. O aviso no topo da tela diz de quem é a vez.',
+    'The buttons of your turn are here: roll the die, move, suggest, accuse or end your turn. The banner at the top says whose turn it is.'],
+  ['cards-h', '🃏 Suas cartas', '🃏 Your cards'],
+  ['cards-d', 'As cartas que você recebeu no início da partida — só você vê esta área. Toque numa carta para vê-la ampliada.',
+    'The cards you got at the start of the game — only you can see this area. Touch a card to see it big. These cards are NOT in the envelope.'],
+  ['pub-h', '👀 Pistas públicas', '👀 Public clues'],
+  ['pub-d', 'Cartas que sobraram na distribuição: todo mundo pode ver — elas não estão na mão de ninguém nem no envelope.',
+    'Cards left over when the cards were dealt: everybody can see them — they are in nobody\u2019s hand and not in the envelope.'],
+  ['dossier-h', '📋 Seu dossiê', '📋 Your notebook (dossier)'],
+  ['dossier-d', 'Sua folha de investigação: toque numa linha para riscar o que você já descartou. Suas cartas e as pistas públicas já vêm riscadas.',
+    'Your investigation sheet: touch a line to cross out what you have ruled out. Your cards and the public clues are already crossed out. The lines with no ✕ are your suspects, objects and places still in play.'],
+  ['btn-clear-marks', 'Limpar minhas marcas', 'Clear my marks'],
+  ['log-h', '🕰️ Registro da partida', '🕰️ Game log'],
+  ['log-d', 'O que já aconteceu na mesa: quem andou, quem sugeriu e quem desmentiu quem — sem nunca revelar as cartas.',
+    'What has happened at the table: who moved, who suggested and who showed a card to whom — never revealing the cards.'],
+  ['btn-exit-game', 'Sair da partida', 'Leave the game'],
+  ['col-stamp', 'ARQUIVO DO CASO', 'CASE FILE'],
+  ['col-title', 'Coleções', 'Collections'],
+  ['btn-collections-back', '← Voltar ao menu', '← Back to the menu'],
+  ['btn-col-read-back', '← Voltar à coleção', '← Back to the collection'],
+  ['ho-stamp', 'PASSE O CELULAR', 'PASS THE PHONE'],
+  ['ho-pass', '📱 Passe o celular para', '📱 Pass the phone to'],
+  ['ho-lock', '🔒 A tela anterior está escondida — ninguém vê as cartas de ninguém.', '🔒 The last screen is hidden — nobody sees anybody\u2019s cards.'],
+  ['btn-exit-handoff', 'Sair da partida', 'Leave the game'],
+  ['ck-stamp', 'SIGILO', 'SECRET'],
+  ['ck-note', 'Só toque quando o aparelho estiver com você — e com ninguém olhando.', 'Touch only when the phone is with you — and nobody is looking.'],
+  ['btn-exit-check', 'Sair da partida', 'Leave the game'],
+  ['sh-stamp', 'SÓ PARA VOCÊ', 'ONLY FOR YOU'],
+  ['btn-shown-continue', 'Continuar minha vez', 'Continue my turn'],
+  ['btn-exit-shown', 'Sair da partida', 'Leave the game'],
+  ['disprove-stamp', 'SIGILO', 'SECRET'],
+  ['disprove-title', 'Você pode desmentir', 'You can disprove it — show a card'],
+  ['disprove-note', 'Escolha UMA carta para mostrar — só quem sugeriu vai vê-la.', 'Choose ONE card to show — only the player who suggested will see it.'],
+  ['btn-exit-disprove', 'Sair da partida', 'Leave the game'],
+  ['shown-stamp', 'SÓ PARA VOCÊ', 'ONLY FOR YOU'],
+  ['shown-title', 'Carta mostrada', 'Card shown to you'],
+  ['shown-note', 'Ela já foi riscada no seu dossiê (você pode desmarcar se quiser).', 'It is already crossed out in your notebook (you can unmark it if you want).'],
+  ['btn-shown-ok', 'Anotado', 'Got it — noted'],
+  ['hint-stamp', 'BILHETE ANÔNIMO', 'ANONYMOUS NOTE'],
+  ['hint-title', 'Um bilhete sob a sua porta', 'A note under your door'],
+  ['hint-note', 'A carta foi riscada no seu dossiê. Queime depois de ler — ninguém mais sabe deste bilhete.', 'The card is crossed out in your notebook. Burn the note after reading — nobody else knows about it.'],
+  ['btn-hint-ok', 'Queimar o bilhete', 'Burn the note'],
+  ['bc-stamp', 'CARTA', 'CARD'],
+  ['btn-card-close', 'Fechar', 'Close'],
+  ['exit-stamp', 'SAIR', 'LEAVE'],
+  ['exit-title', 'Tem certeza?', 'Are you sure?'],
+  ['btn-exit-confirm', 'Sair', 'Leave'],
+  ['btn-exit-cancel', 'Ficar', 'Stay'],
+];
+const PLACEHOLDER_I18N = [
+  ['join-code', 'Código da sala (ex.: KXQZ)', 'Room code (e.g. KXQZ)'],
+  ['my-name', 'Seu nome (ex.: Tia, Primo, Pai…)', 'Your name (e.g. Ana, Leo, Mum…)'],
+  ['solo-name', 'Seu nome (ex.: Juan)', 'Your name (e.g. Juan)'],
+  ['seat-name', 'Nome de quem vai jogar (ex.: Mãe, Primo…)', 'Player name (e.g. Mum, Leo…)'],
+];
+function applyLang() {
+  const en = isEN();
+  document.documentElement.lang = en ? 'en' : 'pt-BR';
+  document.title = en ? 'The Case of the Amethyst Express — English Edition' : 'A Herança de Dona Márcia — Protótipo';
+  for (const [id, pt, enTxt] of STATIC_I18N) { const el = $(id); if (el) el.innerHTML = en ? enTxt : pt; }
+  for (const [id, pt, enTxt] of PLACEHOLDER_I18N) { const el = $(id); if (el) el.placeholder = en ? enTxt : pt; }
+  document.querySelectorAll('[data-skin]').forEach(b => {
+    b.textContent = b.dataset.skin === 'luxo' ? T('Luxo Noturno', 'Night Luxury') : T('Clássico', 'Classic');
+  });
+  document.querySelectorAll('[data-face]').forEach(b => {
+    if (b.dataset.face === 'ametista') b.textContent = T('🚂 Expresso Ametista', '🚂 Amethyst Express (in Portuguese)');
+    if (b.dataset.face === 'hogwarts') b.textContent = '🧙 Hogwarts';
+  });
+  const hw = $('home-howto'); if (hw) hw.classList.toggle('hidden', !en);
+  const mesa = $('mesa'); if (mesa) mesa.setAttribute('aria-label', T('Jogadores na mesa', 'Players at the table'));
+  const board = $('board'); if (board) board.setAttribute('aria-label', T('Mapa de Porto Sereno', 'Map of the Amethyst Express'));
+  const zin = $('z-in'), zout = $('z-out'), zres = $('z-reset');
+  if (zin) zin.title = T('Ampliar', 'Zoom in');
+  if (zout) zout.title = T('Reduzir', 'Zoom out');
+  if (zres) zres.title = T('Recentrar', 'Recenter');
+  try { sndSyncControls(); } catch {} // na inicialização o som ainda não nasceu
 }
 const BOARD_THEMES = {
   classico: {
@@ -1386,7 +1919,21 @@ const LOC_ART_HOGWARTS = {
   defesa:     { lines: ['Defesa contra', 'Artes das Trevas'] },
   floresta:   { lines: ['Floresta', 'Proibida'] },
 };
+const LOC_ART_AMETISTA_EN = {
+  suite:       { lines: ["The Great Otávio's", 'Suite'] },
+  biblioteca:  { lines: ['Library', 'Car'] },
+  enfermaria:  { lines: ['Infirmary', ''] },
+  jogos:       { lines: ['Game', 'Room'] },
+  bagagens:    { lines: ['Baggage', 'Car'] },
+  cabine:      { lines: ["Engineer's", 'Cabin'] },
+  salao:       { lines: ['Observation', 'Lounge'] },
+  restaurante: { lines: ['Dining', 'Car'] },
+  cozinha:     { lines: ['Kitchen', ''] },
+  bar:         { lines: ['Bar Car', ''] },
+  plataforma:  { lines: ['Station', 'Platform'] },
+};
 function locArt(id) {
+  if (S && S.edition === 'amethyst-express-en') return LOC_ART_AMETISTA_EN[id] || { lines: [locNameById(id)] };
   if (S && S.edition === 'expresso-ametista') return LOC_ART_AMETISTA[id] || { lines: [locById(id).name] };
   if (S && S.edition === 'hogwarts') return LOC_ART_HOGWARTS[id] || { lines: [locById(id).name] };
   return LOC_ART[id] || { lines: [locById(id).name] };
@@ -1643,7 +2190,7 @@ function renderPawns() {
     }
     const mine = S.you && S.you.charId === s.id;
     const inloc = pos.loc && !anim ? ' inloc' : '';
-    html += `<div class="bpawn${inloc} ${mine ? 'me' : ''}" title="${esc(s.name)} — ${esc(s.role)}" style="left:${(cx / B.w) * 100}%;top:${(cy / B.h) * 100}%;border-color:${s.color}"><img src="img/${s.img}" alt="${esc(s.name)}"></div>`;
+    html += `<div class="bpawn${inloc} ${mine ? 'me' : ''}" title="${esc(susName(s))} — ${esc(susRole(s))}" style="left:${(cx / B.w) * 100}%;top:${(cy / B.h) * 100}%;border-color:${s.color}"><img src="img/${s.img}" alt="${esc(susName(s))}"></div>`;
   }
   layer.innerHTML = html;
 }
@@ -1730,28 +2277,34 @@ function renderLocCard() {
   const myPos = S.you && S.you.charId ? S.pawnPos[S.you.charId] : null;
   const turnP = S.players.find(p => p.token === S.turnToken);
   const turnPos = turnP && turnP.charId ? S.pawnPos[turnP.charId] : null;
-  if (S.phase === 'playing' && myPos && myPos.loc) { locId = myPos.loc; cap = 'Você está aqui'; }
-  else if (S.phase === 'playing' && turnPos && turnPos.loc) { locId = turnPos.loc; cap = turnP.name + ' está aqui'; }
+  if (S.phase === 'playing' && myPos && myPos.loc) { locId = myPos.loc; cap = T('Você está aqui', 'You are here'); }
+  else if (S.phase === 'playing' && turnPos && turnPos.loc) { locId = turnPos.loc; cap = dispName(turnP.name) + T(' está aqui', ' is here'); }
   if (!locId) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const l = locById(locId);
   const locImg = locImgFor(locId);
   el.className = 'loccard';
-  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(l.name)}</div><div class="lc-sub">${S.edition === 'expresso-ametista' ? 'Expresso Ametista · Serra Alta' : S.edition === 'hogwarts' ? 'Hogwarts · noite de lua cheia' : 'Porto Sereno'}</div></div>`;
+  el.innerHTML = `<img src="${locImg}" alt=""><div><div class="lc-cap">${esc(cap)}</div><div class="lc-name">${esc(locNameOf(l))}</div><div class="lc-sub">${S.edition === 'amethyst-express-en' ? 'Amethyst Express · Serra Alta, 1958' : S.edition === 'expresso-ametista' ? 'Expresso Ametista · Serra Alta' : S.edition === 'hogwarts' ? 'Hogwarts · noite de lua cheia' : 'Porto Sereno'}</div></div>`;
 }
 
 /* ================= JOGO ================= */
 function renderGame() {
   applyEditionChrome(); // Fase A: a edição da sala veste a tela, qualquer que seja a pele local
   const ametista = S.edition === 'expresso-ametista';
+  const ametistaEN = S.edition === 'amethyst-express-en';
   const hogwarts = S.edition === 'hogwarts';
-  $('game-title').textContent = ametista ? 'O Caso do Expresso Ametista' : hogwarts ? 'Hogwarts — Edição de Fã' : 'A Herança de Dona Márcia';
-  $('game-stamp').textContent = ametista ? 'SERRA ALTA · 1958' : hogwarts ? 'NOITE DE LUA CHEIA · EDIÇÃO DE FÃ' : 'CASO Nº 27';
-  $('board-sec-d').textContent = ametista
+  $('game-title').textContent = ametistaEN ? 'The Case of the Amethyst Express' : ametista ? 'O Caso do Expresso Ametista' : hogwarts ? 'Hogwarts — Edição de Fã' : 'A Herança de Dona Márcia';
+  $('game-stamp').textContent = (ametista || ametistaEN) ? 'SERRA ALTA · 1958' : hogwarts ? 'NOITE DE LUA CHEIA · EDIÇÃO DE FÃ' : 'CASO Nº 27';
+  $('board-sec-d').textContent = ametistaEN
+    ? 'This is where the pawns move on the Amethyst Express: on your turn, roll the die in the Actions section and touch the shining squares to walk.'
+    : ametista
     ? 'É aqui que os peões andam pelo Expresso Ametista: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.'
     : hogwarts
     ? 'É aqui que os peões andam por Hogwarts: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.'
     : 'É aqui que os peões andam por Porto Sereno: na sua vez, role o dado na seção Ações e toque nas casas brilhantes para caminhar.';
-  if (hogwarts) {
+  if (ametistaEN) {
+    const pares = S.catalog.passages.map(([a, b]) => locNameById(a) + ' ⇄ ' + locNameById(b)).join(' · ');
+    $('board-help').textContent = 'Your pawn walks square by square, and the cost is the length of the path — you may go the long way round, if your points allow it. To enter a car, the path ends at its door — the entrances are the golden double arrows on the street, next to each car. Wrong route? Use “Undo last step” in the Actions section. Zoom the map with a pinch, the mouse wheel or the +/− buttons. The dashed golden lines are the secret passages: ' + pares + ' — the illusionist’s false panel and the crew’s service corridor. Words to know: suspect, clue, evidence, suggest, accuse, envelope, secret passage, anonymous note.';
+  } else if (hogwarts) {
     const pares = S.catalog.passages.map(([a, b]) => locById(a).name + ' ⇄ ' + locById(b).name).join(' · ');
     $('board-help').textContent = 'O peão percorre o caminho casa a casa, e o custo é o comprimento do caminho — vale dar a volta, se os pontos deixarem. Para entrar num lugar, o caminho termina na porta dele — as entradas são as setas duplas douradas na rua, encostadas em cada estabelecimento. Errou a rota? Use “Desfazer último passo”, na seção Ações. Amplie o mapa com a pinça, a roda do mouse ou os botões +/−. As linhas douradas tracejadas são as passagens secretas: ' + pares + ' — a passagem que os marotos conheciam e a porta de serviço atrás das tapeçarias.';
   } else if (ametista) {
@@ -1767,34 +2320,34 @@ function renderGame() {
   if (S.phase === 'ended') {
     b.className = 'banner';
     b.innerHTML = S.winner
-      ? '🏆 <b>' + esc(S.winner.name) + '</b> desvendou o caso!<br><span class="small" style="color:#cfe">O envelope: ' + S.envelope.map(cardName).map(esc).join(' · ') + '</span>'
-      : 'O caso ficou sem solução.<br><span class="small" style="color:#cfe">O envelope: ' + S.envelope.map(cardName).map(esc).join(' · ') + '</span>';
+      ? '🏆 <b>' + esc(dispName(S.winner.name)) + '</b>' + T(' desvendou o caso!', ' solved the case!') + '<br><span class="small" style="color:#cfe">' + T('O envelope: ', 'The envelope: ') + S.envelope.map(cardName).map(esc).join(' · ') + '</span>'
+      : T('O caso ficou sem solução.', 'The case stayed unsolved.') + '<br><span class="small" style="color:#cfe">' + T('O envelope: ', 'The envelope: ') + S.envelope.map(cardName).map(esc).join(' · ') + '</span>';
   } else if (me && me.eliminated) {
-    b.className = 'banner'; b.textContent = 'Você acusou errado e saiu da investigação — mas continua desmentindo quando tiver a carta.';
+    b.className = 'banner'; b.textContent = T('Você acusou errado e saiu da investigação — mas continua desmentindo quando tiver a carta.', 'You accused wrongly and you are out of the investigation — but you still show a card when you have one.');
   } else if (isMyTurn) {
     b.className = 'banner turn';
-    b.textContent = S.turnPhase === 'roll' ? (ametista ? 'Sua vez: role o dado para andar pelo trem.' : hogwarts ? 'Sua vez: role o dado para andar pelo castelo.' : 'Sua vez: role o dado para andar por Porto Sereno.') :
-                   S.turnPhase === 'move' ? `Dado: ${S.dice} · passos restantes: ${S.moveLeft}. Toque nas casas brilhantes.` :
-                   S.turnPhase === 'disproof' ? 'Sua sugestão está sendo conferida…' : 'Sua vez: sugira, acuse ou passe a vez.';
+    b.textContent = S.turnPhase === 'roll' ? (ametistaEN ? 'Your turn: roll the die to move on the train.' : ametista ? 'Sua vez: role o dado para andar pelo trem.' : hogwarts ? 'Sua vez: role o dado para andar pelo castelo.' : 'Sua vez: role o dado para andar por Porto Sereno.') :
+                   S.turnPhase === 'move' ? (isEN() ? `Die: ${S.dice} · steps left: ${S.moveLeft}. Touch the shining squares.` : `Dado: ${S.dice} · passos restantes: ${S.moveLeft}. Toque nas casas brilhantes.`) :
+                   S.turnPhase === 'disproof' ? T('Sua sugestão está sendo conferida…', 'Your suggestion is being checked…') : T('Sua vez: sugira, acuse ou passe a vez.', 'Your turn: suggest, accuse or end your turn.');
   } else {
     b.className = 'banner';
-    b.textContent = 'Vez de ' + (turnP ? turnP.name : '…') + (S.turnPhase === 'disproof' ? ' — conferindo o desmentido…' : '');
+    b.textContent = T('Vez de ', 'Turn of ') + (turnP ? dispName(turnP.name) : '…') + (S.turnPhase === 'disproof' ? T(' — conferindo o desmentido…', ' — checking the suggestion…') : '');
   }
 
   if (S.phase === 'playing' && turnP && turnP.ai && !isMyTurn)
-    b.textContent = '🤖 Vez de ' + turnP.name + ' — a IA está investigando…' +
-      (S.turnPhase === 'disproof' ? ' (conferindo o desmentido)' : '');
+    b.textContent = T('🤖 Vez de ', '🤖 Turn of ') + dispName(turnP.name) + T(' — a IA está investigando…', ' — the AI is investigating…') +
+      (S.turnPhase === 'disproof' ? T(' (conferindo o desmentido)', ' (checking the suggestion)') : '');
   $('mesa').innerHTML = S.players.map(p => {
     const s = p.charId ? suspectById(p.charId) : null;
     return `<div class="seat ${S.turnToken === p.token && S.phase === 'playing' ? 'turn' : ''} ${p.eliminated ? 'out' : ''}">
-      ${p.ai ? '🤖' : '●'} <b>${esc(p.name)}</b>${S.you && p.token === S.you.token ? ' (você)' : ''}<br>
-      <span class="small">${s ? esc(s.name) + ' · ' + esc(s.role) : 'escolhendo…'} · ${p.handCount} carta(s)${p.eliminated ? ' · fora' : ''}</span></div>`;
+      ${p.ai ? '🤖' : '●'} <b>${esc(dispName(p.name))}</b>${S.you && p.token === S.you.token ? T(' (você)', ' (you)') : ''}<br>
+      <span class="small">${s ? esc(susName(s)) + ' · ' + esc(susRole(s)) : T('escolhendo…', 'choosing…')} · ${p.handCount} ${T('carta(s)', 'card(s)')}${p.eliminated ? T(' · fora', ' · out') : ''}</span></div>`;
   }).join('');
 
   // minhas cartas — v5: cartas GRANDES, com arte e nome; toque amplia (v5.1: sem selo de tipo)
   $('my-cards').innerHTML = (me && me.hand.length)
     ? me.hand.map(id => pcardHTML(id, false)).join('')
-    : '<span class="small">Você está assistindo como espectador.</span>';
+    : '<span class="small">' + T('Você está assistindo como espectador.', 'You are watching as a spectator.') + '</span>';
   bindCardViews($('my-cards'));
 
   // pistas públicas — mesmo tratamento, um pouco menores
@@ -1806,10 +2359,10 @@ function renderGame() {
   renderLocCard();
   renderActions(isMyTurn);
   renderDossier();
-  $('logbox').innerHTML = S.log.map(e => `<div>${esc(e.text)}</div>`).join('');
+  $('logbox').innerHTML = S.log.map(e => `<div>${esc(trLog(e.text))}</div>`).join('');
   $('logbox').scrollTop = $('logbox').scrollHeight;
   $('btn-lobby-again').classList.toggle('hidden', !(S.phase === 'ended' && S.isHost));
-  if (MODE === 'local') $('btn-lobby-again').textContent = 'Voltar ao saguão';
+  $('btn-lobby-again').textContent = MODE === 'local' ? T('Voltar ao saguão', 'Back to the lobby') : T('Voltar ao saguão (anfitrião)', 'Back to the lobby (host)');
 }
 
 function renderActions(isMyTurn) {
@@ -1819,16 +2372,16 @@ function renderActions(isMyTurn) {
   const myPos = S.pawnPos[S.you.charId];
   const myLoc = myPos && myPos.loc ? myPos.loc : null;
   const dest = canPassage();
-  const passBtn = dest ? `<button id="btn-passage" class="sec">🌀 Usar passagem secreta → ${esc(locById(dest).name)}</button>` : '';
+  const passBtn = dest ? `<button id="btn-passage" class="sec">🌀 ${T('Usar passagem secreta', 'Use the secret passage')} → ${esc(locNameById(dest))}</button>` : '';
   const DIE = ['⚀','⚁','⚂','⚃','⚄','⚅'];
 
   if (S.turnPhase === 'roll') {
     p.innerHTML = `
-      <h2>Andar</h2>
-      <button id="btn-roll">🎲 Rolar o dado</button>
-      ${myLoc ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
+      <h2>${T('Andar', 'Move')}</h2>
+      <button id="btn-roll">🎲 ${T('Rolar o dado', 'Roll the die')}</button>
+      ${myLoc ? `<button id="btn-stay" class="sec">${T('Ficar em', 'Stay in')} ${esc(locNameById(myLoc))} ${T('e sugerir daqui', 'and suggest from here')}</button>` : ''}
       ${passBtn}
-      <p class="small">Você pode andar até o número do dado, casa a casa. Entrar num local encerra o movimento.</p>`;
+      <p class="small">${T('Você pode andar até o número do dado, casa a casa. Entrar num local encerra o movimento.', 'You can move up to the number on the die, square by square. Entering a place ends your move.')}</p>`;
     $('btn-roll').onclick = () => { if (S && S.phase === 'playing' && S.turnPhase === 'roll') sndPlay('sfx/dado', 0.9); send({ type: 'roll' }); };
     const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
     const pb = $('btn-passage'); if (pb) pb.onclick = () => { sndPlay('sfx/porta', 0.85); send({ type: 'use_passage' }); };
@@ -1837,12 +2390,12 @@ function renderActions(isMyTurn) {
   if (S.turnPhase === 'move') {
     p.innerHTML = `
       <div class="dicebox"><span class="die">${S.dice ? DIE[S.dice - 1] : ''}</span>
-        <div><b>${S.dice}</b> no dado · <b>${S.moveLeft}</b> passo(s) restante(s)<br>
-        <span class="small">${myLoc ? 'Você está dentro de ' + esc(locById(myLoc).name) + ': o caminho sai por uma porta, pelas casas brilhantes.' : 'Toque numa casa brilhante e o peão percorre o caminho até ela; a entrada de um local — onde está a seta dupla dourada na rua, encostada nele — é o último passo para entrar.'}</span></div></div>
-      ${myLoc && S.stepsTaken === 0 ? `<button id="btn-stay" class="sec">Ficar em ${esc(locById(myLoc).name)} e sugerir daqui</button>` : ''}
+        <div><b>${S.dice}</b> ${T('no dado', 'on the die')} · <b>${S.moveLeft}</b> ${T('passo(s) restante(s)', 'step(s) left')}<br>
+        <span class="small">${myLoc ? T('Você está dentro de ', 'You are inside ') + esc(locNameById(myLoc)) + T(': o caminho sai por uma porta, pelas casas brilhantes.', ': the path goes out through a door, over the shining squares.') : T('Toque numa casa brilhante e o peão percorre o caminho até ela; a entrada de um local — onde está a seta dupla dourada na rua, encostada nele — é o último passo para entrar.', 'Touch a shining square and your pawn walks the path to it; the entrance of a place — where the golden double arrow is, on the street next to it — is the last step to go in.')}</span></div></div>
+      ${myLoc && S.stepsTaken === 0 ? `<button id="btn-stay" class="sec">${T('Ficar em', 'Stay in')} ${esc(locNameById(myLoc))} ${T('e sugerir daqui', 'and suggest from here')}</button>` : ''}
       ${passBtn}
-      ${S.stepsTaken > 0 ? `<button id="btn-undo" class="sec">↩ Desfazer último passo</button>` : ''}
-      <button id="btn-end" class="sec">${MODE === 'local' ? 'Encerrar minha vez e passar o celular 📱' : 'Passar a vez'}</button>`;
+      ${S.stepsTaken > 0 ? `<button id="btn-undo" class="sec">↩ ${T('Desfazer último passo', 'Undo last step')}</button>` : ''}
+      <button id="btn-end" class="sec">${MODE === 'local' ? T('Encerrar minha vez e passar o celular 📱', 'End my turn and pass the phone 📱') : T('Passar a vez', 'End turn')}</button>`;
     const st = $('btn-stay'); if (st) st.onclick = () => send({ type: 'stay' });
     const pb = $('btn-passage'); if (pb) pb.onclick = () => { sndPlay('sfx/porta', 0.85); send({ type: 'use_passage' }); };
     const un = $('btn-undo'); if (un) un.onclick = () => send({ type: 'undo_step' });
@@ -1850,28 +2403,29 @@ function renderActions(isMyTurn) {
     return;
   }
   if (S.turnPhase !== 'act') { p.innerHTML = ''; return; }
-  const locName = myLoc ? locById(myLoc).name : '';
-  const susOpts = S.catalog.suspects.map(s => `<option value="${s.id}">${esc(s.name)} — ${esc(s.role)}</option>`).join('');
-  const objOpts = S.catalog.objects.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
-  const locOpts = S.catalog.locations.map(l => `<option value="${l.id}" ${l.id === myLoc ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+  const locName = myLoc ? locNameById(myLoc) : '';
+  const susOpts = S.catalog.suspects.map(s => `<option value="${s.id}">${esc(susName(s))} — ${esc(susRole(s))}</option>`).join('');
+  const objOpts = S.catalog.objects.map(o => `<option value="${o.id}">${esc(objName(o))}</option>`).join('');
+  const locOpts = S.catalog.locations.map(l => `<option value="${l.id}" ${l.id === myLoc ? 'selected' : ''}>${esc(locNameOf(l))}</option>`).join('');
   p.innerHTML = `
     ${passBtn}
-    <h2>Sugerir em ${esc(locName)}</h2>
-    ${S.suggested ? '<p class="small">Você já sugeriu neste turno.</p>' : `
+    <h2>${T('Sugerir em', 'Suggest in')} ${esc(locName)}</h2>
+    ${S.suggested ? '<p class="small">' + T('Você já sugeriu neste turno.', 'You have already suggested on this turn.') + '</p>' : `
+    ${isEN() ? '<p class="small">Say it in English: “I suggest [suspect], with the [object], in the ' + esc(locName) + '.”</p>' : ''}
     <select id="sg-sus">${susOpts}</select>
     <select id="sg-obj">${objOpts}</select>
-    <button id="btn-suggest">Sugerir (neste local)</button>`}
-    <h2>Acusar <span class="small">(errado = eliminação)</span></h2>
+    <button id="btn-suggest">${T('Sugerir (neste local)', 'Suggest (in this place)')}</button>`}
+    <h2>${T('Acusar', 'Accuse')} <span class="small">${T('(errado = eliminação)', '(wrong = you are out)')}</span></h2>
     <select id="ac-sus">${susOpts}</select>
     <select id="ac-obj">${objOpts}</select>
     <select id="ac-loc">${locOpts}</select>
-    <button id="btn-accuse" class="danger">Acusar</button>
-    <button id="btn-end" class="sec">${MODE === 'local' ? 'Encerrar minha vez e passar o celular 📱' : 'Passar a vez'}</button>`;
+    <button id="btn-accuse" class="danger">${T('Acusar', 'Accuse')}</button>
+    <button id="btn-end" class="sec">${MODE === 'local' ? T('Encerrar minha vez e passar o celular 📱', 'End my turn and pass the phone 📱') : T('Passar a vez', 'End turn')}</button>`;
   const sg = $('btn-suggest');
   if (sg) sg.onclick = () => send({ type: 'suggest', suspect: $('sg-sus').value, object: $('sg-obj').value });
   const pb = $('btn-passage'); if (pb) pb.onclick = () => { sndPlay('sfx/porta', 0.85); send({ type: 'use_passage' }); };
   $('btn-accuse').onclick = () => {
-    if (!accuseArm) { accuseArm = true; $('btn-accuse').textContent = '⚠ Toque de novo para confirmar a acusação'; return; }
+    if (!accuseArm) { accuseArm = true; $('btn-accuse').textContent = T('⚠ Toque de novo para confirmar a acusação', '⚠ Touch again to confirm the accusation'); return; }
     accuseArm = false;
     sndPlay('sfx/sting-acusacao', 0.9);
     send({ type: 'accuse', suspect: $('ac-sus').value, object: $('ac-obj').value, location: $('ac-loc').value });
@@ -1887,18 +2441,19 @@ function renderDossier() {
   const group = (title, ids) => {
     const rows = ids.map(id => {
       const out = marks[id] || mine.has(id) || pub.has(id);
-      const tags = (mine.has(id) ? ' <span class="tag">minha</span>' : '') + (pub.has(id) ? ' <span class="tag pub">pública</span>' : '');
+      const tags = (mine.has(id) ? ' <span class="tag">' + T('minha', 'mine') + '</span>' : '') + (pub.has(id) ? ' <span class="tag pub">' + T('pública', 'public') + '</span>' : '');
       const [tp, ref] = id.split(':');
-      const thumb = `<img class="thumb ${tp === 'L' ? '' : tp === 'O' ? 'obj' : 'sus'}" src="${CARD_ART[tp](ref)}" alt="">`;
+      const thumbImg = `<img class="thumb ${tp === 'L' ? '' : tp === 'O' ? 'obj' : 'sus'}" src="${CARD_ART[tp](ref)}" alt="">`;
+      const thumb = enCropArt(thumbImg, tp === 'L' ? 46 : 32, 31);
       return `<tr class="${out ? 'out' : ''} ${mine.has(id) ? 'mine' : ''}" data-card="${id}">
         <td>${thumb}${esc(cardName(id))}${tags}</td><td class="mark">${out ? '✕' : ''}</td></tr>`;
     }).join('');
     return `<h2>${title}</h2><table class="doss">${rows}</table>`;
   };
   $('dossier').innerHTML =
-    group('Suspeitos', S.catalog.suspects.map(s => 'S:' + s.id)) +
-    group('Objetos', S.catalog.objects.map(o => 'O:' + o.id)) +
-    group('Locais', S.catalog.locations.map(l => 'L:' + l.id));
+    group(T('Suspeitos', 'Suspects'), S.catalog.suspects.map(s => 'S:' + s.id)) +
+    group(T('Objetos', 'Objects'), S.catalog.objects.map(o => 'O:' + o.id)) +
+    group(T('Locais', 'Places'), S.catalog.locations.map(l => 'L:' + l.id));
   document.querySelectorAll('#dossier tr[data-card]').forEach(tr => {
     tr.onclick = () => {
       const id = tr.dataset.card;
@@ -1910,9 +2465,9 @@ function renderDossier() {
 
 function showDisprove(m) {
   sndPlay('sfx/carta', 0.8);
-  $('disprove-txt').textContent = m.suggesterName + ' sugeriu uma combinação e você tem uma das cartas.';
+  $('disprove-txt').textContent = dispName(m.suggesterName) + T(' sugeriu uma combinação e você tem uma das cartas.', ' suggested a combination, and you have one of the cards. Show a card:');
   $('disprove-opts').innerHTML = m.matches.map(id =>
-    `<button data-card="${id}"><img src="${cardParts(id).art}" alt="">${esc(cardName(id))}</button>`).join('');
+    `<button data-card="${id}">${enCropArt(`<img src="${cardParts(id).art}" alt="">`, 40, 53)}${esc(cardName(id))}</button>`).join('');
   document.querySelectorAll('#disprove-opts button').forEach(b => {
     b.onclick = () => { $('modal-disprove').classList.add('hidden'); send({ type: 'disprove', card: b.dataset.card }); };
   });
@@ -1964,14 +2519,14 @@ function renderHandoff() {
   const ch = suspectById(seat.charId);
   $('ho-img').src = 'img/' + ch.img;
   $('ho-name').textContent = seat.name;
-  $('ho-char').textContent = ch.name + ' — ' + ch.role;
+  $('ho-char').textContent = susName(ch) + ' — ' + susRole(ch);
   const conf = {
-    turn:  { ctx: LS && LS.edition === 'expresso-ametista' ? 'É a sua vez de investigar o Expresso Ametista.' : LS && LS.edition === 'hogwarts' ? 'É a sua vez de investigar Hogwarts.' : 'É a sua vez de investigar Porto Sereno.', btn: 'Sou eu — mostrar minha vez' },
-    check: { ctx: 'Alguém fez uma sugestão e você precisa verificar, em segredo, se tem uma das cartas.', btn: 'Sou eu — verificar em segredo' },
-    shown: { ctx: 'A consulta terminou e o aparelho voltou para você.', btn: 'Sou eu — ver o resultado' },
+    turn:  { ctx: LS && LS.edition === 'amethyst-express-en' ? 'It is your turn to investigate the Amethyst Express.' : LS && LS.edition === 'expresso-ametista' ? 'É a sua vez de investigar o Expresso Ametista.' : LS && LS.edition === 'hogwarts' ? 'É a sua vez de investigar Hogwarts.' : 'É a sua vez de investigar Porto Sereno.', btn: T('Sou eu — mostrar minha vez', "It's me — show my turn") },
+    check: { ctx: T('Alguém fez uma sugestão e você precisa verificar, em segredo, se tem uma das cartas.', 'Somebody made a suggestion and you must check, in secret, if you have one of the cards.'), btn: T('Sou eu — verificar em segredo', "It's me — check in secret") },
+    shown: { ctx: T('A consulta terminou e o aparelho voltou para você.', 'The check is over and the phone is back with you.'), btn: T('Sou eu — ver o resultado', "It's me — see the result") },
   }[LM.handoffCtx] || {};
   $('ho-ctx').textContent = conf.ctx || '';
-  $('btn-handoff').textContent = conf.btn || 'Sou eu';
+  $('btn-handoff').textContent = conf.btn || T('Sou eu', "It's me");
 }
 $('btn-handoff').onclick = () => {
   const token = LM.handoffFor, ctx = LM.handoffCtx;
@@ -2001,21 +2556,21 @@ function renderCheck() {
   const seat = seatByToken(LM.viewSeat);
   if (!pd || !seat) return;
   const sug = seatByToken(pd.suggesterToken);
-  $('ck-title').textContent = seat.name + ', verifique em segredo';
-  $('ck-txt').innerHTML = '<b>' + esc(sug ? sug.name : 'Alguém') + '</b> sugeriu esta combinação: <b>' +
+  $('ck-title').textContent = seat.name + T(', verifique em segredo', ', check in secret');
+  $('ck-txt').innerHTML = '<b>' + esc(sug ? sug.name : T('Alguém', 'Somebody')) + '</b>' + T(' sugeriu esta combinação: <b>', ' suggested this combination: <b>') +
     pd.triple.map(cardName).map(esc).join(' · ') + '</b>';
-  $('ck-trip').innerHTML = pd.triple.map(id => `<img src="${cardParts(id).art}" alt="${esc(cardName(id))}">`).join('');
+  $('ck-trip').innerHTML = pd.triple.map(id => enWrapArt(id, `<img src="${cardParts(id).art}" alt="${esc(cardName(id))}">`)).join('');
   const body = $('ck-body');
   if (pd.matches.length) {
-    body.innerHTML = '<p>Você tem uma destas cartas. Escolha UMA para mostrar — só ' +
-      esc(sug ? sug.name : 'quem sugeriu') + ' vai vê-la.</p>' +
-      pd.matches.map(id => `<button data-ck-card="${id}"><img src="${cardParts(id).art}" alt="" style="width:40px;height:53px;object-fit:cover;border-radius:3px;border:1px solid #6d5518;vertical-align:middle;margin-right:10px">${esc(cardName(id))}</button>`).join('');
+    body.innerHTML = '<p>' + T('Você tem uma destas cartas. Escolha UMA para mostrar — só ', 'You have one of these cards. Show a card: choose ONE to show — only ') +
+      esc(sug ? sug.name : T('quem sugeriu', 'the player who suggested')) + T(' vai vê-la.', ' will see it.') + '</p>' +
+      pd.matches.map(id => `<button data-ck-card="${id}">${enCropArt(`<img src="${cardParts(id).art}" alt="" style="width:40px;height:53px;object-fit:cover;border-radius:3px;border:1px solid #6d5518;vertical-align:middle;margin-right:10px">`, 40, 53)}${esc(cardName(id))}</button>`).join('');
     body.querySelectorAll('[data-ck-card]').forEach(b => {
       b.onclick = () => { body.querySelectorAll('button').forEach(x => x.disabled = true); send({ type: 'disprove_check', card: b.dataset.ckCard }); };
     });
   } else {
-    body.innerHTML = '<p>Você <b>não tem nenhuma</b> das três cartas.</p>' +
-      '<button id="btn-ck-none">Confirmar — não tenho nenhuma</button>';
+    body.innerHTML = '<p>' + T('Você <b>não tem nenhuma</b> das três cartas.', 'You have <b>none</b> of the three cards.') + '</p>' +
+      '<button id="btn-ck-none">' + T('Confirmar — não tenho nenhuma', 'Confirm — I have none of these cards') + '</button>';
     $('btn-ck-none').onclick = () => { body.querySelectorAll('button').forEach(x => x.disabled = true); send({ type: 'disprove_check', card: null }); };
   }
 }
@@ -2024,13 +2579,13 @@ function renderShown() {
   sndPlay('sfx/carta', 0.8);
   const seat = seatByToken(LM.viewSeat);
   const lsn = LS.lastShown;
-  $('sh-title').textContent = 'Só para você, ' + (seat ? seat.name : '');
+  $('sh-title').textContent = T('Só para você, ', 'Only for you, ') + (seat ? seat.name : '');
   if (lsn && seat && lsn.toToken === seat.token) {
     const c = cardParts(lsn.card);
-    $('sh-body').innerHTML = esc(lsn.fromName) + ' mostrou a você:<br><img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">' +
-      '<br><span class="small">Ela já foi riscada no seu dossiê.</span>';
+    $('sh-body').innerHTML = esc(dispName(lsn.fromName)) + T(' mostrou a você:', ' showed you this card:') + '<br>' + enWrapArt(lsn.card, '<img class="shown-art" src="' + c.art + '" alt="' + esc(c.name) + '">') +
+      '<br><span class="small">' + T('Ela já foi riscada no seu dossiê.', 'It is already crossed out in your notebook.') + '</span>';
   } else {
-    $('sh-body').innerHTML = 'Ninguém desmentiu a sua sugestão.<br><span class="small">Nenhum dos outros jogadores tinha qualquer uma das três cartas.</span>';
+    $('sh-body').innerHTML = T('Ninguém desmentiu a sua sugestão.', 'Nobody could disprove your suggestion.') + '<br><span class="small">' + T('Nenhum dos outros jogadores tinha qualquer uma das três cartas.', 'None of the other players had any of the three cards. That is strong evidence!') + '</span>';
   }
 }
 $('btn-shown-continue').onclick = () => {
@@ -2043,7 +2598,7 @@ $('btn-shown-continue').onclick = () => {
 
 /* Cadastro da partida local */
 function showSetupErr(msg) {
-  const e = $('setup-err'); e.textContent = msg; e.style.display = 'block';
+  const e = $('setup-err'); e.textContent = trErr(msg); e.style.display = 'block';
   setTimeout(() => e.style.display = 'none', 4000);
 }
 function renderSetup() {
@@ -2052,23 +2607,23 @@ function renderSetup() {
   if (setupChar && seats.some(s => s.charId === setupChar)) setupChar = null;
   $('setup-seats').innerHTML = seats.length ? seats.map(seat => {
     const ch = suspectById(seat.charId);
-    return `<div class="seatrow"><img src="img/${ch.img}" alt=""><div class="grow"><b>${esc(seat.name)}</b><br><span class="small">${esc(ch.name)} — ${esc(ch.role)}</span></div><button class="sec" data-rm-seat="${seat.token}">Tirar</button></div>`;
-  }).join('') : '<p class="small">Ninguém ainda — adicione o primeiro jogador abaixo.</p>';
+    return `<div class="seatrow"><img src="img/${ch.img}" alt=""><div class="grow"><b>${esc(seat.name)}</b><br><span class="small">${esc(susName(ch))} — ${esc(susRole(ch))}</span></div><button class="sec" data-rm-seat="${seat.token}">${T('Tirar', 'Remove')}</button></div>`;
+  }).join('') : '<p class="small">' + T('Ninguém ainda — adicione o primeiro jogador abaixo.', 'Nobody yet — add the first player below.') + '</p>';
   document.querySelectorAll('[data-rm-seat]').forEach(b => { b.onclick = () => send({ type: 'remove_seat', seatToken: b.dataset.rmSeat }); });
   const taken = Object.fromEntries(seats.map(s => [s.charId, true]));
   $('setup-grid').innerHTML = LS.catalog.suspects.map(s =>
     `<div class="char ${setupChar === s.id ? 'sel' : ''} ${taken[s.id] ? 'taken' : ''}" data-setup-char="${s.id}">
-      <img src="img/${s.img}" alt="${esc(s.name)}">
-      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div>
-      <div class="rl">${esc(s.role)}</div></div>`).join('');
+      <img src="img/${s.img}" alt="${esc(susName(s))}">
+      <div class="nm"><span class="dot" style="background:${s.color}"></span> ${esc(susName(s))}</div>
+      <div class="rl">${esc(susRole(s))}</div></div>`).join('');
   document.querySelectorAll('#setup-grid .char').forEach(el => {
     el.onclick = () => { setupChar = el.dataset.setupChar; renderSetup(); };
   });
   $('btn-add-seat').disabled = !setupChar || seats.length >= 8;
   $('btn-start-local').disabled = seats.length < 2;
   $('setup-hint').textContent = seats.length < 2
-    ? 'Falta ' + (2 - seats.length) + ' jogador(es) para poder iniciar (o ideal é 3 a 6).'
-    : 'Tudo pronto: ' + seats.length + ' jogadores na mesa. Toque em Iniciar o caso.';
+    ? T('Falta ', 'You need ') + (2 - seats.length) + T(' jogador(es) para poder iniciar (o ideal é 3 a 6).', ' more player(s) to start (3 to 6 is ideal).')
+    : T('Tudo pronto: ', 'All ready: ') + seats.length + T(' jogadores na mesa. Toque em Iniciar o caso.', ' players at the table. Touch Start the case.');
 }
 
 /* O coração do modo local: a cada estado novo, confere quem DEVE estar com
@@ -2076,6 +2631,7 @@ function renderSetup() {
 function syncLocal() {
   if (!LS) return;
   sndWatch(LS.phase, LS.edition, !!LS.winner);
+  if (isEN()) { S = { ...LS, you: null, isHost: true }; applyEditionChrome(); }
   S = { ...LS, you: null, isHost: true }; // base pública + catálogo; a vista privada entra por applyLocalView
   if (LS.phase === 'lobby') {
     LM.state = 'setup'; LM.viewSeat = null; LM.flow = null; persistFlow();
@@ -2106,19 +2662,20 @@ function syncLocal() {
 }
 
 /* ---------- botões ---------- */
-$('btn-create').onclick = () => connect(() => send({ type: 'create', edition: HOME_EDITION }));
-$('btn-create-solo').onclick = () => { MODE = 'online'; soloChar = null; connect(() => send({ type: 'create', mode: 'solo', edition: HOME_EDITION })); };
+$('btn-create').onclick = () => { abandonResume(); connect(() => send({ type: 'create', edition: HOME_EDITION })); };
+$('btn-create-solo').onclick = () => { abandonResume(); MODE = 'online'; soloChar = null; connect(() => send({ type: 'create', mode: 'solo', edition: HOME_EDITION })); };
 $('btn-start-solo').onclick = () => send({ type: 'start_solo', name: $('solo-name').value, charId: soloChar, opponents: soloOpponents, difficulty: soloDifficulty });
-$('btn-create-local').onclick = () => { MODE = 'local'; connect(() => send({ type: 'create', mode: 'local', edition: HOME_EDITION })); };
+$('btn-create-local').onclick = () => { abandonResume(); MODE = 'local'; connect(() => send({ type: 'create', mode: 'local', edition: HOME_EDITION })); };
 $('btn-add-seat').onclick = () => {
-  if (!setupChar) { showSetupErr('Escolha o personagem de quem vai jogar.'); return; }
+  if (!setupChar) { showSetupErr(T('Escolha o personagem de quem vai jogar.', 'Choose the character for this player.')); return; }
   send({ type: 'add_seat', name: $('seat-name').value, charId: setupChar });
   $('seat-name').value = '';
 };
 $('btn-start-local').onclick = () => send({ type: 'start' });
 $('btn-join').onclick = () => {
   const code = $('join-code').value.trim().toUpperCase();
-  if (code.length < 4) { showErr('Digite o código de 4 letras da sala.'); return; }
+  if (code.length < 4) { showErr(T('Digite o código de 4 letras da sala.', 'Type the 4-letter room code.')); return; }
+  abandonResume();
   myCode = code;
   connect(() => send({ type: 'join', code }));
 };
@@ -2169,6 +2726,15 @@ const SHOWCASE = {
     victim: 'img/ametista/otavio.webp', victimAlt: 'Otávio Reis, o Grande Otávio',
     premise: 'Otávio Reis, o Grande Otávio, foi achado morto à meia-noite na suíte trancada por dentro — e a Ametista do Expresso, a violeta de quarenta quilates, sumiu do estojo de veludo. O trem está parado na Serra Alta e ninguém desce até de manhã. Oito suspeitos. Um envelope. Joguem cada um no seu celular — ou todos num aparelho só, passando de mão em mão.'
   },
+  'amethyst-express-en': {
+    stamp: 'SERRA ALTA · 1958',
+    title: 'The Case of the Amethyst Express',
+    sub: 'Amethyst Express · Serra Alta, 1958 · the English Edition',
+    caseNo: 'CASE No. 58',
+    hero: 'img/ametista/mapa.webp', heroAlt: 'The Amethyst Express stopped at Serra Alta station, at night',
+    victim: 'img/ametista/otavio.webp', victimAlt: 'Otávio Reis, the Great Otávio',
+    premise: 'Otávio Reis, the Great Otávio, was found dead at midnight in his suite, locked from inside — and the Amethyst of the Express, the forty-carat violet gem, vanished from its velvet case. The train is stopped at Serra Alta and nobody gets off until morning. Eight suspects. One envelope. Play each on your own phone — or all on one phone, passing it from hand to hand. Everything in English: learn by playing.'
+  },
   'hogwarts': {
     stamp: 'NOITE DE LUA CHEIA · EDIÇÃO DE FÃ',
     title: 'Hogwarts — Edição de Fã',
@@ -2196,15 +2762,19 @@ function applyEditionChrome() {
   document.body.classList.toggle('skin-luxo', f === 'luxo');
   document.body.classList.toggle('ed-ametista', f === 'ametista');
   document.body.classList.toggle('ed-hogwarts', f === 'hogwarts');
+  document.body.classList.toggle('ed-en', isEN());
   $('board-art').src = f === 'luxo' ? 'img/luxo/mapa.webp' : f === 'ametista' ? 'img/ametista/mapa.webp' : f === 'hogwarts' ? 'img/hogwarts/mapa.webp' : 'img/mapa.webp';
 }
 function applySkin() {
   applyEditionChrome();
   applyShowcase();
+  applyLang();
   document.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('sel', b.dataset.skin === FACE));
   document.querySelectorAll('[data-face]').forEach(b => b.classList.toggle('sel', b.dataset.face === FACE));
   const cd = $('col-sec-d');
-  if (cd) cd.textContent = HOME_EDITION === 'expresso-ametista'
+  if (cd) cd.textContent = HOME_EDITION === 'amethyst-express-en'
+    ? 'Before you play — or between games — meet the people, the objects and the cars of the Amethyst Express. Every piece keeps a story, in English.'
+    : HOME_EDITION === 'expresso-ametista'
     ? 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os vagões do Expresso Ametista. Cada peça guarda uma história.'
     : HOME_EDITION === 'hogwarts'
     ? 'Antes de jogar — ou entre uma partida e outra — conheça as pessoas, os objetos e os lugares de Hogwarts. Cada peça guarda uma história.'
@@ -2222,6 +2792,13 @@ function setFace(f) {
   if (f === 'ametista') {
     FACE = 'ametista';
     HOME_EDITION = 'expresso-ametista';
+    try { localStorage.setItem('dm_face', FACE); } catch {}
+    applySkin();
+    return;
+  }
+  if (f === 'amethyst-en') {
+    FACE = 'amethyst-en';
+    HOME_EDITION = 'amethyst-express-en';
     try { localStorage.setItem('dm_face', FACE); } catch {}
     applySkin();
     return;
@@ -2274,7 +2851,7 @@ function sndPlay(rel, vol = 1, delay = 0) {
 }
 let sndAmb = null, sndAmbEd = null;
 function sndAmbience(edition) {
-  const file = edition === 'expresso-ametista' ? 'trem' : edition === 'hogwarts' ? 'castelo' : 'mar';
+  const file = (edition === 'expresso-ametista' || edition === 'amethyst-express-en') ? 'trem' : edition === 'hogwarts' ? 'castelo' : 'mar';
   if (!SND.on) { sndStopAmbience(); return; }
   if (sndAmb && sndAmbEd === edition) { try { sndAmb.volume = SND.vol * 0.32; } catch {} return; }
   sndStopAmbience();
@@ -2298,20 +2875,25 @@ let sndPrev = { phase: null, edition: null };
 function sndWatch(phase, edition, hasWinner) {
   const prev = sndPrev;
   if (phase === 'playing' && prev.phase !== 'playing' && prev.phase !== 'ended') {
-    if (edition === 'expresso-ametista') { sndPlay('sfx/apito-trem', 0.9); sndPlay('narracao/ametista-intro', 1, 500); }
+    if (edition === 'amethyst-express-en') { sndPlay('sfx/apito-trem', 0.9); sndPlay('narracao/amethyst-intro-en', 1, 500); }
+    else if (edition === 'expresso-ametista') { sndPlay('sfx/apito-trem', 0.9); sndPlay('narracao/ametista-intro', 1, 500); }
     else if (edition === 'hogwarts') { sndPlay('narracao/hogwarts-intro', 1, 250); }
     else { sndPlay('sfx/sino', 0.9); sndPlay('narracao/porto-sereno-intro', 1, 500); }
     sndAmbience(edition);
   }
   if (phase === 'ended' && prev.phase === 'playing') {
     sndStopAmbience();
-    if (hasWinner) { sndPlay('sfx/sting-vitoria', 0.95); sndPlay('narracao/final-verdade', 1, 550); }
+    if (edition === 'amethyst-express-en') {
+      if (hasWinner) { sndPlay('sfx/sting-vitoria', 0.95); sndPlay('narracao/final-truth-en', 1, 550); }
+      else { sndPlay('narracao/final-escape-en', 1, 300); }
+    }
+    else if (hasWinner) { sndPlay('sfx/sting-vitoria', 0.95); sndPlay('narracao/final-verdade', 1, 550); }
     else { sndPlay('narracao/final-fuga', 1, 300); }
   }
   sndPrev = { phase: phase || null, edition: edition || null };
 }
 function sndSyncControls() {
-  const b1 = $('btn-snd-toggle'); if (b1) b1.textContent = SND.on ? '🔊 Som ligado' : '🔇 Som desligado';
+  const b1 = $('btn-snd-toggle'); if (b1) b1.textContent = SND.on ? T('🔊 Som ligado', '🔊 Sound on') : T('🔇 Som desligado', '🔇 Sound off');
   const b2 = $('btn-snd-toggle-game'); if (b2) b2.textContent = SND.on ? '🔊' : '🔇';
   const v = $('snd-vol'); if (v) v.value = String(Math.round(SND.vol * 100));
 }
@@ -2338,12 +2920,24 @@ document.addEventListener('click', (e) => {
   sndPlay('sfx/clique', 0.45);
 });
 
-/* retomar sessão salva */
+/* retomar sessão salva: recarregar no meio (online, solo ou um celular
+ * só) volta direto à partida. Enquanto a retomada não responde, a home
+ * avisa — e se o servidor estiver acordando (Render dormindo, ~1 min),
+ * o aviso diz isso em vez de deixar a pessoa no escuro. Se a sala
+ * sumiu, o servidor responde session_expired e handleDeadSession()
+ * limpa a sessão morta com aviso claro (sem apagar as marcas). */
 (function () {
   try {
     const s = JSON.parse(localStorage.getItem('dm_session') || 'null');
-    if (s && s.code && s.token) {
+    if (s && typeof s.code === 'string' && s.code && typeof s.token === 'string' && s.token) {
       myCode = s.code; myToken = s.token;
+      resumePending = true;
+      showHomeNotice(T('Retomando sua partida guardada neste aparelho…', 'Resuming your saved game on this phone…'));
+      setTimeout(() => {
+        if (resumePending) showHomeNotice(T(
+          'Ainda tentando retomar sua partida — o servidor pode estar acordando (leva até um minuto). Você pode esperar ou começar uma partida nova abaixo.',
+          'Still trying to resume your game — the server may be waking up (it can take up to a minute). You can wait, or start a new game below.'));
+      }, 12000);
       if (s.mode === 'local') {
         MODE = 'local';
         LM.flow = localStorage.getItem('dm_local_flow') || null; // ex.: voltar direto ao resultado de uma consulta
@@ -2351,8 +2945,19 @@ document.addEventListener('click', (e) => {
       } else {
         connect(() => send({ type: 'resume', code: s.code, token: s.token }));
       }
+    } else if (s) {
+      localStorage.removeItem('dm_session'); // sessão salva malformada: fora, sem loop
     }
   } catch {}
+})();
+
+/* abertura robusta: o app está pronto (DOM, botões e retomada armados) —
+ * dispensa o overlay de carregamento do HTML estático sem flash longo. */
+if (window.__dmBoot) { window.__dmBoot.ready = true; clearTimeout(window.__dmBoot.timer); }
+window.__dmReady = true;
+(function () {
+  const bo = $('boot-overlay');
+  if (bo) { bo.classList.add('boot-done'); setTimeout(() => bo.remove(), 250); }
 })();
 </script>
 </body>
