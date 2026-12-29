@@ -47,6 +47,12 @@
  * V8.4: MODO SINGLE PLAYER CONTRA IA em todas as edições — sala
  * mode:'solo', humano pelo fluxo online de sempre e oponentes ai:true
  * dirigidos no servidor (ver bloco "MODO SINGLE PLAYER CONTRA IA").
+ * Quarta edição (pedido do Juan): 'amethyst-express-en' — o Expresso
+ * Ametista TODO EM INGLÊS, edição pedagógica para aluno brasileiro.
+ * Mesmos ids, imagens, slots e passagens da edição em português, com
+ * dicas ligadas; catálogo e TODOS os textos gerados pelo servidor em
+ * inglês (helper tr(room, pt, en); as outras edições não mudam). O
+ * estado público expõe editionLang para o cliente traduzir a tela.
  * Estado das salas em memória. Uso privado/familiar.
  */
 const http = require('http');
@@ -155,6 +161,50 @@ const AMETISTA_LOCATIONS = [
 
 // Passagens secretas do Expresso Ametista (pelos slots, como em Porto Sereno).
 const AMETISTA_PASSAGES = [ ['suite', 'plataforma'], ['jogos', 'bagagens'] ];
+
+/* ============ Quarta edição: AMETHYST EXPRESS — ENGLISH EDITION ============
+ * Edição pedagógica TODO EM INGLÊS (pedido do Juan): o mesmo caso do
+ * Expresso Ametista, com os MESMOS ids de suspeitos/objetos/locais,
+ * as MESMAS imagens (img ametista/...), origens, cores, slots,
+ * passagens e o sistema de dicas — só a língua muda. Nomes próprios
+ * ficam; papéis, objetos, lugares e nomes de cor vão em inglês claro
+ * para o aluno brasileiro. Nenhuma carta ganha selo de tipo (regra da
+ * casa), como nas outras edições. */
+const AMETHYST_EN_SUSPECTS = [
+  { id: 'vera',    name: 'Vera Lins',          role: 'the Illusionist',    color: '#c1272d', colorName: 'red',    origin: 'suite',      img: 'ametista/vera.webp' },
+  { id: 'tomas',   name: 'Tomás Reis',         role: 'the Nephew',         color: '#2456a6', colorName: 'blue',   origin: 'jogos',      img: 'ametista/tomas.webp' },
+  { id: 'odette',  name: 'Madame Odette',      role: 'the Fortune Teller', color: '#7b2d8b', colorName: 'purple', origin: 'salao',      img: 'ametista/odette.webp' },
+  { id: 'heitor',  name: 'Heitor Prado',       role: 'the Train Engineer', color: '#2e7d32', colorName: 'green',  origin: 'cabine',     img: 'ametista/heitor.webp' },
+  { id: 'ligia',   name: 'Lígia Barros',       role: 'the Singer',         color: '#e77fa2', colorName: 'pink',   origin: 'bar',        img: 'ametista/ligia.webp' },
+  { id: 'anselmo', name: 'Dr. Anselmo Freire', role: 'the Doctor',         color: '#7a4a21', colorName: 'brown',  origin: 'enfermaria', img: 'ametista/anselmo.webp' },
+  { id: 'rui',     name: 'Rui Tavares',        role: 'the Journalist',     color: '#8a8a8a', colorName: 'gray',   origin: 'biblioteca', img: 'ametista/rui.webp' },
+  { id: 'cecilia', name: 'Cecília Andrade',    role: 'the Train Chief',    color: '#d9a400', colorName: 'yellow', origin: 'plataforma', img: 'ametista/cecilia.webp' },
+];
+
+const AMETHYST_EN_OBJECTS = [
+  { id: 'cartola',        name: 'Trick Top Hat' },
+  { id: 'corta-charutos', name: 'Silver Cigar Cutter' },
+  { id: 'bola',           name: 'Crystal Ball' },
+  { id: 'chave-inglesa',  name: 'Wrench' },
+  { id: 'champanhe',      name: 'Champagne Bottle' },
+  { id: 'eter',           name: 'Bottle of Ether' },
+  { id: 'camera',         name: 'Camera' },
+  { id: 'chave-mestra',   name: 'Master Key' },
+];
+
+const AMETHYST_EN_LOCATIONS = [
+  { id: 'suite',       name: "The Great Otávio's Suite" },
+  { id: 'biblioteca',  name: 'Library Car' },
+  { id: 'enfermaria',  name: 'Infirmary' },
+  { id: 'jogos',       name: 'Game Room' },
+  { id: 'bagagens',    name: 'Baggage Car' },
+  { id: 'cabine',      name: "Engineer's Cabin" },
+  { id: 'salao',       name: 'Observation Lounge' },
+  { id: 'restaurante', name: 'Dining Car' },
+  { id: 'cozinha',     name: 'Kitchen' },
+  { id: 'bar',         name: 'Bar Car' },
+  { id: 'plataforma',  name: 'Station Platform' },
+];
 
 /* ============ Fase B: edição HOGWARTS (edição de FÃ) ============
  * EDIÇÃO DE FÃ, 100% para uso em família, sem qualquer fim comercial
@@ -296,6 +346,7 @@ function makeEdition(id, name, suspects, objects, locations, passages, opts = {}
     id, name, suspects, objects, locations, passages, cards,
     cardById: Object.fromEntries(cards.map(c => [c.id, c])),
     hints: !!opts.hints, // sistema de dicas (bilhetes anônimos) ligado?
+    lang: opts.lang || 'pt', // língua dos textos da edição ('en' = edição em inglês)
     locToSlot, slotToLoc, board,
   };
 }
@@ -307,7 +358,15 @@ const EDITIONS = {
   'porto-sereno': makeEdition('porto-sereno', 'Porto Sereno', SUSPECTS, OBJECTS, LOCATIONS, PASSAGES),
   'expresso-ametista': makeEdition('expresso-ametista', 'O Caso do Expresso Ametista', AMETISTA_SUSPECTS, AMETISTA_OBJECTS, AMETISTA_LOCATIONS, AMETISTA_PASSAGES, { hints: true, slots: EDITION_SLOTS }),
   'hogwarts': makeEdition('hogwarts', 'Hogwarts — Edição de Fã', HOGWARTS_SUSPECTS, HOGWARTS_OBJECTS, HOGWARTS_LOCATIONS, HOGWARTS_PASSAGES, { slots: EDITION_SLOTS }),
+  'amethyst-express-en': makeEdition('amethyst-express-en', 'The Case of the Amethyst Express — English Edition', AMETHYST_EN_SUSPECTS, AMETHYST_EN_OBJECTS, AMETHYST_EN_LOCATIONS, AMETISTA_PASSAGES, { hints: true, slots: EDITION_SLOTS, lang: 'en' }),
 };
+/* Língua dos textos gerados pelo servidor: tr(room, textoPT, textoEN)
+ * devolve o inglês só na edição lang:'en'; nas demais, o português de
+ * sempre, sem tocar uma vírgula (os testes dependem desses textos).
+ * Chama-se tr, e não t, porque handleMessage usa t para msg.type. */
+function tr(room, pt, en) {
+  return room && room.edition && room.edition.lang === 'en' ? en : pt;
+}
 const DEFAULT_EDITION = EDITIONS['porto-sereno'];
 
 /* ---------------- WebSocket mínimo (RFC 6455) ---------------- */
@@ -416,6 +475,7 @@ function publicState(room, viewer) {
     code: room.code,
     edition: room.edition.id,
     editionName: room.edition.name,
+    editionLang: room.edition.lang || 'pt', // p/ o cliente traduzir a interface
     phase: room.phase,
     isHost: viewer && room.hostToken === viewer.token,
     you: viewer ? {
@@ -511,7 +571,9 @@ function startGame(room) {
   room.turnCount = 0;
   resetTurnFlags(room);
   room.winner = null;
-  if (ed.id === 'expresso-ametista') {
+  if (ed.lang === 'en') {
+    log(room, `The case has begun: ${players.length} investigators, ${room.publicCards.length} public clue(s) on the table. The Amethyst Express is stopped at Serra Alta station and nobody can leave until morning. Otávio Reis, "The Great Otávio", was found dead in his suite — every pawn starts in its home car.`);
+  } else if (ed.id === 'expresso-ametista') {
     log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. O Expresso Ametista está parado em Serra Alta e ninguém sai até de manhã — cada peão está no seu vagão de origem.`);
   } else if (ed.id === 'hogwarts') {
     log(room, `O caso começou: ${players.length} investigadores, ${room.publicCards.length} pista(s) pública(s) sobre a mesa. Hogwarts está selada sob a lua cheia e ninguém sai até de manhã — cada peão está no seu lugar de origem.`);
@@ -566,8 +628,10 @@ function maybeHint(room, player) {
   const card = candidates[crypto.randomInt(candidates.length)];
   player.hints = (player.hints || 0) + 1;
   if (player.ai && player.brain) { player.brain.known.add(card); player.brain.version++; }
-  const text = `Um bilhete anônimo deslizou por baixo da sua porta: 'O caso NÃO envolve: ${room.edition.cardById[card].name}. Queime depois de ler.'`;
-  log(room, 'Um bilhete anônimo circulou pelo trem.');
+  const text = tr(room,
+    `Um bilhete anônimo deslizou por baixo da sua porta: 'O caso NÃO envolve: ${room.edition.cardById[card].name}. Queime depois de ler.'`,
+    `An anonymous note slipped under your door: "The case does NOT involve: ${room.edition.cardById[card].name}. Burn after reading."`);
+  log(room, tr(room, 'Um bilhete anônimo circulou pelo trem.', 'An anonymous note went around the train.'));
   if (room.mode === 'local') {
     if (room.ownerWs) room.ownerWs.send(JSON.stringify({ type: 'hint', forToken: player.token, card, text }));
   } else {
@@ -585,7 +649,7 @@ function beginDisproof(room, suggester, triple) {
     if (matches.length) queue.push({ token: p.token, matches });
   }
   if (!queue.length) {
-    log(room, `Ninguém conseguiu desmentir a sugestão de ${suggester.name}.`);
+    log(room, tr(room, `Ninguém conseguiu desmentir a sugestão de ${suggester.name}.`, `Nobody could disprove ${suggester.name}'s suggestion.`));
     room.pending = null;
     room.turnPhase = 'act';
     sendState(room);
@@ -616,7 +680,7 @@ function resolveDisproof(room, shower, cardId) {
     shower.brain.shownByMe.get(suggester.token).add(cardId);
   }
   sendTo(suggester, { type: 'card_shown', card: cardId, fromName: shower.name });
-  log(room, `${shower.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`);
+  log(room, tr(room, `${shower.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`, `${shower.name} showed a card to ${suggester ? suggester.name : 'the suggester'}.`));
   room.pending = null;
   room.turnPhase = 'act';
   sendState(room);
@@ -640,7 +704,7 @@ function beginLocalDisproof(room, suggester, triple) {
     currentToken: first.token, matches: matchesOf(first, triple),
   };
   room.turnPhase = 'disproof';
-  log(room, `O aparelho vai passar de mão em mão para conferir a sugestão de ${suggester.name}.`);
+  log(room, tr(room, `O aparelho vai passar de mão em mão para conferir a sugestão de ${suggester.name}.`, `The phone will go from hand to hand to check ${suggester.name}'s suggestion.`));
   sendState(room);
 }
 
@@ -649,7 +713,7 @@ function endGame(room, winner, reason) {
   room.winner = winner;
   room.pending = null;
   const env = room.envelope.map(id => room.edition.cardById[id].name).join(' · ');
-  log(room, reason + ' O envelope continha: ' + env);
+  log(room, reason + tr(room, ' O envelope continha: ', ' The envelope contained: ') + env);
   sendState(room);
 }
 
@@ -674,20 +738,20 @@ function leavePlayer(room, player) {
     } else if (room.pending.suggesterToken === player.token) {
       room.pending = null;
       if (room.turnPhase === 'disproof') room.turnPhase = 'act';
-      log(room, 'A consulta se encerrou sem revelar nada: quem sugeriu saiu da mesa.');
+      log(room, tr(room, 'A consulta se encerrou sem revelar nada: quem sugeriu saiu da mesa.', 'The check ended without revealing anything: the suggester left the table.'));
     }
   }
   // 2) sai da mesa
   room.players = room.players.filter(p => p !== player);
   player.ws = null;
-  log(room, `${player.name} saiu da partida.`);
+  log(room, tr(room, `${player.name} saiu da partida.`, `${player.name} left the game.`));
   if (room.hostToken === player.token) room.hostToken = room.players.length ? room.players[0].token : null;
   if (!room.players.length) { rooms.delete(room.code); return; }
   // 3) a partida continua sem ele
   if (room.phase === 'playing') {
     const alive = turnOrder(room).filter(p => !p.eliminated);
-    if (alive.length === 1) { endGame(room, alive[0], `${alive[0].name} é o último investigador em pé.`); return; }
-    if (alive.length === 0) { endGame(room, null, 'Todos saíram ou caíram. O caso fica sem solução.'); return; }
+    if (alive.length === 1) { endGame(room, alive[0], tr(room, `${alive[0].name} é o último investigador em pé.`, `${alive[0].name} is the last investigator standing.`)); return; }
+    if (alive.length === 0) { endGame(room, null, tr(room, 'Todos saíram ou caíram. O caso fica sem solução.', 'Everyone left or fell. The case remains unsolved.')); return; }
     const order = turnOrder(room);
     if (wasCurrent) {
       let next = null;
@@ -744,9 +808,9 @@ const AI_DELAY_MS = (() => {
   return Number.isFinite(v) ? Math.max(0, v) : 950;
 })();
 const AI_DIFFICULTIES = {
-  facil:   { label: 'Fácil',   forget: 0.6,  accuseAt: 2, accuseProb: 0.45, randomPlay: 0.55 },
-  normal:  { label: 'Normal',  forget: 0,    accuseAt: 1, accuseProb: 1,    randomPlay: 0.08 },
-  dificil: { label: 'Difícil', forget: 0,    accuseAt: 1, accuseProb: 1,    randomPlay: 0, enumerate: true },
+  facil:   { label: 'Fácil',   labelEn: 'Easy',   forget: 0.6,  accuseAt: 2, accuseProb: 0.45, randomPlay: 0.55 },
+  normal:  { label: 'Normal',  labelEn: 'Normal',  forget: 0,    accuseAt: 1, accuseProb: 1,    randomPlay: 0.08 },
+  dificil: { label: 'Difícil', labelEn: 'Hard', forget: 0,    accuseAt: 1, accuseProb: 1,    randomPlay: 0, enumerate: true },
 };
 function aiParams(player) { return AI_DIFFICULTIES[player.difficulty] || AI_DIFFICULTIES.normal; }
 function aiInitBrain(room, player) {
@@ -1131,7 +1195,7 @@ function handleMessage(room, player, msg) {
     if (room.hostToken === player.token && room.phase === 'ended') {
       room.phase = 'lobby'; room.winner = null; room.envelope = null;
       room.players.forEach(p => { p.hand = []; p.eliminated = false; });
-      log(room, 'A mesa voltou ao saguão.');
+      log(room, tr(room, 'A mesa voltou ao saguão.', 'The table is back in the lobby.'));
       sendState(room);
     }
     return;
@@ -1153,11 +1217,11 @@ function handleMessage(room, player, msg) {
       const s = free[i];
       room.players.push({
         token: crypto.randomBytes(12).toString('hex'),
-        name: s.name + ' (IA)', charId: s.id, hand: [], eliminated: false,
+        name: s.name + tr(room, ' (IA)', ' (AI)'), charId: s.id, hand: [], eliminated: false,
         hints: 0, ws: null, ai: true, difficulty,
       });
     }
-    log(room, `Partida sozinho contra a IA: ${opponents} oponente(s), dificuldade ${AI_DIFFICULTIES[difficulty].label}.`);
+    log(room, tr(room, `Partida sozinho contra a IA: ${opponents} oponente(s), dificuldade ${AI_DIFFICULTIES[difficulty].label}.`, `Solo game against the AI: ${opponents} opponent(s), difficulty: ${AI_DIFFICULTIES[difficulty].labelEn}.`));
     startGame(room);
     return;
   }
@@ -1176,17 +1240,17 @@ function handleMessage(room, player, msg) {
     if (msg.card) {
       if (!matches.includes(msg.card)) return;
       room.lastShown = { toToken: suggester.token, fromToken: player.token, fromName: player.name, card: msg.card };
-      log(room, `${player.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`);
+      log(room, tr(room, `${player.name} mostrou uma carta a ${suggester ? suggester.name : 'quem sugeriu'}.`, `${player.name} showed a card to ${suggester ? suggester.name : 'the suggester'}.`));
       room.pending = null;
       room.turnPhase = 'act';
       sendState(room);
       return;
     }
     if (matches.length) return; // tem carta: precisa mostrar uma, não pode dizer que não tem
-    log(room, `${player.name} não tem nenhuma das cartas da sugestão.`);
+    log(room, tr(room, `${player.name} não tem nenhuma das cartas da sugestão.`, `${player.name} does not have any of the suggested cards.`));
     room.pending.idx++;
     if (room.pending.idx >= room.pending.queue.length) {
-      log(room, `Ninguém conseguiu desmentir a sugestão de ${suggester ? suggester.name : 'quem sugeriu'}.`);
+      log(room, tr(room, `Ninguém conseguiu desmentir a sugestão de ${suggester ? suggester.name : 'quem sugeriu'}.`, `Nobody could disprove ${suggester ? suggester.name : 'the suggester'}'s suggestion.`));
       room.lastShown = null;
       room.pending = null;
       room.turnPhase = 'act';
@@ -1210,7 +1274,7 @@ function handleMessage(room, player, msg) {
     room.moveLeft = room.dice;
     room.stepsTaken = 0;
     room.turnPhase = 'move';
-    log(room, `${player.name} rolou o dado: ${room.dice}.`);
+    log(room, tr(room, `${player.name} rolou o dado: ${room.dice}.`, `${player.name} rolled the die: ${room.dice}.`));
     sendState(room);
     return;
   }
@@ -1221,7 +1285,7 @@ function handleMessage(room, player, msg) {
     if (room.turnPhase !== 'roll' && !(room.turnPhase === 'move' && room.stepsTaken === 0)) return;
     room.moveLeft = 0;
     room.turnPhase = 'act';
-    log(room, `${player.name} ficou em ${locName(room, myPos.loc)} para sugerir dali.`);
+    log(room, tr(room, `${player.name} ficou em ${locName(room, myPos.loc)} para sugerir dali.`, `${player.name} stayed in ${locName(room, myPos.loc)} to make a suggestion from there.`));
     sendState(room);
     return;
   }
@@ -1241,7 +1305,7 @@ function handleMessage(room, player, msg) {
     room.enteredLoc = dest;
     room.moveLeft = 0;
     room.turnPhase = 'act';
-    log(room, `${player.name} usou a passagem secreta: ${locName(room, from)} → ${locName(room, dest)}.`);
+    log(room, tr(room, `${player.name} usou a passagem secreta: ${locName(room, from)} → ${locName(room, dest)}.`, `${player.name} used the secret passage: ${locName(room, from)} → ${locName(room, dest)}.`));
     sendState(room);
     return;
   }
@@ -1312,7 +1376,7 @@ function handleMessage(room, player, msg) {
         room.enteredLoc = st.enter;
         room.moveLeft = 0; // entrar encerra o movimento
         room.turnPhase = 'act';
-        log(room, `${player.name} percorreu o caminho e entrou em ${locName(room, st.enter)}.`);
+        log(room, tr(room, `${player.name} percorreu o caminho e entrou em ${locName(room, st.enter)}.`, `${player.name} followed the path and entered ${locName(room, st.enter)}.`));
       } else {
         anim.push([st.x, st.y]);
         room.pawnPos[player.charId] = { x: st.x, y: st.y };
@@ -1343,7 +1407,12 @@ function handleMessage(room, player, msg) {
     room.pawnPos[msg.suspect] = { loc: locId }; // peão do suspeito citado é trazido ao local
     room.suggestedThisTurn = true;
     const triple = ['S:' + msg.suspect, 'O:' + msg.object, 'L:' + locId];
-    log(room, `${player.name} sugeriu: ${room.edition.cardById[triple[0]].name} com ${room.edition.cardById[triple[1]].name} em ${room.edition.cardById[triple[2]].name}.`);
+    /* Em inglês, a sugestão vira a frase que o aluno pratica dizer:
+     * 'I suggest it was ... with the ... in the ...' (o 'The' inicial
+     * do nome do lugar sai para não virar 'in the The Great...'). */
+    log(room, tr(room,
+      `${player.name} sugeriu: ${room.edition.cardById[triple[0]].name} com ${room.edition.cardById[triple[1]].name} em ${room.edition.cardById[triple[2]].name}.`,
+      `${player.name} suggested: "I suggest it was ${room.edition.cardById[triple[0]].name} with the ${room.edition.cardById[triple[1]].name} in the ${room.edition.cardById[triple[2]].name.replace(/^The /, '')}."`));
     if (room.mode === 'local') beginLocalDisproof(room, player, triple);
     else { aiObserveSuggestion(room, player, triple); beginDisproof(room, player, triple); }
     return;
@@ -1363,14 +1432,14 @@ function handleMessage(room, player, msg) {
     if (guess.some(g => !room.edition.cardById[g])) return;
     const correct = guess.every(g => room.envelope.includes(g));
     if (correct) {
-      endGame(room, player, `${player.name} acusou e acertou: ${guess.map(g => room.edition.cardById[g].name).join(' · ')}.`);
+      endGame(room, player, tr(room, `${player.name} acusou e acertou: ${guess.map(g => room.edition.cardById[g].name).join(' · ')}.`, `${player.name} made an accusation and got it right: ${guess.map(g => room.edition.cardById[g].name).join(' · ')}.`));
     } else {
       player.eliminated = true;
       aiObserve(room, (ai, brain) => { brain.excludedCombos.push(guess.slice()); });
-      log(room, `${player.name} acusou errado e está fora da investigação (mas continua desmentindo).`);
+      log(room, tr(room, `${player.name} acusou errado e está fora da investigação (mas continua desmentindo).`, `${player.name} made a wrong accusation and is out of the investigation (but still shows cards to disprove).`));
       const alive = turnOrder(room).filter(p => !p.eliminated);
-      if (alive.length === 1) { endGame(room, alive[0], `${alive[0].name} é o último investigador em pé.`); return; }
-      if (alive.length === 0) { endGame(room, null, 'Todos caíram. O caso fica sem solução.'); return; }
+      if (alive.length === 1) { endGame(room, alive[0], tr(room, `${alive[0].name} é o último investigador em pé.`, `${alive[0].name} is the last investigator standing.`)); return; }
+      if (alive.length === 0) { endGame(room, null, tr(room, 'Todos caíram. O caso fica sem solução.', 'Everyone fell. The case remains unsolved.')); return; }
       nextTurn(room);
     }
     return;
@@ -1423,7 +1492,7 @@ server.on('upgrade', (req, socket) => {
         room.ownerToken = crypto.randomBytes(12).toString('hex');
         room.ownerWs = ws;
         conn.room = room; conn.localOwner = true;
-        log(room, 'Sala de um celular só criada neste aparelho.');
+        log(room, tr(room, 'Sala de um celular só criada neste aparelho.', 'One-phone room created on this device.'));
         ws.send(JSON.stringify({ type: 'joined', token: room.ownerToken, code: room.code, mode: 'local' }));
         sendState(room);
         return;
@@ -1433,16 +1502,20 @@ server.on('upgrade', (req, socket) => {
     }
     if (msg.type === 'join') {
       const room = rooms.get(String(msg.code || '').toUpperCase());
-      if (!room) { ws.send(JSON.stringify({ type: 'error', message: 'Sala não encontrada. Confira o código.' })); return; }
-      if (room.mode === 'local') { ws.send(JSON.stringify({ type: 'error', message: 'Esta sala é de um celular só: a partida acontece no aparelho de quem criou a sala.' })); return; }
-      if (room.mode === 'solo') { ws.send(JSON.stringify({ type: 'error', message: 'Esta é uma partida sozinho contra a IA: só o jogador dela entra.' })); return; }
+      if (!room) { ws.send(JSON.stringify({ type: 'error', errorCode: 'room_not_found', message: 'Sala não encontrada. Confira o código.' })); return; }
+      if (room.mode === 'local') { ws.send(JSON.stringify({ type: 'error', message: tr(room, 'Esta sala é de um celular só: a partida acontece no aparelho de quem criou a sala.', 'This is a one-phone room: the game happens on the device of whoever created the room.') })); return; }
+      if (room.mode === 'solo') { ws.send(JSON.stringify({ type: 'error', message: tr(room, 'Esta é uma partida sozinho contra a IA: só o jogador dela entra.', 'This is a solo game against the AI: only its player can join.') })); return; }
       joinRoom(room, ws, msg);
       return;
     }
+    /* errorCode 'session_expired': a sala sumiu (restart do servidor /
+     * Render acordando sem as salas em memória) — o cliente limpa a
+     * sessão morta e avisa na home, em vez de tentar de novo em loop.
+     * 'room_not_found' (código digitado errado) NÃO limpa sessão. */
     if (msg.type === 'resume_local') {
       const room = rooms.get(String(msg.code || '').toUpperCase());
       if (!room || room.mode !== 'local' || !msg.token || room.ownerToken !== msg.token) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Sessão expirada. Crie a sala de novo.' }));
+        ws.send(JSON.stringify({ type: 'error', errorCode: 'session_expired', message: tr(room, 'Sessão expirada. Crie a sala de novo.', 'Session expired. Create the room again.') }));
         return;
       }
       conn.room = room; conn.localOwner = true;
@@ -1453,7 +1526,7 @@ server.on('upgrade', (req, socket) => {
     if (msg.type === 'resume') {
       const room = rooms.get(String(msg.code || '').toUpperCase());
       const player = room && room.players.find(p => p.token === msg.token);
-      if (!player) { ws.send(JSON.stringify({ type: 'error', message: 'Sessão expirada. Entre de novo na sala.' })); return; }
+      if (!player) { ws.send(JSON.stringify({ type: 'error', errorCode: 'session_expired', message: tr(room, 'Sessão expirada. Entre de novo na sala.', 'Session expired. Join the room again.') })); return; }
       conn.room = room; conn.player = player;
       player.ws = ws;
       ws.send(JSON.stringify(publicState(room, player)));
@@ -1495,7 +1568,7 @@ server.on('upgrade', (req, socket) => {
         const name = (typeof msg.name === 'string' && msg.name.trim()) ? msg.name.trim().slice(0, 24) : s.name;
         const seat = { token: crypto.randomBytes(12).toString('hex'), name, charId: s.id, hand: [], eliminated: false, hints: 0, ws: null, localSeat: true };
         room.players.push(seat);
-        log(room, `${name} sentou à mesa como ${s.name} (${s.role}).`);
+        log(room, tr(room, `${name} sentou à mesa como ${s.name} (${s.role}).`, `${name} sat at the table as ${s.name} (${s.role}).`));
         sendState(room);
         return;
       }
@@ -1513,7 +1586,7 @@ server.on('upgrade', (req, socket) => {
         if (room.phase === 'ended') {
           room.phase = 'lobby'; room.winner = null; room.envelope = null; room.pending = null; room.lastShown = null;
           room.players.forEach(p => { p.hand = []; p.eliminated = false; });
-          log(room, 'A mesa voltou ao saguão.');
+          log(room, tr(room, 'A mesa voltou ao saguão.', 'The table is back in the lobby.'));
           sendState(room);
         }
         return;
@@ -1552,13 +1625,13 @@ server.on('upgrade', (req, socket) => {
       sendState(room);
       return;
     }
-    if (room.phase !== 'lobby') { wsConn.send(JSON.stringify({ type: 'error', message: 'A partida já começou. Aguarde a próxima.' })); return; }
-    if (room.players.length >= 8) { wsConn.send(JSON.stringify({ type: 'error', message: 'Sala cheia (8 jogadores).' })); return; }
-    const player = { token: crypto.randomBytes(12).toString('hex'), name: 'Investigador', charId: null, hand: [], eliminated: false, hints: 0, ws: wsConn };
+    if (room.phase !== 'lobby') { wsConn.send(JSON.stringify({ type: 'error', message: tr(room, 'A partida já começou. Aguarde a próxima.', 'The game has already started. Wait for the next one.') })); return; }
+    if (room.players.length >= 8) { wsConn.send(JSON.stringify({ type: 'error', message: tr(room, 'Sala cheia (8 jogadores).', 'Room full (8 players).') })); return; }
+    const player = { token: crypto.randomBytes(12).toString('hex'), name: tr(room, 'Investigador', 'Investigator'), charId: null, hand: [], eliminated: false, hints: 0, ws: wsConn };
     room.players.push(player);
     if (!room.hostToken) room.hostToken = player.token;
     conn.room = room; conn.player = player;
-    log(room, 'Um investigador entrou na sala.');
+    log(room, tr(room, 'Um investigador entrou na sala.', 'An investigator joined the room.'));
     wsConn.send(JSON.stringify({ type: 'joined', token: player.token, code: room.code }));
     sendState(room);
   }
